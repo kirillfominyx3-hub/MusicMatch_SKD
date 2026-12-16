@@ -926,6 +926,9 @@ func isDeadProxyError(stderr string, runErr error) bool {
 		"no such host",
 		"socks",
 		"remote error: tls",
+		"signal: killed",
+		"context deadline exceeded",
+		"timed out",
 	}
 	for _, m := range markers {
 		if strings.Contains(s, m) {

@@ -267,3 +267,12 @@ func TestExtractAudioURLWithHint_SoundCloudFastDirectStream(t *testing.T) {
 		t.Fatalf("expected direct SoundCloud URL, got %q", got)
 	}
 }
+
+func TestIsDeadProxyError_Timeouts(t *testing.T) {
+	if !isDeadProxyError("", fmt.Errorf("signal: killed")) {
+		t.Fatalf("expected signal: killed to be treated as dead/slow proxy error")
+	}
+	if !isDeadProxyError("context deadline exceeded", nil) {
+		t.Fatalf("expected context deadline exceeded to be treated as dead/slow proxy error")
+	}
+}
