@@ -218,4 +218,19 @@ class ApiConfig {
     final cleanPath = path.startsWith('/') ? path : '/$path';
     return '$wsBase$cleanPath';
   }
+
+  /// Проксирует обложки SoundCloud (sndcdn.com) через наш бэкенд,
+  /// чтобы они открывались без блокировок и CORS-ошибок в Flutter Web.
+  static String proxyArtworkUrl(String url) {
+    final trimmed = url.trim();
+    if (trimmed.isEmpty) return trimmed;
+    final uri = Uri.tryParse(trimmed);
+    if (uri == null) return trimmed;
+    final host = uri.host.toLowerCase();
+    if (host.endsWith('.sndcdn.com') || host == 'sndcdn.com') {
+      final base = resolveBaseUrl();
+      return '$base/music/artwork?url=${Uri.encodeComponent(trimmed)}';
+    }
+    return trimmed;
+  }
 }

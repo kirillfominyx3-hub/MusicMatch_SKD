@@ -3,6 +3,8 @@
 // Содержит данные из YouTube Music + MusicBrainz метаданные
 // ============================================================
 
+import '../services/api_config.dart';
+
 class Track {
   final String id;
   final String title;
@@ -77,12 +79,15 @@ class Track {
     final lastThumb = (thumbs != null && thumbs.isNotEmpty && thumbs.last is Map)
         ? (thumbs.last['url'] as String?)
         : null;
-    final rawThumb = lastThumb ?? json['thumbnailUrl'] as String?;
+    final directThumb = json['thumbnailUrl'] as String?;
+    final rawThumb = (directThumb != null && directThumb.trim().isNotEmpty)
+        ? directThumb
+        : lastThumb;
     final trimmedThumb = rawThumb?.trim() ?? '';
     final isHttpThumb = trimmedThumb.startsWith('https://') ||
         trimmedThumb.startsWith('http://');
     final cleanThumb = (isHttpThumb && !trimmedThumb.contains('default_avatar'))
-        ? trimmedThumb
+        ? ApiConfig.proxyArtworkUrl(trimmedThumb)
         : null;
     final albumRaw = json['album'];
     final albumName = albumRaw is Map
