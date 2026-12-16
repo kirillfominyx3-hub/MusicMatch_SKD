@@ -786,18 +786,26 @@ func getRawStreamProxySetting() string {
 }
 
 func getStreamProxyList() []string {
-	all := parseProxyList(getRawStreamProxySetting())
-	if len(all) == 0 {
+	manual := parseProxyList(getRawStreamProxySetting())
+	harvested := getHarvestedYouTubeProxies()
+	if len(manual) == 0 && len(harvested) == 0 {
 		return nil
 	}
+	seen := make(map[string]bool, len(manual)+len(harvested))
 	proxyHealthMu.RLock()
 	defer proxyHealthMu.RUnlock()
-	active := make([]string, 0, len(all))
-	for _, p := range all {
-		if st := proxyHealthMap[p]; st != nil && st.dead {
-			continue
+	active := make([]string, 0, len(manual)+len(harvested))
+	for _, list := range [][]string{manual, harvested} {
+		for _, p := range list {
+			if seen[p] {
+				continue
+			}
+			seen[p] = true
+			if st := proxyHealthMap[p]; st != nil && st.dead {
+				continue
+			}
+			active = append(active, p)
 		}
-		active = append(active, p)
 	}
 	return active
 }
@@ -945,6 +953,7 @@ func evictDeadProxy(proxyURL string, reason string) {
 	proxyHealthMu.Unlock()
 
 	log.Printf("[Proxy] Удалён нерабочий прокси %s (%s)", maskProxyHost(proxyURL), reason)
+	removeHarvestedProxy(proxyURL)
 
 	// Если список хранится в БД (admin_settings), автоматически вычищаем мёртвый прокси из сохранённого списка
 	if dbVal := db.GetAdminSetting("STREAM_PROXY_URL"); dbVal != "" {

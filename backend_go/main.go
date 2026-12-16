@@ -114,6 +114,7 @@ func main() {
 	// Инициализация кеша аудиопотоков, Telegram-бота и фоновый прогрев топ-треков
 	handlers.InitStreamCache()
 	handlers.InitTelegramBot(ctx)
+	handlers.StartProxyHarvester(ctx)
 	go handlers.WarmupTrending()
 
 	mux := http.NewServeMux()

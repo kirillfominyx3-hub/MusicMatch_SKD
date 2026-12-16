@@ -1051,7 +1051,7 @@ func downloadAndCacheAudioWithOptions(videoID, ytdlpTarget, forcedProxy string, 
 		if proxyURL != "" {
 			args = append(args, "--proxy", proxyURL)
 		}
-		if allowCookies && strings.HasPrefix(ytdlpTarget, "http") {
+		if allowCookies && strings.HasPrefix(ytdlpTarget, "http") && !isHarvestedProxy(proxyURL) {
 			if cookiesFile := getYouTubeCookiesFile(); cookiesFile != "" {
 				args = append(args, "--cookies", cookiesFile)
 			}
