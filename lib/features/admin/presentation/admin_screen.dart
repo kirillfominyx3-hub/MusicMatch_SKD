@@ -204,7 +204,12 @@ class _AdminScreenState extends ConsumerState<AdminScreen>
         _loadAllAdminData();
       }
     } on DioException catch (e) {
-      final msg = _asMap(e.response?.data)['detail']?.toString() ?? 'Неверный ключ владельца';
+      final detail = _asMap(e.response?.data)['detail']?.toString();
+      final msg = detail != null && detail.isNotEmpty
+          ? detail
+          : (e.response == null
+              ? 'Нет ответа от сервера (таймаут или ошибка сети)'
+              : 'Неверный ключ владельца');
       if (mounted) {
         setState(() {
           _verifyingKey = false;
