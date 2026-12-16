@@ -239,6 +239,7 @@ func main() {
 	mux.HandleFunc("/admin/db/rows", apiLimiter.Limit(handlers.AdminDBRowsHandler))
 	mux.HandleFunc("/admin/db/delete-row", apiLimiter.Limit(handlers.AdminDBDeleteRowHandler))
 	mux.HandleFunc("/admin/db/backup", apiLimiter.Limit(handlers.AdminDBBackupHandler))
+	mux.HandleFunc("/admin/db/restore", apiLimiter.Limit(handlers.AdminDBRestoreHandler))
 	mux.HandleFunc("/admin/cache/cleanup", apiLimiter.Limit(handlers.AdminCacheCleanupHandler))
 	mux.HandleFunc("/admin/cache/files", apiLimiter.Limit(handlers.AdminCacheFilesHandler))
 	mux.HandleFunc("/admin/cache/delete-file", apiLimiter.Limit(handlers.AdminCacheDeleteFileHandler))

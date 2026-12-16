@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"bytes"
 	"encoding/json"
 	"fmt"
 	"html"
@@ -616,4 +617,84 @@ func AdminDBBackupHandler(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/octet-stream")
 	w.Header().Set("Content-Disposition", fmt.Sprintf(`attachment; filename="%s"`, fname))
 	http.ServeFile(w, r, tmpPath)
+}
+
+// POST /admin/db/restore — безопасное восстановление снимка базы SQLite
+func AdminDBRestoreHandler(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		sendJSONError(w, "Метод не поддерживается", http.StatusMethodNotAllowed)
+		return
+	}
+
+	var userCount int
+	if db.DB != nil {
+		_ = db.DB.QueryRow("SELECT COUNT(*) FROM users").Scan(&userCount)
+	}
+	// На свежем пустом инстансе (0 пользователей) допускается инициализация по строгому X-Admin-Key,
+	// на рабочей базе с пользователями обязателен ещё и админский JWT.
+	if userCount == 0 {
+		if !isValidAdminAccessKey(r.Header.Get("X-Admin-Key")) {
+			sendJSONError(w, "Требуется корректный X-Admin-Key", http.StatusUnauthorized)
+			return
+		}
+	} else {
+		if _, ok := requireAdmin(w, r); !ok {
+			return
+		}
+		if !isValidAdminAccessKey(r.Header.Get("X-Admin-Key")) {
+			sendJSONError(w, "Требуется X-Admin-Key", http.StatusForbidden)
+			return
+		}
+	}
+
+	const maxRestoreBytes = 100 << 20
+	rawBytes, err := io.ReadAll(io.LimitReader(r.Body, maxRestoreBytes+1))
+	if err != nil {
+		sendJSONError(w, "Ошибка чтения файла: "+err.Error(), http.StatusBadRequest)
+		return
+	}
+	if len(rawBytes) > maxRestoreBytes {
+		sendJSONError(w, "Файл слишком большой (максимум 100 МБ)", http.StatusRequestEntityTooLarge)
+		return
+	}
+	if len(rawBytes) < 100 || !bytes.HasPrefix(rawBytes, []byte("SQLite format 3\x00")) {
+		sendJSONError(w, "Неверный формат файла: ожидается SQLite база", http.StatusBadRequest)
+		return
+	}
+
+	dbPath := strings.TrimSpace(os.Getenv("DB_PATH"))
+	if dbPath == "" {
+		dbPath = "musicmatch.db"
+	}
+	if dir := filepath.Dir(dbPath); dir != "" && dir != "." {
+		_ = os.MkdirAll(dir, 0755)
+	}
+
+	if db.DB != nil {
+		_ = db.DB.Close()
+		db.DB = nil
+	}
+	_ = os.Remove(dbPath + "-wal")
+	_ = os.Remove(dbPath + "-shm")
+
+	if err := os.WriteFile(dbPath, rawBytes, 0600); err != nil {
+		sendJSONError(w, "Ошибка записи БД: "+err.Error(), http.StatusInternalServerError)
+		return
+	}
+	if err := db.InitDB(dbPath); err != nil {
+		sendJSONError(w, "Ошибка открытия восстановленной БД: "+err.Error(), http.StatusInternalServerError)
+		return
+	}
+	InitStreamCache()
+
+	var restoredUsers int
+	_ = db.DB.QueryRow("SELECT COUNT(*) FROM users").Scan(&restoredUsers)
+	log.Printf("[Admin] База данных восстановлена (%d байт, пользователей: %d)", len(rawBytes), restoredUsers)
+
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(map[string]interface{}{
+		"ok":    true,
+		"bytes": len(rawBytes),
+		"users": restoredUsers,
+	})
 }

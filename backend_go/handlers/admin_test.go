@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -239,6 +240,25 @@ func TestAdminOpsLogsConfigBroadcastCacheAndBackup(t *testing.T) {
 	AdminDBBackupHandler(recBak, reqBak)
 	if recBak.Code != http.StatusOK || !bytes.HasPrefix(recBak.Body.Bytes(), []byte("SQLite format 3")) {
 		t.Fatalf("expected SQLite backup file, got %d (len=%d)", recBak.Code, recBak.Body.Len())
+	}
+
+	// 6b. Восстановление БД (без X-Admin-Key -> 403, с X-Admin-Key -> 200)
+	t.Setenv("ADMIN_ACCESS_KEY", "test-restore-key")
+	t.Setenv("DB_PATH", filepath.Join(t.TempDir(), "restored.db"))
+	reqResFail := httptest.NewRequest(http.MethodPost, "/admin/db/restore", bytes.NewReader(recBak.Body.Bytes()))
+	reqResFail.Header.Set("Authorization", "Bearer "+ownerJWT)
+	recResFail := httptest.NewRecorder()
+	AdminDBRestoreHandler(recResFail, reqResFail)
+	if recResFail.Code != http.StatusForbidden {
+		t.Fatalf("expected 403 without X-Admin-Key, got %d", recResFail.Code)
+	}
+	reqResOK := httptest.NewRequest(http.MethodPost, "/admin/db/restore", bytes.NewReader(recBak.Body.Bytes()))
+	reqResOK.Header.Set("Authorization", "Bearer "+ownerJWT)
+	reqResOK.Header.Set("X-Admin-Key", "test-restore-key")
+	recResOK := httptest.NewRecorder()
+	AdminDBRestoreHandler(recResOK, reqResOK)
+	if recResOK.Code != http.StatusOK || !strings.Contains(recResOK.Body.String(), `"ok":true`) {
+		t.Fatalf("expected 200 ok=true on restore, got %d: %s", recResOK.Code, recResOK.Body.String())
 	}
 
 	// 7. Список файлов кеша
