@@ -186,9 +186,9 @@ class _WelcomeScreenState extends State<WelcomeScreen>
                                   Container(key: _musicKey),
                                   _buildSectionHeader(
                                     eyebrow: 'СВОЯ МУЗЫКА И КОЛЛЕКЦИИ',
-                                    title: 'Твоя библиотека. Пять музыкальных миров.',
+                                    title: 'Твоя библиотека. Все музыкальные миры.',
                                     subtitle:
-                                        'Поиск по YouTube Music, SoundCloud, VK и Spotify, аниме-опенинги и личные плейлисты без границ.',
+                                        'Поиск по YouTube Music, SoundCloud, VK и Spotify, а также личные плейлисты без границ.',
                                   ),
                                   const SizedBox(height: 24),
                                   _buildMusicShowcaseGrid(isDesktop),
@@ -892,7 +892,7 @@ class _WelcomeScreenState extends State<WelcomeScreen>
             ),
             const SizedBox(height: 8),
             Text(
-              'YouTube Music, SoundCloud, VK, Spotify и аниме-подборки. Собирайте свои плейлисты, лайкайте и слушайте с быстрого кэша.',
+              'YouTube Music, SoundCloud, VK, Spotify и умные подборки. Собирайте свои плейлисты, лайкайте и слушайте с быстрого кэша.',
               style: TextStyle(
                 color: Colors.white.withValues(alpha: 0.68),
                 fontSize: 13.5,

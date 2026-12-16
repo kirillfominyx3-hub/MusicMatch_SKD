@@ -27,7 +27,6 @@ const searchMoodOptions = <String>[
 
 /// Человекочитаемое название источника треков.
 String searchSourceLabel(String source) => switch (source) {
-      'anime' => 'Аниме Опенинги',
       'vk' => 'VK Музыка',
       'spotify' => 'Spotify',
       'youtube' => 'YouTube Music',

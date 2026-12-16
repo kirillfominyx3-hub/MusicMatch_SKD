@@ -165,7 +165,6 @@ func registerTelegramCommands(ctx context.Context, token string) {
 			{"command": "start", "description": "Главное меню и статус аккаунта"},
 			{"command": "playlists", "description": "Мои плейлисты MusicMatch"},
 			{"command": "likes", "description": "Мои любимые треки"},
-			{"command": "anime", "description": "Подборка аниме-опенингов"},
 			{"command": "search", "description": "Найти и скачать трек"},
 			{"command": "yt", "description": "Скачать видео или аудио с YouTube"},
 			{"command": "status", "description": "Статус профиля и базы треков"},
@@ -179,13 +178,13 @@ func registerTelegramCommands(ctx context.Context, token string) {
 		"name": "MusicMatch • Official",
 	})
 	callTelegramPostJSON(ctx, token, "setMyShortDescription", map[string]string{
-		"short_description": "🎧 Официальный бот MusicMatch — поиск музыки, аниме-опенингов, синхронизация плейлистов и мгновенная загрузка треков.",
+		"short_description": "🎧 Официальный бот MusicMatch — поиск музыки, синхронизация плейлистов и мгновенная загрузка треков.",
 	})
 	callTelegramPostJSON(ctx, token, "setMyDescription", map[string]string{
 		"description": "🎧 MusicMatch • Official Bot\n\n" +
 			"• Мгновенный поиск и загрузка музыки в высоком качестве (.m4a)\n" +
 			"• Синхронизация ваших плейлистов и «Любимых» треков с сайтом\n" +
-			"• Специальный каталог аниме-опенингов и чартов VK / Spotify / SoundCloud\n\n" +
+			"• Чарты YouTube Music / VK / Spotify / SoundCloud\n\n" +
 			"Нажмите «Запустить», чтобы начать.",
 	})
 }
@@ -435,7 +434,6 @@ func handleTelegramMessage(ctx context.Context, token string, chatID int64, tgUs
 				"<b>Доступные команды:</b>\n"+
 				"• /playlists — ваши плейлисты с отправкой в 1 клик\n"+
 				"• /likes — ваши любимые треки\n"+
-				"• /anime — подборка аниме-опенингов\n"+
 				"• /search <i>название</i> — поиск и загрузка трека\n"+
 				"• /yt <i>ссылка</i> — скачать видео (360p–1080p) или аудио с YouTube\n"+
 				"• /status — статус аккаунта и базы треков\n"+
@@ -589,7 +587,6 @@ func buildOpenAppMarkup() map[string]interface{} {
 				{"text": "❤️ Любимые", "callback_data": "cmd:likes"},
 			},
 			{
-				{"text": "🎌 Аниме Опенинги", "callback_data": "cmd:anime"},
 				{"text": "📊 Статус базы", "callback_data": "cmd:status"},
 			},
 		},
