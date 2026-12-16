@@ -23,9 +23,6 @@ class _PlatformBadge extends StatelessWidget {
     } else if (source == 'spotify') {
       color = const Color(0xFF1ED760);
       label = 'Spotify';
-    } else if (source == 'anime') {
-      color = const Color(0xFFFF4D9D);
-      label = 'Аниме OP';
     } else {
       color = const Color(0xFFFF4444);
       label = 'YouTube';

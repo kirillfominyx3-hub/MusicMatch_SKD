@@ -1309,13 +1309,6 @@ class _SourceBadge extends StatelessWidget {
           'Spotify',
           'spotify',
         ),
-      'anime' => (
-          const Color(0xFFFF4D9D).withValues(alpha: 0.22),
-          const Color(0xFFFF4D9D).withValues(alpha: 0.55),
-          const Color(0xFFFF66B2),
-          'Аниме OP',
-          'anime',
-        ),
       _ => (
           const Color(0xFFFF0000).withValues(alpha: 0.20),
           const Color(0xFFFF3333).withValues(alpha: 0.45),
