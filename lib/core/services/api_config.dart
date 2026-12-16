@@ -85,7 +85,7 @@ class ApiUrlNotifier extends StateNotifier<String> {
 class ApiConfig {
   static const String defaultUrl = 'http://127.0.0.1:8000';
   static const String defaultRemoteUrl = 'https://api.musicmatch.bond';
-  static const String fallbackRemoteUrl = 'https://musicmatch-api-production.up.railway.app';
+  static const String fallbackRemoteUrl = 'https://musicmatch-api-production-3f1c14cc.up.railway.app';
   static const String _envUrl = String.fromEnvironment('API_URL', defaultValue: '');
   static String? _discoveredRemoteUrl;
 
@@ -100,8 +100,8 @@ class ApiConfig {
 
     final dio = Dio(
       BaseOptions(
-        connectTimeout: const Duration(seconds: 3),
-        receiveTimeout: const Duration(seconds: 3),
+        connectTimeout: const Duration(seconds: 5),
+        receiveTimeout: const Duration(seconds: 5),
       ),
     );
 
