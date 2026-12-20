@@ -1,9 +1,9 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 
@@ -479,6 +479,32 @@ class _AdminScreenState extends ConsumerState<AdminScreen>
       }
     } catch (_) {
       if (mounted && !silent) setState(() => _loadingLogs = false);
+    }
+  }
+
+  /// Копирует в буфер обмена ВЕСЬ лог сервера (до лимита кольцевого буфера),
+  /// с учётом активного фильтра поиска.
+  Future<void> _copyAllLogs() async {
+    try {
+      final q = _logSearchCtrl.text.trim();
+      final resp = await _buildDio().get(
+        '/admin/logs',
+        queryParameters: {'limit': 400, if (q.isNotEmpty) 'q': q},
+        options: _adminOptions(),
+      );
+      final data = _asMap(resp.data);
+      final rawList = (data['lines'] ?? data['logs']) as List? ?? [];
+      final list = rawList.map((e) => e.toString()).toList();
+      if (list.isEmpty) {
+        if (mounted) AppToast.show(context, 'Лог пуст — нечего копировать', type: AppToastType.info);
+        return;
+      }
+      await Clipboard.setData(ClipboardData(text: list.join('\n')));
+      if (mounted) {
+        AppToast.show(context, 'Скопировано строк: ${list.length}', type: AppToastType.success);
+      }
+    } catch (_) {
+      if (mounted) AppToast.error(context, 'Не удалось скопировать лог');
     }
   }
 
@@ -1174,6 +1200,11 @@ class _AdminScreenState extends ConsumerState<AdminScreen>
                 ),
               ),
               const SizedBox(width: 8),
+              IconButton(
+                tooltip: 'Копировать весь лог',
+                icon: const Icon(Icons.copy_all_rounded, color: Color(0xFF10B981)),
+                onPressed: _copyAllLogs,
+              ),
               IconButton(
                 tooltip: 'Обновить логи',
                 icon: const Icon(Icons.refresh_rounded, color: Color(0xFF00E5FF)),
