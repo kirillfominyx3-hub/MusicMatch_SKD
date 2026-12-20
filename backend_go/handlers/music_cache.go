@@ -1053,6 +1053,19 @@ func reportProxySlow(proxyURL string, reason string) {
 	log.Printf("[Proxy] %s на паузе %dm (медленный: %s)", maskProxyHost(proxyURL), mins, reason)
 }
 
+// reportProxyFailureFromErr классифицирует ошибку попытки по прокси и обновляет его здоровье:
+// connection-сбой -> вытеснение, таймаут/замедление -> временная пауза.
+func reportProxyFailureFromErr(proxyURL, stderr string, err error) {
+	if proxyURL == "" {
+		return
+	}
+	if isProxyConnectionError(stderr, err) {
+		reportProxyConnectionFailure(proxyURL, stderr, err)
+	} else if isDeadProxyError(stderr, err) {
+		reportProxySlow(proxyURL, "таймаут загрузки аудио")
+	}
+}
+
 // youtubeBotBlockedActive сообщает, активна ли сейчас пауза из-за анти-бота YouTube на IP сервера.
 func youtubeBotBlockedActive() bool {
 	return time.Now().Unix() < atomic.LoadInt64(&youtubeBotBlockedUntil)

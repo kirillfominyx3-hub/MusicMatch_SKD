@@ -1249,9 +1249,14 @@ class _AdminScreenState extends ConsumerState<AdminScreen>
       final count = key == 'stream_proxy' ? (_configStatus['stream_proxy_count'] as num?)?.toInt() ?? 0 : 0;
       final active = key == 'stream_proxy' ? (_configStatus['stream_proxy_active'] as num?)?.toInt() ?? count : 0;
       final cooldown = key == 'stream_proxy' ? (_configStatus['stream_proxy_cooldown'] as num?)?.toInt() ?? 0 : 0;
+      final raceMax = key == 'stream_proxy' ? (_configStatus['stream_proxy_race_max'] as num?)?.toInt() ?? 0 : 0;
+      final hedgeMs = key == 'stream_proxy' ? (_configStatus['stream_proxy_hedge_ms'] as num?)?.toInt() ?? 0 : 0;
       String displayLabel = label;
       if (key == 'stream_proxy' && count > 0) {
         displayLabel = cooldown > 0 ? '$label ($active актив, $cooldown пауза)' : '$label ($count шт.)';
+        if (raceMax > 0) {
+          displayLabel = '$displayLabel • гонка×$raceMax/$hedgeMs мс';
+        }
       }
       return Chip(
         backgroundColor: isSet ? const Color(0xFF10B981).withValues(alpha: 0.18) : Colors.white.withValues(alpha: 0.06),

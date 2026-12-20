@@ -169,6 +169,8 @@ func AdminConfigHandler(w http.ResponseWriter, r *http.Request) {
 			"stream_proxy_active":        activeCnt,
 			"stream_proxy_cooldown":      cooldownCnt,
 			"stream_proxy_dead":          deadCnt,
+			"stream_proxy_race_max":      proxyRaceMax,
+			"stream_proxy_hedge_ms":      int(proxyHedgeDelay / time.Millisecond),
 			"stream_proxy_preview":       maskSecretPreview(proxyVal),
 			"youtube_cookies_configured": cookiesVal != "",
 			"youtube_cookies_lines":      cookiesLines,

@@ -415,9 +415,17 @@ func appendYTDLPPluginAndRuntimeArgs(args []string) []string {
 	return args
 }
 
+// tgProbeCandidate — кандидат гонки для TelegramYT probe (профиль клиента + прокси/куки).
+type tgProbeCandidate struct {
+	profile string
+	proxy   string
+	cookies string
+	imp     bool
+}
+
 func runYTDLPProbe(ctx context.Context, videoURL string) (*ytDLPProbeJSON, error) {
-	runOnce := func(proxyURL, clientArgs, cookiesFile string, impersonate bool) (*ytDLPProbeJSON, string, error) {
-		pCtx, cancel := context.WithTimeout(ctx, 22*time.Second)
+	runOnce := func(parent context.Context, proxyURL, clientArgs, cookiesFile string, impersonate bool) (*ytDLPProbeJSON, string, error) {
+		pCtx, cancel := context.WithTimeout(parent, 22*time.Second)
 		defer cancel()
 
 		args := appendYTDLPPluginAndRuntimeArgs([]string{
@@ -457,53 +465,61 @@ func runYTDLPProbe(ctx context.Context, videoURL string) (*ytDLPProbeJSON, error
 
 	proxy := getYouTubeDownloadProxy()
 	cookies := getYouTubeCookiesFile()
-	var lastErr error
-	var lastStderr string
+
+	// Кандидаты для hedged-гонки: комбинации профилей клиентов и (прокси|direct|куки).
+	// Гонка стартует параллельные попытки и возвращает первый успешный результат.
+	var cands []tgProbeCandidate
 	for idx, profile := range ytDLPClientProfiles {
+		if idx >= 2 {
+			break
+		}
 		useImp := idx < 2
 		if proxy != "" {
-			if info, stderrStr, err := runOnce(proxy, profile, "", useImp); err == nil {
-				reportProxySuccess(proxy)
-				return info, nil
-			} else {
-				lastErr, lastStderr = err, stderrStr
-				log.Printf("[TelegramYT] probe proxy(%s) failed: err=%v stderr=%s", profile, err, stderrStr)
-				// Ранее этот путь только логировал ошибку, из-за чего мёртвые/медленные прокси
-				// не попадали в proxyHealthMap и использовались бесконечно.
-				switch {
-				case isProxyConnectionError(stderrStr, err):
-					reportProxyConnectionFailure(proxy, stderrStr, err)
-				case isDeadProxyError(stderrStr, err):
-					reportProxySlow(proxy, "таймаут probe")
-				case strings.Contains(strings.ToLower(stderrStr), "not a bot"),
-					strings.Contains(strings.ToLower(stderrStr), "sign in to confirm"):
-					reportProxyYouTubeLimited(proxy, "ограничение YouTube")
-				}
-			}
+			cands = append(cands, tgProbeCandidate{profile: profile, proxy: proxy, imp: useImp})
 		}
-		if info, stderrStr, err := runOnce("", profile, "", useImp); err == nil {
-			return info, nil
-		} else {
-			lastErr, lastStderr = err, stderrStr
-			log.Printf("[TelegramYT] probe direct(%s) failed: err=%v stderr=%s", profile, err, stderrStr)
-			if useImp && strings.Contains(strings.ToLower(stderrStr), "impersonate") {
-				if info2, stderr2, err2 := runOnce("", profile, "", false); err2 == nil {
-					return info2, nil
-				} else {
-					lastErr, lastStderr = err2, stderr2
-				}
-			}
+		cands = append(cands, tgProbeCandidate{profile: profile, imp: useImp})
+		if useImp {
+			// На случай, если --impersonate chrome не поддерживается сборкой yt-dlp.
+			cands = append(cands, tgProbeCandidate{profile: profile})
 		}
 	}
 	if cookies != "" {
-		if info, stderrStr, err := runOnce("", "youtube:player_client=tv,web_safari;fetch_pot=always", cookies, false); err == nil {
-			return info, nil
-		} else {
-			lastErr, lastStderr = err, stderrStr
-			log.Printf("[TelegramYT] probe cookies failed: err=%v stderr=%s", err, stderrStr)
-		}
+		cands = append(cands, tgProbeCandidate{profile: "youtube:player_client=tv,web_safari;fetch_pot=always", cookies: cookies})
 	}
-	return nil, fmt.Errorf("yt-dlp probe: %w (%s)", lastErr, lastStderr)
+	if len(cands) == 0 {
+		return nil, fmt.Errorf("yt-dlp probe: нет кандидатов")
+	}
+
+	attempt := func(actx context.Context, c tgProbeCandidate) (*ytDLPProbeJSON, bool, error) {
+		info, stderrStr, err := runOnce(actx, c.proxy, c.profile, c.cookies, c.imp)
+		if err == nil && info != nil {
+			if c.proxy != "" {
+				reportProxySuccess(c.proxy)
+			}
+			return info, true, nil
+		}
+		if c.proxy != "" {
+			switch {
+			case isProxyConnectionError(stderrStr, err):
+				reportProxyConnectionFailure(c.proxy, stderrStr, err)
+			case isDeadProxyError(stderrStr, err):
+				reportProxySlow(c.proxy, "таймаут probe")
+			case strings.Contains(strings.ToLower(stderrStr), "not a bot"),
+				strings.Contains(strings.ToLower(stderrStr), "sign in to confirm"):
+				reportProxyYouTubeLimited(c.proxy, "ограничение YouTube")
+			}
+		}
+		log.Printf("[TelegramYT] probe failed (profile=%s, proxy=%v): err=%v stderr=%s", c.profile, c.proxy != "", err, stderrStr)
+		return nil, false, err
+	}
+
+	raceCtx, raceCancel := context.WithTimeout(ctx, 30*time.Second)
+	defer raceCancel()
+	info, _, rerr := raceCandidates[tgProbeCandidate, *ytDLPProbeJSON](raceCtx, cands, proxyHedgeDelay, proxyRaceMax, attempt)
+	if rerr != nil || info == nil {
+		return nil, fmt.Errorf("yt-dlp probe: %w", rerr)
+	}
+	return info, nil
 }
 
 func formatYouTubePickerHTML(sess *tgYouTubeSession, statusLine string) string {

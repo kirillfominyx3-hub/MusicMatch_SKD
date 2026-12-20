@@ -206,8 +206,8 @@ func extractAudioURLWithHint(videoID, titleHint, artistHint string) (string, err
 	defer ytdlpCancel()
 
 	videoURL := fmt.Sprintf("https://www.youtube.com/watch?v=%s", videoID)
-	runYTDLPExtract := func(proxyURL, cookiesFile string) (string, string, error) {
-		ctx, cancel := context.WithTimeout(ytdlpParentCtx, 5*time.Second)
+	runYTDLPExtract := func(parent context.Context, proxyURL, cookiesFile string) (string, string, error) {
+		ctx, cancel := context.WithTimeout(parent, proxyRaceAttemptTO)
 		defer cancel()
 
 		select {
@@ -254,66 +254,65 @@ func extractAudioURLWithHint(videoID, titleHint, artistHint string) (string, err
 
 	ytdlpDoneCh := make(chan raceResult, 1)
 	go func() {
-		triedProxies := make(map[string]bool)
-		availCount := len(getAvailableYouTubeProxies())
-		maxProxyAttempts := availCount
-		if maxProxyAttempts > 2 {
-			maxProxyAttempts = 2
-		}
-
 		var runErr error
 		var directURL string
 		var probeOK bool
 
-		// Этап 1: Прокси без куков
-		for attempt := 0; attempt < maxProxyAttempts; attempt++ {
-			if ytdlpParentCtx.Err() != nil {
-				break
-			}
-			usedProxy := pickYouTubeProxy(triedProxies)
-			if usedProxy == "" {
-				break
-			}
-			triedProxies[usedProxy] = true
+		// Этап 1: hedged-гонка прокси без куков (порог переключения proxyHedgeDelay = 3с).
+		// Попытки стартуют параллельно: если прокси молчит дольше 3с, добавляется следующий;
+		// побеждает первый, отдавший рабочий поток, остальные отменяются.
+		candidates := getAvailableYouTubeProxies()
+		if len(candidates) > proxyRaceMax {
+			candidates = candidates[:proxyRaceMax]
+		}
+		candidates = rotateProxies(candidates)
 
-			var stderrStr string
-			directURL, stderrStr, runErr = runYTDLPExtract(usedProxy, "")
-			if ytdlpParentCtx.Err() != nil {
-				break
-			}
-			if runErr == nil && directURL != "" {
-				if probeDirectAudioURLFn(directURL) {
-					probeOK = true
-					reportProxySuccess(usedProxy)
-					break
+		if len(candidates) > 0 {
+			attemptFn := func(actx context.Context, proxy string) (string, bool, error) {
+				url, stderrStr, err := runYTDLPExtract(actx, proxy, "")
+				if err == nil && url != "" {
+					if probeDirectAudioURLFn(url) {
+						reportProxySuccess(proxy)
+						return url, true, nil
+					}
+					// googlevideo probe 403/unavailable — качаем через тот же прокси
+					if ytLocal, ytDlErr := downloadAndCacheAudioWithOptions(videoID, videoURL, proxy, false); ytDlErr == nil {
+						reportProxySuccess(proxy)
+						return ytLocal, true, nil
+					}
+					reportProxyYouTubeLimited(proxy, "googlevideo 403")
+					return "", false, nil
 				}
-				log.Printf("[Stream] googlevideo probe failed (403/unavailable) для %s (прокси %s), качаем напрямую через тот же прокси", videoID, maskProxyHost(usedProxy))
-				if ytLocal, ytDlErr := downloadAndCacheAudioWithOptions(videoID, videoURL, usedProxy, false); ytDlErr == nil {
-					reportProxySuccess(usedProxy)
-					ytdlpDoneCh <- raceResult{url: ytLocal}
-					return
+				log.Printf("[Stream] yt-dlp YouTube (прокси %s) для %s: err=%v, stderr=%s", maskProxyHost(proxy), videoID, err, stderrStr)
+				switch {
+				case isProxyConnectionError(stderrStr, err):
+					reportProxyConnectionFailure(proxy, stderrStr, err)
+				case isDeadProxyError(stderrStr, err):
+					reportProxySlow(proxy, "таймаут извлечения")
+				case strings.Contains(stderrStr, "not a bot"),
+					strings.Contains(stderrStr, "Sign in to confirm"),
+					strings.Contains(stderrStr, "429"),
+					strings.Contains(stderrStr, "reloaded"):
+					reportProxyYouTubeLimited(proxy, "ограничение YouTube")
 				}
-				reportProxyYouTubeLimited(usedProxy, "googlevideo 403")
-				continue
+				return "", false, err
 			}
 
-			log.Printf("[Stream] yt-dlp YouTube (прокси %s) для %s: err=%v, stderr=%s", maskProxyHost(usedProxy), videoID, runErr, stderrStr)
-			if isDeadProxyError(stderrStr, runErr) {
-				reportProxyConnectionFailure(usedProxy, stderrStr, runErr)
-				continue
+			raceCtx, raceCancel := context.WithTimeout(ytdlpParentCtx, proxyRaceAttemptTO)
+			winnerURL, winnerProxy, _ := raceProxies(raceCtx, candidates, proxyHedgeDelay, proxyRaceMax, attemptFn)
+			raceCancel()
+			if winnerURL != "" {
+				directURL = winnerURL
+				probeOK = true
+				log.Printf("[Stream] гонка прокси выиграна %s для %s", maskProxyHost(winnerProxy), videoID)
 			}
-			if strings.Contains(stderrStr, "not a bot") || strings.Contains(stderrStr, "Sign in to confirm") || strings.Contains(stderrStr, "429") || strings.Contains(stderrStr, "reloaded") {
-				reportProxyYouTubeLimited(usedProxy, "ограничение YouTube")
-				continue
-			}
-			break
 		}
 
 		// Этап 2: Если прокси не справились (или их нет) — пробуем YOUTUBE_COOKIES на стабильном IP сервера
 		cookiesFile := getYouTubeCookiesFile()
 		if !probeOK && cookiesFile != "" && ytdlpParentCtx.Err() == nil {
 			var stderrStr string
-			directURL, stderrStr, runErr = runYTDLPExtract("", cookiesFile)
+			directURL, stderrStr, runErr = runYTDLPExtract(ytdlpParentCtx, "", cookiesFile)
 			if ytdlpParentCtx.Err() == nil {
 				if runErr == nil && directURL != "" {
 					if probeDirectAudioURLFn(directURL) {
@@ -332,9 +331,9 @@ func extractAudioURLWithHint(videoID, titleHint, artistHint string) (string, err
 		}
 
 		// Этап 3: Если нет ни прокси, ни куков — пробуем прямой запрос
-		if !probeOK && maxProxyAttempts == 0 && cookiesFile == "" && ytdlpParentCtx.Err() == nil {
+		if !probeOK && len(candidates) == 0 && cookiesFile == "" && ytdlpParentCtx.Err() == nil {
 			var stderrStr string
-			directURL, stderrStr, runErr = runYTDLPExtract("", "")
+			directURL, stderrStr, runErr = runYTDLPExtract(ytdlpParentCtx, "", "")
 			if ytdlpParentCtx.Err() == nil {
 				if runErr == nil && directURL != "" {
 					probeOK = probeDirectAudioURLFn(directURL)
@@ -1060,15 +1059,28 @@ func downloadAndCacheAudioWithOptions(videoID, ytdlpTarget, forcedProxy string, 
 		return resURL, nil
 	}
 
-	tmpPath := filepath.Join(cacheDir, fmt.Sprintf("tmp_%s_%d.raw", videoID, time.Now().UnixNano()))
-	defer removeTempArtifacts(tmpPath)
+	// Список прокси-кандидатов: при явно заданном прокси (forcedProxy) — только он;
+	// иначе — активный пул для hedged-гонки скачивания.
+	var candidates []string
+	if forcedProxy != "" {
+		candidates = []string{forcedProxy}
+	} else {
+		candidates = rotateProxies(getStreamProxyList())
+		if len(candidates) > proxyRaceMax {
+			candidates = candidates[:proxyRaceMax]
+		}
+	}
+	if len(candidates) == 0 {
+		candidates = []string{""} // прямой путь без прокси
+	}
 
-	// Запоминаем прокси, использованный в последней попытке, чтобы корректно
-	// отметить его здоровье (вытеснить или поставить на паузу) при сетевом сбое.
-	var lastProxyUsed string
-	runDownload := func() (string, error) {
-		ctx, cancel := context.WithTimeout(context.Background(), 28*time.Second)
+	// runOne выполняет одну попытку скачивания через указанный прокси в отдельный tmp-файл.
+	// Возвращает результат, stderr и ошибку.
+	runOne := func(parent context.Context, proxyURL string) (string, string, error) {
+		ctx, cancel := context.WithTimeout(parent, 28*time.Second)
 		defer cancel()
+		tmpPath := filepath.Join(cacheDir, fmt.Sprintf("tmp_%s_%d.raw", videoID, time.Now().UnixNano()))
+		defer removeTempArtifacts(tmpPath)
 		args := []string{
 			"--no-playlist",
 			"--no-warnings",
@@ -1077,11 +1089,6 @@ func downloadAndCacheAudioWithOptions(videoID, ytdlpTarget, forcedProxy string, 
 			"-f", "bestaudio[ext=m4a]/bestaudio[ext=mp3]/bestaudio/best",
 			"-o", tmpPath,
 		}
-		proxyURL := forcedProxy
-		if proxyURL == "" {
-			proxyURL = getStreamProxyURL()
-		}
-		lastProxyUsed = proxyURL
 		if proxyURL != "" {
 			args = append(args, "--proxy", proxyURL)
 		}
@@ -1097,35 +1104,49 @@ func downloadAndCacheAudioWithOptions(videoID, ytdlpTarget, forcedProxy string, 
 		cmd := exec.CommandContext(ctx, ytdlpPath, args...)
 		var errBuf bytes.Buffer
 		cmd.Stderr = &errBuf
-		err := cmd.Run()
-		return strings.TrimSpace(errBuf.String()), err
+		if err := cmd.Run(); err != nil {
+			stderrStr := strings.TrimSpace(errBuf.String())
+			return "", stderrStr, fmt.Errorf("ошибка загрузки аудио (%s): %w (%s)", ytdlpTarget, err, stderrStr)
+		}
+		res, ferr := finalizeCachedAudioFile(videoID, tmpPath)
+		return res, "", ferr
 	}
 
-	stderrStr, err := runDownload()
-	if err != nil {
-		removeTempArtifacts(tmpPath)
-		if strings.Contains(stderrStr, "No space left on device") || strings.Contains(stderrStr, "Errno 28") {
+	// Один кандидат — прежний последовательный путь с обработкой нехватки диска.
+	if len(candidates) == 1 {
+		res, stderrStr, err := runOne(context.Background(), candidates[0])
+		if err != nil && (strings.Contains(stderrStr, "No space left on device") || strings.Contains(stderrStr, "Errno 28")) {
 			log.Printf("[Music Cache] Диск заполнен (Errno 28), экстренно освобождаем 70 MB и повторяем для %s", videoID)
 			purgeAllTempAudioFiles()
 			forceEvictAudioCache(70 * 1024 * 1024)
-			stderrStr, err = runDownload()
+			res, stderrStr, err = runOne(context.Background(), candidates[0])
 		}
 		if err != nil {
-			removeTempArtifacts(tmpPath)
-			// Репортим здоровье прокси, через который шла загрузка (актуально для SoundCloud-фолбэка,
-			// который раньше молча логировал ошибку и не вытеснял мёртвый прокси).
-			if lastProxyUsed != "" {
-				if isProxyConnectionError(stderrStr, err) {
-					reportProxyConnectionFailure(lastProxyUsed, stderrStr, err)
-				} else if isDeadProxyError(stderrStr, err) {
-					reportProxySlow(lastProxyUsed, "таймаут загрузки аудио")
-				}
-			}
-			return "", fmt.Errorf("ошибка загрузки аудио (%s): %w (%s)", ytdlpTarget, err, stderrStr)
+			reportProxyFailureFromErr(candidates[0], stderrStr, err)
+			return "", err
 		}
+		return res, nil
 	}
 
-	return finalizeCachedAudioFile(videoID, tmpPath)
+	// Несколько кандидатов — hedged-гонка скачивания: побеждает первый, кто скачал файл целиком.
+	raceAttempt := func(actx context.Context, proxy string) (string, bool, error) {
+		res, stderrStr, err := runOne(actx, proxy)
+		if err == nil && res != "" {
+			reportProxySuccess(proxy)
+			return res, true, nil
+		}
+		reportProxyFailureFromErr(proxy, stderrStr, err)
+		return "", false, err
+	}
+
+	raceCtx, raceCancel := context.WithCancel(context.Background())
+	defer raceCancel()
+	res, winnerProxy, rerr := raceProxies(raceCtx, candidates, proxyHedgeDelay, proxyRaceMax, raceAttempt)
+	if rerr != nil {
+		return "", rerr
+	}
+	log.Printf("[Music Cache] скачивание %s выиграно прокси %s", videoID, maskProxyHost(winnerProxy))
+	return res, nil
 }
 
 // GET /music/stream-url?video_id=...
