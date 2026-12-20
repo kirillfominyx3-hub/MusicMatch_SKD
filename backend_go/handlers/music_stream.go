@@ -323,8 +323,9 @@ func extractAudioURLWithHint(videoID, titleHint, artistHint string) (string, err
 					}
 				} else {
 					log.Printf("[Stream] yt-dlp YouTube (cookies) для %s: err=%v, stderr=%s", videoID, runErr, stderrStr)
-					if availCount == 0 && (strings.Contains(stderrStr, "not a bot") || strings.Contains(stderrStr, "Sign in to confirm") || strings.Contains(stderrStr, "reloaded")) {
+					if strings.Contains(stderrStr, "not a bot") || strings.Contains(stderrStr, "Sign in to confirm") || strings.Contains(stderrStr, "reloaded") {
 						atomic.StoreInt64(&youtubeBotBlockedUntil, time.Now().Add(15*time.Minute).Unix())
+						log.Printf("[Stream] YouTube анти-бот подтверждён на IP сервера (cookies не помогли) — пауза 15м, переходим на зеркала/SoundCloud. Проверьте актуальность YOUTUBE_COOKIES.")
 					}
 				}
 			}
@@ -1062,6 +1063,9 @@ func downloadAndCacheAudioWithOptions(videoID, ytdlpTarget, forcedProxy string, 
 	tmpPath := filepath.Join(cacheDir, fmt.Sprintf("tmp_%s_%d.raw", videoID, time.Now().UnixNano()))
 	defer removeTempArtifacts(tmpPath)
 
+	// Запоминаем прокси, использованный в последней попытке, чтобы корректно
+	// отметить его здоровье (вытеснить или поставить на паузу) при сетевом сбое.
+	var lastProxyUsed string
 	runDownload := func() (string, error) {
 		ctx, cancel := context.WithTimeout(context.Background(), 28*time.Second)
 		defer cancel()
@@ -1077,6 +1081,7 @@ func downloadAndCacheAudioWithOptions(videoID, ytdlpTarget, forcedProxy string, 
 		if proxyURL == "" {
 			proxyURL = getStreamProxyURL()
 		}
+		lastProxyUsed = proxyURL
 		if proxyURL != "" {
 			args = append(args, "--proxy", proxyURL)
 		}
@@ -1107,6 +1112,15 @@ func downloadAndCacheAudioWithOptions(videoID, ytdlpTarget, forcedProxy string, 
 		}
 		if err != nil {
 			removeTempArtifacts(tmpPath)
+			// Репортим здоровье прокси, через который шла загрузка (актуально для SoundCloud-фолбэка,
+			// который раньше молча логировал ошибку и не вытеснял мёртвый прокси).
+			if lastProxyUsed != "" {
+				if isProxyConnectionError(stderrStr, err) {
+					reportProxyConnectionFailure(lastProxyUsed, stderrStr, err)
+				} else if isDeadProxyError(stderrStr, err) {
+					reportProxySlow(lastProxyUsed, "таймаут загрузки аудио")
+				}
+			}
 			return "", fmt.Errorf("ошибка загрузки аудио (%s): %w (%s)", ytdlpTarget, err, stderrStr)
 		}
 	}

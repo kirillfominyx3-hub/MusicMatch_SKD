@@ -463,10 +463,22 @@ func runYTDLPProbe(ctx context.Context, videoURL string) (*ytDLPProbeJSON, error
 		useImp := idx < 2
 		if proxy != "" {
 			if info, stderrStr, err := runOnce(proxy, profile, "", useImp); err == nil {
+				reportProxySuccess(proxy)
 				return info, nil
 			} else {
 				lastErr, lastStderr = err, stderrStr
 				log.Printf("[TelegramYT] probe proxy(%s) failed: err=%v stderr=%s", profile, err, stderrStr)
+				// Ранее этот путь только логировал ошибку, из-за чего мёртвые/медленные прокси
+				// не попадали в proxyHealthMap и использовались бесконечно.
+				switch {
+				case isProxyConnectionError(stderrStr, err):
+					reportProxyConnectionFailure(proxy, stderrStr, err)
+				case isDeadProxyError(stderrStr, err):
+					reportProxySlow(proxy, "таймаут probe")
+				case strings.Contains(strings.ToLower(stderrStr), "not a bot"),
+					strings.Contains(strings.ToLower(stderrStr), "sign in to confirm"):
+					reportProxyYouTubeLimited(proxy, "ограничение YouTube")
+				}
 			}
 		}
 		if info, stderrStr, err := runOnce("", profile, "", useImp); err == nil {

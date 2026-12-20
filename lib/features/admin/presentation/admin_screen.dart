@@ -910,6 +910,9 @@ class _AdminScreenState extends ConsumerState<AdminScreen>
     final st = _asMap(m['storage']);
     final rt = _asMap(m['realtime']);
     final counts = _asMap(m['counts']);
+    final proxy = _asMap(m['proxy']);
+    final proxyConfigured = proxy['configured'] == true;
+    final proxyBotBlocked = proxy['youtube_bot_blocked'] == true;
 
     final uptimeSec = (m['uptime_seconds'] as num?)?.toInt() ?? 0;
     final uptimeStr = '${uptimeSec ~/ 3600}ч ${(uptimeSec % 3600) ~/ 60}м ${uptimeSec % 60}с';
@@ -984,6 +987,13 @@ class _AdminScreenState extends ConsumerState<AdminScreen>
                 'Локально в кэше: ${rt['catalog_cached'] ?? 0}',
                 Icons.music_note_rounded,
                 const Color(0xFF60A5FA),
+              ),
+              _metricCard(
+                'Прокси YouTube',
+                proxyConfigured ? '${proxy['active'] ?? 0} актив' : 'не настроены',
+                'Пул: ${proxy['harvested_count'] ?? 0} • Пауза: ${proxy['cooldown'] ?? 0} • Мертвы: ${proxy['dead'] ?? 0}${proxyBotBlocked ? ' • АНТИ-БОТ' : ''}',
+                Icons.vpn_lock_rounded,
+                proxyBotBlocked ? const Color(0xFFEF4444) : const Color(0xFF22D3EE),
               ),
             ],
           ),

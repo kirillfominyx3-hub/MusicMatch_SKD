@@ -230,6 +230,10 @@ func AdminMetricsHandler(w http.ResponseWriter, r *http.Request) {
 
 	catalogTotal, catalogCached := db.GetCatalogStats()
 
+	proxyActive, proxyCooldown, proxyDead := getProxyHealthCounts()
+	proxyConfigured := len(parseProxyList(getRawStreamProxySetting())) > 0
+	harvestedProxyCount := len(getHarvestedYouTubeProxies())
+
 	json.NewEncoder(w).Encode(map[string]interface{}{
 		"uptime_seconds": int64(time.Since(adminServerStartTime).Seconds()),
 		"go": map[string]interface{}{
@@ -266,6 +270,14 @@ func AdminMetricsHandler(w http.ResponseWriter, r *http.Request) {
 			"ws_connections": wsConns,
 			"catalog_total":  catalogTotal,
 			"catalog_cached": catalogCached,
+		},
+		"proxy": map[string]interface{}{
+			"configured":          proxyConfigured,
+			"active":              proxyActive,
+			"cooldown":            proxyCooldown,
+			"dead":                proxyDead,
+			"harvested_count":     harvestedProxyCount,
+			"youtube_bot_blocked": youtubeBotBlockedActive(),
 		},
 		"counts": counts,
 	})

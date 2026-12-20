@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -22,6 +23,7 @@ const (
 	proxyHarvesterMaxKept     = 8
 	proxyHarvesterConcurrency = 10
 	proxyHarvesterCheckTO     = 4 * time.Second
+	proxyHarvesterWatchTO     = 6 * time.Second
 )
 
 var (
@@ -32,10 +34,11 @@ var (
 
 	proxyHostPortRegex = regexp.MustCompile(`^(\d{1,3}\.){3}\d{1,3}:\d{2,5}$`)
 
-	harvestedProxiesMu  sync.RWMutex
-	harvestedProxies    []string
-	harvestedProxySet   = make(map[string]bool)
-	harvesterTestTarget = "https://www.youtube.com/oembed?url=https%3A%2F%2Fwww.youtube.com%2Fwatch%3Fv%3DdQw4w9WgXcQ&format=json"
+	harvestedProxiesMu   sync.RWMutex
+	harvestedProxies     []string
+	harvestedProxySet    = make(map[string]bool)
+	harvesterTestTarget  = "https://www.youtube.com/oembed?url=https%3A%2F%2Fwww.youtube.com%2Fwatch%3Fv%3DdQw4w9WgXcQ&format=json"
+	harvesterWatchTarget = "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
 )
 
 // parseProxyScrapeLines извлекает уникальные http://ip:port из текстового ответа ProxyScrape.
@@ -197,6 +200,53 @@ func probeYouTubeThroughProxy(ctx context.Context, proxyURL string, targetURL st
 	return time.Since(started), nil
 }
 
+// probeYouTubeWatchPageThroughProxy — второй, более строгий тест прокси: реальная HTML-страница
+// просмотра YouTube с проверкой маркера ytInitialPlayerResponse. Отсеивает прокси, которые
+// отдают только лёгкий oEmbed, но не способны получить реальный контент/поток.
+func probeYouTubeWatchPageThroughProxy(ctx context.Context, proxyURL string) error {
+	parsedProxy, err := url.Parse(proxyURL)
+	if err != nil {
+		return err
+	}
+	transport := &http.Transport{
+		Proxy:               http.ProxyURL(parsedProxy),
+		TLSHandshakeTimeout: proxyHarvesterWatchTO,
+		DisableKeepAlives:   true,
+	}
+	defer transport.CloseIdleConnections()
+
+	client := &http.Client{
+		Transport: transport,
+		Timeout:   proxyHarvesterWatchTO,
+	}
+
+	reqCtx, cancel := context.WithTimeout(ctx, proxyHarvesterWatchTO)
+	defer cancel()
+
+	req, err := http.NewRequestWithContext(reqCtx, http.MethodGet, harvesterWatchTarget, nil)
+	if err != nil {
+		return err
+	}
+	req.Header.Set("User-Agent", mirrorBrowserUA)
+
+	resp, err := client.Do(req)
+	if err != nil {
+		return err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return fmt.Errorf("status %d", resp.StatusCode)
+	}
+	body, err := io.ReadAll(io.LimitReader(resp.Body, 256*1024))
+	if err != nil {
+		return err
+	}
+	if !bytes.Contains(body, []byte("ytInitialPlayerResponse")) && !bytes.Contains(body, []byte("videoDetails")) {
+		return fmt.Errorf("watch page marker missing")
+	}
+	return nil
+}
+
 type checkedProxyCandidate struct {
 	proxyURL string
 	latency  time.Duration
@@ -237,9 +287,15 @@ func harvestAndValidateProxies(ctx context.Context) int {
 			defer func() { <-sem }()
 
 			lat, err := probeYouTubeThroughProxy(ctx, proxyAddr, harvesterTestTarget)
-			if err == nil {
-				results <- checkedProxyCandidate{proxyURL: proxyAddr, latency: lat}
+			if err != nil {
+				return
 			}
+			// Второй, более строгий тест: реальная страница просмотра YouTube (HTML).
+			// Отсеивает прокси, которые отдают только лёгкий oEmbed, но не реальный контент.
+			if wpErr := probeYouTubeWatchPageThroughProxy(ctx, proxyAddr); wpErr != nil {
+				return
+			}
+			results <- checkedProxyCandidate{proxyURL: proxyAddr, latency: lat}
 		}(p)
 	}
 

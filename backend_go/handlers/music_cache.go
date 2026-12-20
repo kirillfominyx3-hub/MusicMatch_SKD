@@ -969,9 +969,15 @@ func evictDeadProxy(proxyURL string, reason string) {
 		}
 		if len(kept) != len(all) {
 			_ = db.SetAdminSetting("STREAM_PROXY_URL", strings.Join(kept, "\n"))
-			refreshProxyTransportFromList(kept)
 		}
 	}
+
+	// ВАЖНО: всегда пересобираем транспорт audioProxyClient из актуального активного списка,
+	// независимо от источника конфигурации (ENV или admin_settings). Иначе при настройке прокси
+	// через переменные окружения (STREAM_PROXY_URL/YTDLP_PROXY/MUSIC_PROXY_URL) мёртвый прокси
+	// остаётся в транспорте и продолжает использоваться для скачивания/проверок.
+	// getStreamProxyList() уже отфильтровывает dead-прокси по proxyHealthMap.
+	refreshProxyTransportFromList(getStreamProxyList())
 }
 
 func reportProxyConnectionFailure(proxyURL string, stderr string, runErr error) {
@@ -997,6 +1003,59 @@ func reportProxyConnectionFailure(proxyURL string, stderr string, runErr error) 
 	if instant || fails >= 2 {
 		evictDeadProxy(proxyURL, "прокси не отвечает / ошибка подключения")
 	}
+}
+
+// isProxyConnectionError отличает сетевые сбои самого прокси (требуют вытеснения)
+// от обычных таймаутов/убийства процесса yt-dlp (достаточно временной паузы).
+func isProxyConnectionError(stderr string, runErr error) bool {
+	s := strings.ToLower(stderr)
+	if runErr != nil {
+		s += " " + strings.ToLower(runErr.Error())
+	}
+	markers := []string{
+		"proxyerror",
+		"unable to connect to proxy",
+		"tunnel connection failed",
+		"407 proxy authentication required",
+		"proxy authentication required",
+		"connection refused",
+		"no such host",
+		"remote error: tls",
+	}
+	for _, m := range markers {
+		if strings.Contains(s, m) {
+			return true
+		}
+	}
+	return false
+}
+
+// reportProxySlow ставит прокси на короткую паузу (без вытеснения), когда он не успевает
+// отдать ответ в отведённый таймаут (например, signal: killed при 22с probe холодного видео).
+func reportProxySlow(proxyURL string, reason string) {
+	if proxyURL == "" {
+		return
+	}
+	proxyHealthMu.Lock()
+	st := proxyHealthMap[proxyURL]
+	if st == nil {
+		st = &proxyHealthState{}
+		proxyHealthMap[proxyURL] = st
+	}
+	st.ytCooldownCount++
+	mins := 3 * st.ytCooldownCount
+	if mins > 30 {
+		mins = 30
+	}
+	st.ytCooldownUntil = time.Now().Add(time.Duration(mins) * time.Minute)
+	proxyHealthMu.Unlock()
+
+	log.Printf("[Proxy] %s на паузе %dm (медленный: %s)", maskProxyHost(proxyURL), mins, reason)
+}
+
+// youtubeBotBlockedActive сообщает, активна ли сейчас пауза из-за анти-бота YouTube на IP сервера.
+func youtubeBotBlockedActive() bool {
+	return time.Now().Unix() < atomic.LoadInt64(&youtubeBotBlockedUntil)
 }
 
 func refreshProxyTransportFromList(list []string) {
