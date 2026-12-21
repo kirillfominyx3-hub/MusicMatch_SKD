@@ -248,6 +248,7 @@ func main() {
 	mux.HandleFunc("/admin/logs", apiLimiter.Limit(handlers.AdminLogsHandler))
 	mux.HandleFunc("/admin/config", apiLimiter.Limit(handlers.AdminConfigHandler))
 	mux.HandleFunc("/admin/feeds/refresh", apiLimiter.Limit(handlers.AdminFeedsRefreshHandler))
+	mux.HandleFunc("/admin/proxy/harvest", apiLimiter.Limit(handlers.AdminProxyHarvestHandler))
 	mux.HandleFunc("/admin/broadcast", apiLimiter.Limit(handlers.AdminBroadcastHandler))
 
 	// Роутер для /music/stream/{video_id} (защищен apiLimiter от перегрузки процессора)

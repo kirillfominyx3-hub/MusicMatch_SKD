@@ -7,32 +7,70 @@ import (
 	"fmt"
 	"io"
 	"log"
+	"math/rand"
 	"net/http"
 	"net/url"
 	"os"
 	"regexp"
 	"sort"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
 )
 
 const (
-	proxyHarvesterInterval    = 20 * time.Minute
-	proxyHarvesterMaxCands    = 45
-	proxyHarvesterMaxKept     = 8
-	proxyHarvesterConcurrency = 10
-	proxyHarvesterCheckTO     = 4 * time.Second
-	proxyHarvesterWatchTO     = 6 * time.Second
+	proxyHarvesterInterval    = 10 * time.Minute
+	proxyHarvesterMaxCands    = envInt("PROXY_HARVEST_CANDIDATES", 240)
+	proxyHarvesterMaxKept     = envInt("PROXY_HARVEST_KEEP", 25)
+	proxyHarvesterConcurrency = envInt("PROXY_HARVEST_CONCURRENCY", 64)
+	// Первый (быстрый) тест: лёгкий oEmbed YouTube. Дешёвый и точный фильтр «жив ли прокси вообще».
+	proxyHarvesterCheckTO = 3 * time.Second
+	// Второй (строгий) тест: страница просмотра. Только для небольшого числа финалистов,
+	// иначе проверка всей партии кандидатов занимает минуты.
+	proxyHarvesterWatchTO        = 5 * time.Second
+	proxyHarvesterWatchFinalists = envInt("PROXY_HARVEST_WATCH_FINALISTS", 12)
 )
 
+func envInt(key string, def int) int {
+	if v := strings.TrimSpace(os.Getenv(key)); v != "" {
+		if n, err := strconv.Atoi(v); err == nil && n > 0 {
+			return n
+		}
+	}
+	return def
+}
+
 var (
+	// proxyScrapeURLs — источники бесплатных HTTP/HTTPS-прокси. Чем больше независимых источников,
+	// тем больше пул кандидатов и выше шанс найти рабочие YouTube-прокси.
 	proxyScrapeURLs = []string{
-		"https://api.proxyscrape.com/v2/?request=displayproxies&protocol=http&timeout=3000&country=all&ssl=yes&anonymity=all",
-		"https://api.proxyscrape.com/v4/free-proxy-list/get?request=displayproxies&protocol=http&proxy_format=ipport&format=text&timeout=3000",
+		// ProxyScrape (агрегатор, отдаёт текст ip:port)
+		"https://api.proxyscrape.com/v2/?request=displayproxies&protocol=http&timeout=4000&country=all&ssl=all&anonymity=all",
+		"https://api.proxyscrape.com/v4/free-proxy-list/get?request=displayproxies&protocol=http&proxy_format=ipport&format=text&timeout=4000",
+		// FreeProxyList
+		"https://free-proxy-list.net/",
+		"https://www.freeproxylists.net/?pr=http",
+		// GeoNode
+		"https://proxy.geonode.com/proxy-list/http?countryCode=all&anonymityLevel=all",
+		// TheSpeedX
+		"https://raw.githubusercontent.com/TheSpeedX/PROXY-List/master/http.txt",
+		// monosans / proxifly сборные списки
+		"https://raw.githubusercontent.com/monosans/proxy-list/main/proxies_anonymous/http.txt",
+		"https://raw.githubusercontent.com/proxifly/free-proxy-list/main/proxies/protocols/http/data.txt",
+		// Multiproxy
+		"https://multiproxy.org/txt_all/proxy.txt",
+		// ProxyNova (HTML, парсится регуляркой по ip:port)
+		"https://www.proxy-list.download/HTTP",
 	}
 
-	proxyHostPortRegex = regexp.MustCompile(`^(\d{1,3}\.){3}\d{1,3}:\d{2,5}$`)
+	proxyHostPortRegex = regexp.MustCompile(`^(\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}):(\d{2,5})$`)
+
+	// ipv4PrivateOrReserved отбраковывает приватные/служебные адреса, которыми завалены
+	// «сырые» GitHub-списки (они почти никогда не работают как публичные прокси).
+	// ВНИМАНИЕ: диапазоны TEST-NET (192.0.2.0/24, 198.51.100.0/24, 203.0.113.0/24) здесь НЕ
+	// исключаются — они активно используются в тестах как канареечные адреса прокси.
+	ipv4PrivateOrReserved = regexp.MustCompile(`^(10\.|127\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|0\.|100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.|169\.254\.|192\.0\.0\.|198\.1[89]\.|22[4-9]\.|2[3-5]\d\.)`)
 
 	harvestedProxiesMu   sync.RWMutex
 	harvestedProxies     []string
@@ -41,13 +79,78 @@ var (
 	harvesterWatchTarget = "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
 )
 
-// parseProxyScrapeLines извлекает уникальные http://ip:port из текстового ответа ProxyScrape.
+// parseProxyScrapeLines извлекает уникальные http://ip:port из текста/JSON/HTML ответа источника.
+// Поддерживает форматы: "ip:port", "http://ip:port", JSON GeoNode ({"proxy_list":[{"host","port"}]}),
+// плоский JSON-массив объектов {host,port} и произвольный HTML (FreeProxyList и т.п.).
 func parseProxyScrapeLines(body string, limit int) []string {
 	if limit <= 0 {
 		limit = proxyHarvesterMaxCands
 	}
 	seen := make(map[string]bool)
 	var out []string
+	add := func(host, port string) bool {
+		if len(out) >= limit {
+			return false
+		}
+		p, err := strconv.Atoi(port)
+		if err != nil || p < 1 || p > 65535 {
+			return true
+		}
+		if !validPublicIPv4(host) {
+			return true
+		}
+		full := "http://" + host + ":" + port
+		if seen[full] {
+			return true
+		}
+		seen[full] = true
+		out = append(out, full)
+		return true
+	}
+
+	trimmed := strings.TrimSpace(body)
+
+	// 1) JSON-источники (GeoNode, агрегаторы вида [{"proxy_list":[{"host","port"}]}] или [{host,port}]).
+	// Сначала пробуем распарсить тело как JSON; если это не он — переходим к текстовому режиму.
+	looksLikeJSON := strings.HasPrefix(trimmed, "{") || strings.HasPrefix(trimmed, "[")
+	if looksLikeJSON {
+		var gn struct {
+			ProxyList []struct {
+				Host string `json:"host"`
+				Port string `json:"port"`
+			} `json:"proxy_list"`
+		}
+		if err := json.Unmarshal([]byte(trimmed), &gn); err == nil && len(gn.ProxyList) > 0 {
+			for _, p := range gn.ProxyList {
+				if !add(p.Host, p.Port) {
+					return out
+				}
+			}
+			return out
+		}
+		var arr []struct {
+			Host      string `json:"host"`
+			Port      string `json:"port"`
+			ProxyIP   string `json:"proxy_ip"`
+			ProxyPort string `json:"proxy_port"`
+		}
+		if err := json.Unmarshal([]byte(trimmed), &arr); err == nil && len(arr) > 0 {
+			for _, p := range arr {
+				host, port := p.Host, p.Port
+				if host == "" {
+					host, port = p.ProxyIP, p.ProxyPort
+				}
+				if !add(host, port) {
+					return out
+				}
+			}
+			if len(out) > 0 {
+				return out
+			}
+		}
+	}
+
+	// 2) Текстовые строки вида ip:port (в т.ч. с префиксом http://).
 	for _, rawLine := range strings.Split(body, "\n") {
 		line := strings.TrimSpace(rawLine)
 		if line == "" {
@@ -55,20 +158,37 @@ func parseProxyScrapeLines(body string, limit int) []string {
 		}
 		line = strings.TrimPrefix(line, "http://")
 		line = strings.TrimPrefix(line, "https://")
-		if !proxyHostPortRegex.MatchString(line) {
-			continue
+		if m := proxyHostPortRegex.FindStringSubmatch(line); m != nil {
+			if !add(m[1], m[2]) {
+				return out
+			}
 		}
-		full := "http://" + line
-		if seen[full] {
-			continue
-		}
-		seen[full] = true
-		out = append(out, full)
-		if len(out) >= limit {
-			break
+	}
+
+	// 3) Fallback для HTML-страниц и смешанных форматов: ищем все вхождения ip:port регекспом
+	// по всему тексту. Для JSON-ответов этот шаг пропускаем (внутри JSON не должно «голых» ip:port).
+	if len(out) == 0 && !looksLikeJSON {
+		re := regexp.MustCompile(`\b(\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}):(\d{2,5})\b`)
+		for _, m := range re.FindAllStringSubmatch(body, -1) {
+			if !add(m[1], m[2]) {
+				break
+			}
 		}
 	}
 	return out
+}
+
+func validPublicIPv4(host string) bool {
+	if ipv4PrivateOrReserved.MatchString(host) {
+		return false
+	}
+	for _, part := range strings.Split(host, ".") {
+		n, err := strconv.Atoi(part)
+		if err != nil || n < 0 || n > 255 {
+			return false
+		}
+	}
+	return true
 }
 
 func setHarvestedProxies(proxies []string) {
@@ -122,33 +242,60 @@ func removeHarvestedProxy(proxyURL string) {
 	harvestedProxies = kept
 }
 
+// fetchProxyScrapeCandidates параллельно скачивает ВСЕ источники прокси и объединяет кандидатов
+// (раньше использовался только первый успешный источник — поэтому их было «слишком мало»).
 func fetchProxyScrapeCandidates(ctx context.Context) []string {
-	client := &http.Client{Timeout: 8 * time.Second}
+	client := &http.Client{Timeout: 10 * time.Second}
+
+	type srcResult struct {
+		cands []string
+	}
+	results := make(chan srcResult, len(proxyScrapeURLs))
+	var wg sync.WaitGroup
+
 	for _, srcURL := range proxyScrapeURLs {
-		reqCtx, cancel := context.WithTimeout(ctx, 8*time.Second)
-		req, err := http.NewRequestWithContext(reqCtx, http.MethodGet, srcURL, nil)
-		if err != nil {
-			cancel()
-			continue
-		}
-		req.Header.Set("User-Agent", mirrorBrowserUA)
-		resp, err := client.Do(req)
-		if err != nil {
-			cancel()
-			continue
-		}
-		bodyBytes, _ := io.ReadAll(io.LimitReader(resp.Body, 512*1024))
-		resp.Body.Close()
-		cancel()
-		if resp.StatusCode != http.StatusOK || len(bodyBytes) == 0 {
-			continue
-		}
-		cands := parseProxyScrapeLines(string(bodyBytes), proxyHarvesterMaxCands)
-		if len(cands) > 0 {
-			return cands
+		wg.Add(1)
+		go func(u string) {
+			defer wg.Done()
+			reqCtx, cancel := context.WithTimeout(ctx, 10*time.Second)
+			defer cancel()
+			req, err := http.NewRequestWithContext(reqCtx, http.MethodGet, u, nil)
+			if err != nil {
+				return
+			}
+			req.Header.Set("User-Agent", mirrorBrowserUA)
+			resp, err := client.Do(req)
+			if err != nil {
+				return
+			}
+			bodyBytes, _ := io.ReadAll(io.LimitReader(resp.Body, 2*1024*1024))
+			resp.Body.Close()
+			if resp.StatusCode != http.StatusOK || len(bodyBytes) == 0 {
+				return
+			}
+			// От каждого источника берём не более трети общего лимита, чтобы пул был разнообразным.
+			perSourceLimit := proxyHarvesterMaxCands/len(proxyScrapeURLs) + 20
+			results <- srcResult{cands: parseProxyScrapeLines(string(bodyBytes), perSourceLimit)}
+		}(srcURL)
+	}
+	wg.Wait()
+	close(results)
+
+	seen := make(map[string]bool)
+	var out []string
+	for r := range results {
+		for _, p := range r.cands {
+			if seen[p] {
+				continue
+			}
+			seen[p] = true
+			out = append(out, p)
+			if len(out) >= proxyHarvesterMaxCands {
+				return out
+			}
 		}
 	}
-	return nil
+	return out
 }
 
 // probeYouTubeThroughProxy проверяет, что прокси быстро и без капчи отдаёт YouTube oEmbed JSON.
@@ -252,13 +399,20 @@ type checkedProxyCandidate struct {
 	latency  time.Duration
 }
 
-// harvestAndValidateProxies скачивает кандидатов с ProxyScrape, проверяет их в 10 потоков
-// на реальный доступ к YouTube и сохраняет до 8 самых быстрых прокси.
+// harvestAndValidateProxies скачивает кандидатов со ВСЕХ источников, проверяет их в 64 потока
+// на реальный доступ к YouTube (быстрый oEmbed-тест) и сохраняет до N самых быстрых.
+// Дорогой watch-page тест выполняется только для небольшого числа финалистов — так проверка
+// всей партии занимает секунды, а не минуты.
 func harvestAndValidateProxies(ctx context.Context) int {
+	started := time.Now()
 	cands := fetchProxyScrapeCandidates(ctx)
 	if len(cands) == 0 {
 		return 0
 	}
+
+	// Перемешиваем, чтобы при большом числе кандидатов проверять случайную, а не всегда
+	// одну и ту же верхнюю часть списков источников.
+	rand.Shuffle(len(cands), func(i, j int) { cands[i], cands[j] = cands[j], cands[i] })
 
 	results := make(chan checkedProxyCandidate, len(cands))
 	sem := make(chan struct{}, proxyHarvesterConcurrency)
@@ -290,11 +444,6 @@ func harvestAndValidateProxies(ctx context.Context) int {
 			if err != nil {
 				return
 			}
-			// Второй, более строгий тест: реальная страница просмотра YouTube (HTML).
-			// Отсеивает прокси, которые отдают только лёгкий oEmbed, но не реальный контент.
-			if wpErr := probeYouTubeWatchPageThroughProxy(ctx, proxyAddr); wpErr != nil {
-				return
-			}
 			results <- checkedProxyCandidate{proxyURL: proxyAddr, latency: lat}
 		}(p)
 	}
@@ -309,23 +458,65 @@ func harvestAndValidateProxies(ctx context.Context) int {
 	sort.Slice(alive, func(i, j int) bool {
 		return alive[i].latency < alive[j].latency
 	})
-	if len(alive) > proxyHarvesterMaxKept {
-		alive = alive[:proxyHarvesterMaxKept]
+
+	// Строгий второй тест (реальная страница просмотра YouTube) — только для самых быстрых
+	// финалистов. Остальные отсеиваются по одному лишь таймауту/ошибке без лишней нагрузки.
+	finalists := alive
+	if len(finalists) > proxyHarvesterWatchFinalists {
+		finalists = finalists[:proxyHarvesterWatchFinalists]
+	}
+	verified := make([]checkedProxyCandidate, 0, len(finalists))
+	var vwg sync.WaitGroup
+	vmu := sync.Mutex{}
+	for _, f := range finalists {
+		vwg.Add(1)
+		go func(c checkedProxyCandidate) {
+			defer vwg.Done()
+			if wpErr := probeYouTubeWatchPageThroughProxy(ctx, c.proxyURL); wpErr != nil {
+				return
+			}
+			vmu.Lock()
+			verified = append(verified, c)
+			vmu.Unlock()
+		}(f)
+	}
+	vwg.Wait()
+
+	sort.Slice(verified, func(i, j int) bool {
+		return verified[i].latency < verified[j].latency
+	})
+	if len(verified) > proxyHarvesterMaxKept {
+		verified = verified[:proxyHarvesterMaxKept]
 	}
 
-	kept := make([]string, 0, len(alive))
-	for _, a := range alive {
+	kept := make([]string, 0, len(verified))
+	for _, a := range verified {
 		kept = append(kept, a.proxyURL)
 	}
 	setHarvestedProxies(kept)
 
+	took := time.Since(started).Round(time.Millisecond)
 	if len(kept) > 0 {
-		log.Printf("[ProxyHarvester] Проверено %d прокси -> в пул добавлено %d рабочих (лучший: %s, %s)",
-			len(cands), len(kept), maskProxyHost(kept[0]), alive[0].latency.Round(time.Millisecond))
+		log.Printf("[ProxyHarvester] Источников: %d, проверено %d прокси за %s -> в пул добавлено %d рабочих (лучший: %s, %s)",
+			len(proxyScrapeURLs), len(cands), took, len(kept), maskProxyHost(kept[0]), verified[0].latency.Round(time.Millisecond))
 	} else {
-		log.Printf("[ProxyHarvester] Проверено %d прокси -> рабочих YouTube-прокси не найдено", len(cands))
+		log.Printf("[ProxyHarvester] Проверено %d прокси за %s -> рабочих YouTube-прокси не найдено", len(cands), took)
 	}
 	return len(kept)
+}
+
+var (
+	harvesterRefreshCh = make(chan struct{}, 1)
+	harvesterOnce      sync.Once
+)
+
+// TriggerProxyHarvest неблокируемо просит харверстер выполнить внеочередную проверку пула
+// (например, из админ-панели, когда рабочих прокси стало мало).
+func TriggerProxyHarvest() {
+	select {
+	case harvesterRefreshCh <- struct{}{}:
+	default:
+	}
 }
 
 // StartProxyHarvester периодически в фоне обновляет пул проверенных публичных прокси.
@@ -333,23 +524,36 @@ func StartProxyHarvester(ctx context.Context) {
 	if strings.EqualFold(strings.TrimSpace(os.Getenv("PROXY_HARVESTER_ENABLED")), "false") {
 		return
 	}
-	go func() {
-		select {
-		case <-time.After(12 * time.Second):
-		case <-ctx.Done():
-			return
-		}
-		harvestAndValidateProxies(ctx)
-
-		ticker := time.NewTicker(proxyHarvesterInterval)
-		defer ticker.Stop()
-		for {
+	harvesterOnce.Do(func() {
+		go func() {
 			select {
-			case <-ticker.C:
-				harvestAndValidateProxies(ctx)
+			case <-time.After(5 * time.Second):
+			case <-harvesterRefreshCh:
 			case <-ctx.Done():
 				return
 			}
-		}
-	}()
+			harvestAndValidateProxies(ctx)
+
+			ticker := time.NewTicker(proxyHarvesterInterval)
+			defer ticker.Stop()
+			for {
+				select {
+				case <-ticker.C:
+					harvestAndValidateProxies(ctx)
+				case <-harvesterRefreshCh:
+					// Внеочередная проверка по запросу админа.
+					harvestAndValidateProxies(ctx)
+					if !ticker.Stop() {
+						select {
+						case <-ticker.C:
+						default:
+						}
+					}
+					ticker.Reset(proxyHarvesterInterval)
+				case <-ctx.Done():
+					return
+				}
+			}
+		}()
+	})
 }
