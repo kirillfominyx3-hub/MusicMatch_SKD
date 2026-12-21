@@ -20,15 +20,18 @@ import (
 )
 
 const (
-	proxyHarvesterInterval    = 10 * time.Minute
-	proxyHarvesterMaxCands    = envInt("PROXY_HARVEST_CANDIDATES", 240)
-	proxyHarvesterMaxKept     = envInt("PROXY_HARVEST_KEEP", 25)
-	proxyHarvesterConcurrency = envInt("PROXY_HARVEST_CONCURRENCY", 64)
+	proxyHarvesterInterval = 10 * time.Minute
 	// Первый (быстрый) тест: лёгкий oEmbed YouTube. Дешёвый и точный фильтр «жив ли прокси вообще».
 	proxyHarvesterCheckTO = 3 * time.Second
 	// Второй (строгий) тест: страница просмотра. Только для небольшого числа финалистов,
 	// иначе проверка всей партии кандидатов занимает минуты.
-	proxyHarvesterWatchTO        = 5 * time.Second
+	proxyHarvesterWatchTO = 5 * time.Second
+)
+
+var (
+	proxyHarvesterMaxCands       = envInt("PROXY_HARVEST_CANDIDATES", 240)
+	proxyHarvesterMaxKept        = envInt("PROXY_HARVEST_KEEP", 25)
+	proxyHarvesterConcurrency    = envInt("PROXY_HARVEST_CONCURRENCY", 64)
 	proxyHarvesterWatchFinalists = envInt("PROXY_HARVEST_WATCH_FINALISTS", 12)
 )
 
@@ -543,12 +546,6 @@ func StartProxyHarvester(ctx context.Context) {
 				case <-harvesterRefreshCh:
 					// Внеочередная проверка по запросу админа.
 					harvestAndValidateProxies(ctx)
-					if !ticker.Stop() {
-						select {
-						case <-ticker.C:
-						default:
-						}
-					}
 					ticker.Reset(proxyHarvesterInterval)
 				case <-ctx.Done():
 					return
