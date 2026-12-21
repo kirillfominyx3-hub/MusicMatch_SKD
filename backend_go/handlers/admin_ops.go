@@ -31,8 +31,8 @@ import (
 const maxAdminLogLines = 400
 
 var (
-	adminLogMu     sync.RWMutex
-	adminLogLines  = make([]string, 0, maxAdminLogLines)
+	adminLogMu       sync.RWMutex
+	adminLogLines    = make([]string, 0, maxAdminLogLines)
 	sensitiveKeyRe   = regexp.MustCompile(`([?&]key=)[^&\s"]+`)
 	sensitiveProxyRe = regexp.MustCompile(`(https?|socks5h?)://([^:\s]+):([^@\s]+)@`)
 )
@@ -258,7 +258,30 @@ func AdminFeedsRefreshHandler(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-// GET /admin/cache/files — список скачанных .m4a файлов на диске
+// POST /admin/proxy/harvest — внеочередной запуск харверстера прокси
+// (обновить пул рабочих прокси сейчас, не дожидаясь тикера).
+func AdminProxyHarvestHandler(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Content-Type", "application/json")
+	if r.Method != http.MethodPost {
+		sendJSONError(w, "Метод не поддерживается", http.StatusMethodNotAllowed)
+		return
+	}
+	callerID, ok := requireAdmin(w, r)
+	if !ok {
+		return
+	}
+	log.Printf("[Admin] %s запустил внеочередной сбор и проверку прокси", callerID)
+	TriggerProxyHarvest()
+	active, cooldown, dead := getProxyHealthCounts()
+	json.NewEncoder(w).Encode(map[string]interface{}{
+		"ok":       true,
+		"message":  "Фоновая проверка пула прокси запущена (все источники, ~10-30 секунд)",
+		"active":   active,
+		"cooldown": cooldown,
+		"dead":     dead,
+	})
+}
+
 func AdminCacheFilesHandler(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 	if _, ok := requireAdmin(w, r); !ok {
@@ -273,13 +296,13 @@ func AdminCacheFilesHandler(w http.ResponseWriter, r *http.Request) {
 	}
 
 	type fileRow struct {
-		Name     string  `json:"name"`
-		VideoID  string  `json:"video_id"`
-		Title    string  `json:"title"`
-		Artist   string  `json:"artist"`
-		SizeMB   float64 `json:"size_mb"`
-		ModTime  string  `json:"mod_time"`
-		modUnix  int64
+		Name    string  `json:"name"`
+		VideoID string  `json:"video_id"`
+		Title   string  `json:"title"`
+		Artist  string  `json:"artist"`
+		SizeMB  float64 `json:"size_mb"`
+		ModTime string  `json:"mod_time"`
+		modUnix int64
 	}
 
 	var list []fileRow
@@ -445,9 +468,9 @@ func AdminBroadcastHandler(w http.ResponseWriter, r *http.Request) {
 
 	log.Printf("[Admin] %s отправил рассылку (in_app=%d, telegram=%d)", callerID, inAppSent, tgSent)
 	json.NewEncoder(w).Encode(map[string]interface{}{
-		"ok":         true,
-		"in_app":     inAppSent,
-		"telegram":   tgSent,
+		"ok":       true,
+		"in_app":   inAppSent,
+		"telegram": tgSent,
 	})
 }
 
