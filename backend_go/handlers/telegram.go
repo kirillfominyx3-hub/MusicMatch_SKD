@@ -1495,3 +1495,4 @@ func TelegramSendPlaylistHandler(w http.ResponseWriter, r *http.Request) {
 	chatID, _, linked := db.GetTelegramLink(userID)
 	if !linked {
 		sendJSONError
+{ head -n 1496 backend_go/handlers/telegram.go; git show af752de315fce7bdf6d18d6085ccf8fd7edffc3c:backend_go/handlers/telegram.go | tail -n +1492; } > /tmp/telegram.go && mv /tmp/telegram.go backend_go/handlers/telegram.go
