@@ -1,4 +1,4 @@
-package handlers
+﻿package handlers
 
 import (
 	"archive/zip"
@@ -1494,4 +1494,372 @@ func TelegramSendPlaylistHandler(w http.ResponseWriter, r *http.Request) {
 
 	chatID, _, linked := db.GetTelegramLink(userID)
 	if !linked {
-		sendJSONError
+		sendJSONError(w, "Telegram ╨╜╨╡ ╨┐╤А╨╕╨▓╤П╨╖╨░╨╜. ╨Я╤А╨╕╨▓╤П╨╢╨╕╤В╨╡ ╨╡╨│╨╛ ╨▓ ╨Я╤А╨╛╤Д╨╕╨╗╨╡.", http.StatusBadRequest)
+		return
+	}
+
+	var req struct {
+		Name   string                 `json:"name"`
+		Tracks []telegramTrackPayload `json:"tracks"`
+	}
+	if err := json.NewDecoder(io.LimitReader(r.Body, 128*1024)).Decode(&req); err != nil {
+		sendJSONError(w, "╨Э╨╡╨║╨╛╤А╤А╨╡╨║╤В╨╜╤Л╨╣ JSON", http.StatusBadRequest)
+		return
+	}
+
+	var valid []telegramTrackPayload
+	for _, t := range req.Tracks {
+		t.VideoID = strings.TrimSpace(t.VideoID)
+		if t.VideoID != "" {
+			valid = append(valid, t)
+		}
+		if len(valid) >= 25 {
+			break
+		}
+	}
+	if len(valid) == 0 {
+		sendJSONError(w, "╨Я╨╗╨╡╨╣╨╗╨╕╤Б╤В ╨┐╤Г╤Б╤В тАФ ╨╜╨╡╤З╨╡╨│╨╛ ╨╛╤В╨┐╤А╨░╨▓╨╗╤П╤В╤М", http.StatusBadRequest)
+		return
+	}
+
+	playlistName := strings.TrimSpace(req.Name)
+	if playlistName == "" {
+		playlistName = "╨Я╨╗╨╡╨╣╨╗╨╕╤Б╤В MusicMatch"
+	}
+
+	sessID := createTelegramPlaylistPrompt(botToken, chatID, playlistName, valid)
+
+	w.WriteHeader(http.StatusAccepted)
+	json.NewEncoder(w).Encode(map[string]interface{}{
+		"ok":         true,
+		"queued":     len(valid),
+		"session_id": sessID,
+		"message":    fmt.Sprintf("╨б╨┐╨╕╤Б╨╛╨║ ╨╕╨╖ %d ╤В╤А╨╡╨║╨╛╨▓ ╨╛╤В╨┐╤А╨░╨▓╨╗╨╡╨╜ ╨▓ Telegram тАФ ╨▓╤Л╨▒╨╡╤А╨╕╤В╨╡ ╤Д╨╛╤А╨╝╨░╤В (╤В╤А╨╡╨║╨░╨╝╨╕ ╨╕╨╗╨╕ ZIP)", len(valid)),
+	})
+}
+
+func deliverTrackToTelegramChat(ctx context.Context, botToken string, chatID int64, tr telegramTrackPayload) (bool, int, error) {
+	_, botUsername := getTelegramConfig()
+	videoID := strings.TrimSpace(tr.VideoID)
+	if videoID == "" {
+		return false, http.StatusBadRequest, fmt.Errorf("╨Э╨╡ ╤Г╨║╨░╨╖╨░╨╜ video_id")
+	}
+
+	title := strings.TrimSpace(tr.Title)
+	if title == "" {
+		title = "Track"
+	}
+	artist := strings.TrimSpace(tr.Artist)
+
+	caption := fmt.Sprintf("ЁЯО╡ %s\n╨Ю╤В╨┐╤А╨░╨▓╨╗╨╡╨╜╨╛ ╨╕╨╖ MusicMatch", title)
+	if artist != "" {
+		caption = fmt.Sprintf("ЁЯО╡ %s тАФ %s\n╨Ю╤В╨┐╤А╨░╨▓╨╗╨╡╨╜╨╛ ╨╕╨╖ MusicMatch", artist, title)
+	}
+
+	sendTelegramChatAction(botToken, chatID, "upload_audio")
+
+	// 1. ╨С╤Л╤Б╤В╤А╨░╤П ╨╛╤В╨┐╤А╨░╨▓╨║╨░ ╤З╨╡╤А╨╡╨╖ ╤Б╨╛╤Е╤А╨░╨╜╤С╨╜╨╜╤Л╨╣ Telegram file_id (0 ╤Б╨╡╨║╤Г╨╜╨┤ ╤Б╨║╨░╤З╨╕╨▓╨░╨╜╨╕╤П)
+	if cachedFileID := db.GetTelegramCachedFileID(videoID); cachedFileID != "" {
+		statusCode, rawErr, err := sendTelegramAudioByFileID(botToken, chatID, cachedFileID, title, artist, tr.DurationSeconds, caption)
+		if err == nil {
+			return true, http.StatusOK, nil
+		}
+		if statusCode == http.StatusBadRequest {
+			// ╨Я╤А╨╛╤В╤Г╤Е╤И╨╕╨╣ file_id тАФ ╤Б╨▒╤А╨░╤Б╤Л╨▓╨░╨╡╨╝ ╨║╤Н╤И ╨╕ ╨╖╨░╨│╤А╤Г╨╢╨░╨╡╨╝ ╨╖╨░╨╜╨╛╨▓╨╛
+			db.DeleteTelegramCachedFileID(videoID)
+		} else {
+			return false, statusCode, fmt.Errorf("%s", formatTelegramAPIError(statusCode, rawErr, botUsername))
+		}
+	}
+
+	// 2. ╨Я╨╛╨╗╤Г╤З╨░╨╡╨╝/╤Б╨║╨░╤З╨╕╨▓╨░╨╡╨╝ ╨░╤Г╨┤╨╕╨╛╨┐╨╛╤В╨╛╨║ (╨┐╨╡╤А╨╡╨┤╨░╤С╨╝ title/artist ╨┤╨╗╤П ╤В╨╛╤З╨╜╨╛╨│╨╛ fallback ╨▓ SoundCloud)
+	audioSource, err := extractAudioURLWithHint(videoID, title, artist)
+	if err != nil {
+		return false, http.StatusInternalServerError, fmt.Errorf("╨Э╨╡ ╤Г╨┤╨░╨╗╨╛╤Б╤М ╨┐╨╛╨┤╨│╨╛╤В╨╛╨▓╨╕╤В╤М ╨░╤Г╨┤╨╕╨╛: %v", err)
+	}
+
+	var filePath string
+	var tempFile string
+	if strings.HasPrefix(audioSource, "local:") {
+		filePath = filepath.Join(getAudioCacheDir(), filepath.Base(strings.TrimPrefix(audioSource, "local:")))
+	} else {
+		dlPath, dlStatus, dlErr := downloadAudioToTempFile(ctx, audioSource)
+		if dlErr != nil && (dlStatus == http.StatusForbidden || dlStatus == http.StatusGone) {
+			streamCacheMu.Lock()
+			delete(streamCache, videoID)
+			streamCacheMu.Unlock()
+			db.DeleteCachedStreamURL(videoID)
+			if refreshed, refErr := extractAudioURLWithHint(videoID, title, artist); refErr == nil && refreshed != "" {
+				if strings.HasPrefix(refreshed, "local:") {
+					dlPath = filepath.Join(getAudioCacheDir(), filepath.Base(strings.TrimPrefix(refreshed, "local:")))
+					dlErr = nil
+				} else {
+					dlPath, dlStatus, dlErr = downloadAudioToTempFile(ctx, refreshed)
+					if dlErr == nil {
+						tempFile = dlPath
+					}
+				}
+			}
+		} else if dlErr == nil {
+			tempFile = dlPath
+		}
+
+		// ╨д╨╕╨╜╨░╨╗╤М╨╜╨░╤П ╤Б╤В╤А╨░╤Е╨╛╨▓╨║╨░: ╨╡╤Б╨╗╨╕ ╨┐╤А╤П╨╝╨░╤П HTTP-╤Б╤Б╤Л╨╗╨║╨░ ╨╜╨╡ ╤Б╨║╨░╤З╨░╨╗╨░╤Б╤М, ╨┐╤А╨╕╨╜╤Г╨┤╨╕╤В╨╡╨╗╤М╨╜╨╛ ╨▒╨╡╤А╤С╨╝ ╤В╤А╨╡╨║ ╤З╨╡╤А╨╡╨╖ SoundCloud fallback
+		if dlErr != nil && !strings.HasPrefix(videoID, "sc_") {
+			if scRes, scErr := fallbackYouTubeToSoundCloud(videoID, title, artist); scErr == nil && strings.HasPrefix(scRes, "local:") {
+				dlPath = filepath.Join(getAudioCacheDir(), filepath.Base(strings.TrimPrefix(scRes, "local:")))
+				dlErr = nil
+				tempFile = ""
+			}
+		}
+
+		if dlErr != nil {
+			if tempFile != "" {
+				_ = os.Remove(tempFile)
+			}
+			// ╨Э╨╡ ╨▓╨╛╨╖╨▓╤А╨░╤Й╨░╨╡╨╝ 403/410 ╨╕╤Б╤В╨╛╤З╨╜╨╕╨║╨░ ╨║╨░╨║ 403 ╨║╨╗╨╕╨╡╨╜╤В╤Г тАФ ╨╕╤Б╨┐╨╛╨╗╤М╨╖╤Г╨╡╨╝ 502 Bad Gateway
+			if dlStatus == http.StatusForbidden || dlStatus == http.StatusGone {
+				dlStatus = http.StatusBadGateway
+			}
+			return false, dlStatus, dlErr
+		}
+		filePath = dlPath
+		if tempFile != "" {
+			defer os.Remove(tempFile)
+		}
+	}
+
+	filename := sanitizeDownloadFilename(strings.TrimSpace(artist + " - " + title))
+	if filename == "file" || filename == "-" {
+		filename = videoID
+	}
+	if !strings.HasSuffix(strings.ToLower(filename), ".m4a") {
+		filename += ".m4a"
+	}
+
+	thumbBytes := prepareTelegramThumbnail(ctx, tr.ThumbnailURL)
+
+	fileID, statusCode, rawErr, sendErr := sendTelegramAudioFile(botToken, chatID, filePath, filename, title, artist, tr.DurationSeconds, caption, thumbBytes)
+	if sendErr != nil {
+		if statusCode > 0 {
+			return false, statusCode, fmt.Errorf("%s", formatTelegramAPIError(statusCode, rawErr, botUsername))
+		}
+		return false, http.StatusBadGateway, fmt.Errorf("╨Ю╤И╨╕╨▒╨║╨░ ╨╛╤В╨┐╤А╨░╨▓╨║╨╕ ╨▓ Telegram: %v", sendErr)
+	}
+	if fileID != "" {
+		db.SaveTelegramCachedFileID(videoID, fileID)
+	}
+	return false, http.StatusOK, nil
+}
+
+func downloadAudioToTempFile(ctx context.Context, audioURL string) (string, int, error) {
+	tmp, err := os.CreateTemp("", "mm_tg_*.m4a")
+	if err != nil {
+		return "", http.StatusInternalServerError, fmt.Errorf("╨Ю╤И╨╕╨▒╨║╨░ ╤Б╨╛╨╖╨┤╨░╨╜╨╕╤П ╨▓╤А╨╡╨╝╨╡╨╜╨╜╨╛╨│╨╛ ╤Д╨░╨╣╨╗╨░")
+	}
+	tempPath := tmp.Name()
+
+	dlReq, err := http.NewRequestWithContext(ctx, http.MethodGet, audioURL, nil)
+	if err != nil {
+		tmp.Close()
+		_ = os.Remove(tempPath)
+		return "", http.StatusInternalServerError, fmt.Errorf("╨Ю╤И╨╕╨▒╨║╨░ ╨╖╨░╨┐╤А╨╛╤Б╨░ ╨░╤Г╨┤╨╕╨╛")
+	}
+	dlReq.Header.Set("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36")
+
+	dlResp, err := audioProxyClient.Do(dlReq)
+	if err != nil {
+		tmp.Close()
+		_ = os.Remove(tempPath)
+		return "", http.StatusBadGateway, fmt.Errorf("╨Э╨╡ ╤Г╨┤╨░╨╗╨╛╤Б╤М ╤Б╨║╨░╤З╨░╤В╤М ╨░╤Г╨┤╨╕╨╛╨┐╨╛╤В╨╛╨║ ╨┤╨╗╤П Telegram")
+	}
+	defer dlResp.Body.Close()
+
+	if dlResp.StatusCode >= 400 {
+		tmp.Close()
+		_ = os.Remove(tempPath)
+		return "", dlResp.StatusCode, fmt.Errorf("╨Ш╤Б╤В╨╛╤З╨╜╨╕╨║ ╨░╤Г╨┤╨╕╨╛ ╨▓╨╡╤А╨╜╤Г╨╗ ╨╛╤И╨╕╨▒╨║╤Г (%d)", dlResp.StatusCode)
+	}
+
+	n, copyErr := io.Copy(tmp, io.LimitReader(dlResp.Body, maxTelegramAudioBytes+1))
+	tmp.Close()
+	if copyErr != nil || n == 0 || n > maxTelegramAudioBytes {
+		_ = os.Remove(tempPath)
+		return "", http.StatusRequestEntityTooLarge, fmt.Errorf("╨д╨░╨╣╨╗ ╤Б╨╗╨╕╤И╨║╨╛╨╝ ╨▒╨╛╨╗╤М╤И╨╛╨╣ ╨┤╨╗╤П ╨╛╤В╨┐╤А╨░╨▓╨║╨╕ ╨▓ Telegram (>49 ╨Ь╨С)")
+	}
+	return tempPath, http.StatusOK, nil
+}
+
+func prepareTelegramThumbnail(ctx context.Context, thumbURL string) []byte {
+	u := strings.TrimSpace(thumbURL)
+	if !strings.HasPrefix(u, "https://") && !strings.HasPrefix(u, "http://") {
+		return nil
+	}
+
+	tCtx, cancel := context.WithTimeout(ctx, 4*time.Second)
+	defer cancel()
+
+	req, err := http.NewRequestWithContext(tCtx, http.MethodGet, u, nil)
+	if err != nil {
+		return nil
+	}
+	resp, err := (&http.Client{Timeout: 4 * time.Second}).Do(req)
+	if err != nil {
+		return nil
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return nil
+	}
+
+	raw, err := io.ReadAll(io.LimitReader(resp.Body, maxTelegramThumbInputByte))
+	if err != nil || len(raw) == 0 {
+		return nil
+	}
+
+	// ╨Ъ╨╛╨╜╨▓╨╡╤А╤В╨╕╤А╤Г╨╡╨╝ ╨▓ JPEG тЙд320x320 ╤З╨╡╤А╨╡╨╖ ffmpeg (╤В╤А╨╡╨▒╨╛╨▓╨░╨╜╨╕╨╡ Telegram sendAudio thumbnail)
+	ffCtx, ffCancel := context.WithTimeout(ctx, 4*time.Second)
+	defer ffCancel()
+	cmd := exec.CommandContext(ffCtx, "ffmpeg",
+		"-y", "-v", "error",
+		"-i", "pipe:0",
+		"-vf", "scale='min(320,iw)':'min(320,ih)':force_original_aspect_ratio=decrease",
+		"-q:v", "5",
+		"-f", "image2", "-vcodec", "mjpeg",
+		"pipe:1",
+	)
+	cmd.Stdin = bytes.NewReader(raw)
+	var out bytes.Buffer
+	cmd.Stdout = &out
+	if err := cmd.Run(); err == nil && out.Len() > 0 && out.Len() <= maxTelegramThumbBytes {
+		return out.Bytes()
+	}
+
+	// ╨Х╤Б╨╗╨╕ ╨╕╤Б╤Е╨╛╨┤╨╜╨╕╨║ ╤Г╨╢╨╡ JPEG ╨╕ ╨╝╨╡╨╜╤М╤И╨╡ 200 ╨Ъ╨С тАФ ╨╕╤Б╨┐╨╛╨╗╤М╨╖╤Г╨╡╨╝ ╨╜╨░╨┐╤А╤П╨╝╤Г╤О
+	if len(raw) <= maxTelegramThumbBytes && len(raw) >= 2 && raw[0] == 0xFF && raw[1] == 0xD8 {
+		return raw
+	}
+	return nil
+}
+
+func sendTelegramAudioByFileID(botToken string, chatID int64, fileID, title, artist string, durationSec int, caption string) (int, string, error) {
+	payload := map[string]interface{}{
+		"chat_id":      chatID,
+		"audio":        fileID,
+		"title":        title,
+		"caption":      caption,
+		"reply_markup": buildAudioTrackMarkup(),
+	}
+	if artist != "" {
+		payload["performer"] = artist
+	}
+	if durationSec > 0 {
+		payload["duration"] = durationSec
+	}
+
+	body, _ := json.Marshal(payload)
+	req, err := http.NewRequest(
+		http.MethodPost,
+		telegramBotURL(botToken, "sendAudio"),
+		bytes.NewReader(body),
+	)
+	if err != nil {
+		return 0, "", err
+	}
+	req.Header.Set("Content-Type", "application/json")
+
+	resp, err := (&http.Client{Timeout: 20 * time.Second}).Do(req)
+	if err != nil {
+		return 0, "", err
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode >= 400 {
+		errBody, _ := io.ReadAll(io.LimitReader(resp.Body, 1024))
+		return resp.StatusCode, string(errBody), fmt.Errorf("status %d", resp.StatusCode)
+	}
+	return resp.StatusCode, "", nil
+}
+
+func sendTelegramAudioFile(
+	botToken string,
+	chatID int64,
+	filePath, filename, title, artist string,
+	durationSec int,
+	caption string,
+	thumbBytes []byte,
+) (string, int, string, error) {
+	f, err := os.Open(filePath)
+	if err != nil {
+		return "", 0, "", err
+	}
+	defer f.Close()
+
+	var body bytes.Buffer
+	writer := multipart.NewWriter(&body)
+
+	_ = writer.WriteField("chat_id", fmt.Sprintf("%d", chatID))
+	_ = writer.WriteField("title", title)
+	if artist != "" {
+		_ = writer.WriteField("performer", artist)
+	}
+	if durationSec > 0 {
+		_ = writer.WriteField("duration", strconv.Itoa(durationSec))
+	}
+	_ = writer.WriteField("caption", caption)
+	if markupBytes, err := json.Marshal(buildAudioTrackMarkup()); err == nil {
+		_ = writer.WriteField("reply_markup", string(markupBytes))
+	}
+
+	if len(thumbBytes) > 0 {
+		if tPart, err := writer.CreateFormFile("thumbnail", "cover.jpg"); err == nil {
+			_, _ = tPart.Write(thumbBytes)
+		}
+	}
+
+	part, err := writer.CreateFormFile("audio", filename)
+	if err != nil {
+		return "", 0, "", err
+	}
+	if _, err := io.Copy(part, f); err != nil {
+		return "", 0, "", err
+	}
+	if err := writer.Close(); err != nil {
+		return "", 0, "", err
+	}
+
+	req, err := http.NewRequest(
+		http.MethodPost,
+		telegramBotURL(botToken, "sendAudio"),
+		&body,
+	)
+	if err != nil {
+		return "", 0, "", err
+	}
+	req.Header.Set("Content-Type", writer.FormDataContentType())
+
+	client := &http.Client{Timeout: 60 * time.Second}
+	resp, err := client.Do(req)
+	if err != nil {
+		return "", 0, "", err
+	}
+	defer resp.Body.Close()
+
+	respBytes, _ := io.ReadAll(io.LimitReader(resp.Body, 8192))
+	if resp.StatusCode >= 400 {
+		return "", resp.StatusCode, string(respBytes), fmt.Errorf("status %d", resp.StatusCode)
+	}
+
+	var tgResp struct {
+		OK     bool `json:"ok"`
+		Result struct {
+			Audio struct {
+				FileID string `json:"file_id"`
+			} `json:"audio"`
+		} `json:"result"`
+	}
+	if err := json.Unmarshal(respBytes, &tgResp); err == nil && tgResp.OK {
+		return tgResp.Result.Audio.FileID, resp.StatusCode, "", nil
+	}
+	return "", resp.StatusCode, "", nil
+}
