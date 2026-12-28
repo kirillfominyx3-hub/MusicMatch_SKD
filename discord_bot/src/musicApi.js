@@ -189,11 +189,15 @@ async function fetchJson(url, { fetchImpl = fetch, timeoutMs = DEFAULT_TIMEOUT_M
   }
 }
 
-export function getStreamUrl(videoId, title = '', apiUrl = config.musicmatchApiUrl) {
+export function getStreamUrl(videoId, title = '', apiUrl = config.musicmatchApiUrl, { exact = false } = {}) {
   const base = String(apiUrl || config.musicmatchApiUrl).replace(/\/+$/, '');
-  const id = encodeURIComponent(String(videoId || '').trim());
+  const rawId = String(videoId || '').trim();
+  const id = encodeURIComponent(rawId);
+  const params = [];
   const cleanTitle = String(title || '').trim();
-  return `${base}/music/stream/${id}${cleanTitle ? `?title=${encodeURIComponent(cleanTitle)}` : ''}`;
+  if (cleanTitle) params.push(`title=${encodeURIComponent(cleanTitle)}`);
+  if (exact) params.push('exact=1');
+  return `${base}/music/stream/${id}${params.length ? `?${params.join('&')}` : ''}`;
 }
 
 export async function searchTracks(query, limit = 5, options = {}) {

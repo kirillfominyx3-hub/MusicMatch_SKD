@@ -662,7 +662,8 @@ export class VoiceEngine {
     session.lastStderr = '';
     session.lastFfmpegExitError = null;
 
-    const streamUrl = getStreamUrl(track.videoId, track.title, this.apiUrl);
+    const isSoundCloudTrack = String(track.videoId || '').startsWith('sc_');
+    const streamUrl = getStreamUrl(track.videoId, track.title, this.apiUrl, { exact: !isSoundCloudTrack });
     const ffmpegArgs = [
       '-reconnect',
       '1',

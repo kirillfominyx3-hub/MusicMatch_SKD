@@ -28,6 +28,10 @@ func extractAudioURL(videoID string) (string, error) {
 }
 
 func extractAudioURLWithHint(videoID, titleHint, artistHint string) (string, error) {
+	return extractAudioURLWithOptions(videoID, titleHint, artistHint, true)
+}
+
+func extractAudioURLWithOptions(videoID, titleHint, artistHint string, allowSoundCloudFallback bool) (string, error) {
 	videoID = strings.TrimSpace(videoID)
 	if !validVideoIDRegex.MatchString(videoID) {
 		return "", fmt.Errorf("недопустимый формат идентификатора трека")
@@ -158,7 +162,7 @@ func extractAudioURLWithHint(videoID, titleHint, artistHint string) (string, err
 	}
 
 	// 5. Если IP сервера временно заблокирован YouTube анти-ботом, не тратим время на заведомо падающий yt-dlp YouTube,
-	// а сразу пробуем мгновенный прямой поток с зеркал Invidious/Piped, затем SoundCloud-кэш
+	// а сразу пробуем мгновенный прямой поток с зеркал Invidious/Piped, затем (если разрешён) SoundCloud-кэш
 	mirrorAttempted := false
 	if time.Now().Unix() < atomic.LoadInt64(&youtubeBotBlockedUntil) {
 		mirrorAttempted = true
@@ -168,9 +172,11 @@ func extractAudioURLWithHint(videoID, titleHint, artistHint string) (string, err
 		} else {
 			log.Printf("[Stream] YouTube mirror fallback для %s не удался: %v", videoID, mErr)
 		}
-		if scRes, scErr := fallbackYouTubeToSoundCloud(videoID, titleHint, artistHint); scErr == nil {
-			c.val = scRes
-			return scRes, nil
+		if allowSoundCloudFallback {
+			if scRes, scErr := fallbackYouTubeToSoundCloud(videoID, titleHint, artistHint); scErr == nil {
+				c.val = scRes
+				return scRes, nil
+			}
 		}
 	}
 
@@ -374,29 +380,10 @@ func extractAudioURLWithHint(videoID, titleHint, artistHint string) (string, err
 		mirrorFinished = true
 	}
 
-	// Hedged SoundCloud fallback: если за 0.5с ни YouTube-прокси, ни зеркала не отдали поток,
-	// запускаем поиск на SoundCloud параллельно, чтобы не ждать падения всех прокси/зеркал.
-	scDoneCh := make(chan raceResult, 1)
-	scStarted := false
-	scFinished := false
-	startSoundCloudFallback := func() {
-		if scStarted {
-			return
-		}
-		scStarted = true
-		go func() {
-			scRes, scErr := fallbackYouTubeToSoundCloud(videoID, titleHint, artistHint)
-			scDoneCh <- raceResult{url: scRes, err: scErr}
-		}()
-	}
-
-	scHedgeTimer := time.NewTimer(500 * time.Millisecond)
-	defer scHedgeTimer.Stop()
-
-	for !ytdlpFinished || !mirrorFinished || (scStarted && !scFinished) {
-		if ytdlpFinished && mirrorFinished && !scStarted {
-			startSoundCloudFallback()
-		}
+	// Сначала честно дожидаемся YouTube (прокси/yt-dlp) и зеркал Piped/Invidious.
+	// SoundCloud fallback НЕ запускаем заранее по таймеру 0.5s, чтобы не подменять
+	// прямой YouTube-звук чужим треком.
+	for !ytdlpFinished || !mirrorFinished {
 		select {
 		case res := <-ytdlpDoneCh:
 			ytdlpFinished = true
@@ -416,19 +403,17 @@ func extractAudioURLWithHint(videoID, titleHint, artistHint string) (string, err
 			if res.err != nil {
 				log.Printf("[Stream] YouTube mirror fallback для %s не удался: %v", videoID, res.err)
 			}
-		case <-scHedgeTimer.C:
-			startSoundCloudFallback()
-		case res := <-scDoneCh:
-			scFinished = true
-			if res.url != "" {
-				ytdlpCancel()
-				mirrorCancel()
-				c.val = res.url
-				return res.url, nil
-			}
-			if res.err != nil {
-				log.Printf("[Stream] SoundCloud fallback для %s не удался: %v", videoID, res.err)
-			}
+		}
+	}
+
+	// Запускаем SoundCloud fallback только если он явно разрешён (не exact=1)
+	// и и YouTube-прокси, и все зеркала полностью не смогли отдать поток.
+	if allowSoundCloudFallback {
+		if scRes, scErr := fallbackYouTubeToSoundCloud(videoID, titleHint, artistHint); scErr == nil && scRes != "" {
+			c.val = scRes
+			return scRes, nil
+		} else if scErr != nil {
+			log.Printf("[Stream] SoundCloud fallback для %s не удался: %v", videoID, scErr)
 		}
 	}
 
@@ -552,10 +537,109 @@ func buildSoundCloudFallbackQueries(titleHint, artistHint, oembedTitle, oembedAu
 	return queries
 }
 
+var scVariantKeywords = []string{
+	"slowed", "reverb", "sped", "speed up", "nightcore",
+	"remix", "cover", "live", "instrumental", "karaoke", "8d",
+}
+
+func extractAlphaNumTokens(s string) []string {
+	var tokens []string
+	var cur strings.Builder
+	flush := func() {
+		if cur.Len() > 0 {
+			tok := cur.String()
+			cur.Reset()
+			switch tok {
+			case "the", "a", "an", "and", "of", "in", "on", "to", "for", "feat", "ft", "topic", "official", "audio", "video", "music", "lyrics", "lyric", "mv", "hd", "hq":
+				return
+			}
+			if len([]rune(tok)) >= 2 {
+				tokens = append(tokens, tok)
+			}
+		}
+	}
+	for _, r := range strings.ToLower(s) {
+		if (r >= 'a' && r <= 'z') || (r >= '0' && r <= '9') || (r >= 'а' && r <= 'я') || r == 'ё' {
+			cur.WriteRune(r)
+		} else {
+			flush()
+		}
+	}
+	flush()
+	return tokens
+}
+
+// isStrictSoundCloudMatch отклоняет чужие треки и несовпадающие версии (например,
+// обычную версию вместо "Slowed + Reverb" или фонк вместо летсплея).
+func isStrictSoundCloudMatch(candTitle, candArtist, targetTitle, targetArtist string) bool {
+	if strings.TrimSpace(targetTitle) == "" || strings.TrimSpace(candTitle) == "" {
+		return false
+	}
+
+	targetFull := strings.ToLower(targetTitle + " " + targetArtist)
+	candFull := strings.ToLower(candTitle + " " + candArtist)
+
+	// Строгое совпадение модификаторов версии
+	for _, kw := range scVariantKeywords {
+		inTarget := strings.Contains(targetFull, kw)
+		inCand := strings.Contains(candFull, kw)
+		if inTarget != inCand {
+			return false
+		}
+	}
+
+	titleTokens := extractAlphaNumTokens(targetTitle)
+	if len(titleTokens) == 0 {
+		return false
+	}
+	matchedTitle := 0
+	for _, tok := range titleTokens {
+		if strings.Contains(candFull, tok) {
+			matchedTitle++
+		}
+	}
+	// Все значимые слова короткого названия (или >=70% длинного) должны присутствовать
+	if len(titleTokens) <= 3 {
+		if matchedTitle < len(titleTokens) {
+			return false
+		}
+	} else if float64(matchedTitle)/float64(len(titleTokens)) < 0.7 {
+		return false
+	}
+
+	// Если артист известен, проверяем хотя бы одно значимое слово артиста
+	cleanArtist := targetArtist
+	if idx := strings.Index(strings.ToLower(cleanArtist), " - topic"); idx > 0 {
+		cleanArtist = cleanArtist[:idx]
+	}
+	artistTokens := extractAlphaNumTokens(cleanArtist)
+	if len(artistTokens) > 0 {
+		matchedArtist := false
+		for _, tok := range artistTokens {
+			if strings.Contains(candFull, tok) {
+				matchedArtist = true
+				break
+			}
+		}
+		if !matchedArtist {
+			return false
+		}
+	}
+	return true
+}
+
 func fallbackYouTubeToSoundCloud(videoID, titleHint, artistHint string) (string, error) {
 	var oTitle, oAuthor string
 	if titleHint == "" || artistHint == "" {
 		oTitle, oAuthor = fetchYouTubeOEmbedInfo(videoID)
+	}
+	targetTitle := titleHint
+	if targetTitle == "" {
+		targetTitle = oTitle
+	}
+	targetArtist := artistHint
+	if targetArtist == "" {
+		targetArtist = oAuthor
 	}
 	queries := buildSoundCloudFallbackQueries(titleHint, artistHint, oTitle, oAuthor)
 	if len(queries) == 0 {
@@ -567,76 +651,70 @@ func fallbackYouTubeToSoundCloud(videoID, titleHint, artistHint string) (string,
 		if i >= 2 {
 			break
 		}
-		// 0. Самый быстрый путь: лёгкий JSON-поиск SoundCloud + прямой progressive HTTP-поток
-		// (без скачивания всего файла и перекодирования ffmpeg).
 		candidates, sErr := searchSoundCloud(q, 6)
-		if sErr == nil && len(candidates) > 0 {
-			triedDirect := 0
-			for _, cand := range candidates {
-				if cand.DurationSeconds > 0 && (cand.DurationSeconds < 35 || cand.DurationSeconds > 600) {
-					continue
-				}
-				rawID := strings.TrimPrefix(cand.ID, "sc_")
-				if rawID == "" {
-					continue
-				}
-				triedDirect++
-				if triedDirect > 3 {
-					break
-				}
-				if directSC, dErr := extractSoundCloudDirectFn(rawID); dErr == nil && directSC != "" {
-					exp := time.Now().Add(2 * time.Hour)
-					streamCacheMu.Lock()
-					streamCache[videoID] = streamCacheItem{url: directSC, expiresAt: exp}
-					streamCacheMu.Unlock()
-					db.SetCachedStreamURL(videoID, directSC, exp.Unix())
-					log.Printf("[Stream] Мгновенный SoundCloud fallback для %s (%s) по запросу %q", videoID, cand.ID, q)
-					return directSC, nil
-				} else if dErr != nil {
-					lastErr = dErr
-				}
+		if sErr != nil || len(candidates) == 0 {
+			if sErr != nil {
+				lastErr = sErr
+			}
+			continue
+		}
+
+		matched := candidates[:0]
+		for _, cand := range candidates {
+			if cand.DurationSeconds > 0 && (cand.DurationSeconds < 35 || cand.DurationSeconds > 600) {
+				continue
+			}
+			if !isStrictSoundCloudMatch(cand.Title, cand.Artist, targetTitle, targetArtist) {
+				continue
+			}
+			matched = append(matched, cand)
+		}
+		if len(matched) == 0 {
+			lastErr = fmt.Errorf("нет точного совпадения в SoundCloud для %q", targetTitle)
+			continue
+		}
+
+		// 0. Самый быстрый путь: прямой progressive HTTP-поток для строго совпавшего трека
+		triedDirect := 0
+		for _, cand := range matched {
+			rawID := strings.TrimPrefix(cand.ID, "sc_")
+			if rawID == "" {
+				continue
+			}
+			triedDirect++
+			if triedDirect > 3 {
+				break
+			}
+			if directSC, dErr := extractSoundCloudDirectFn(rawID); dErr == nil && directSC != "" {
+				exp := time.Now().Add(2 * time.Hour)
+				streamCacheMu.Lock()
+				streamCache[videoID] = streamCacheItem{url: directSC, expiresAt: exp}
+				streamCacheMu.Unlock()
+				db.SetCachedStreamURL(videoID, directSC, exp.Unix())
+				log.Printf("[Stream] Точный SoundCloud fallback для %s (%s) по запросу %q", videoID, cand.ID, q)
+				return directSC, nil
+			} else if dErr != nil {
+				lastErr = dErr
 			}
 		}
 
-		// 1. Запасной путь: одношаговая загрузка scsearch1: (если прямой поток недоступен / HLS-only)
-		if scRes, err := downloadAndCacheAudio(videoID, "scsearch1:"+q); err == nil {
-			log.Printf("[Stream] SoundCloud fallback успешен для %s по запросу %q", videoID, q)
-			return scRes, nil
-		} else {
-			lastErr = err
-		}
-
-		// 2. Если первый трек оказался DRM-защищённым или слишком коротким, пробуем остальных кандидатов из поиска
-		if sErr == nil && len(candidates) > 1 {
-			tried := 0
-			for _, cand := range candidates[1:] {
-				if cand.DurationSeconds > 0 && (cand.DurationSeconds < 35 || cand.DurationSeconds > 600) {
-					continue
-				}
-				rawID := strings.TrimPrefix(cand.ID, "sc_")
-				if rawID == "" {
-					continue
-				}
-				tried++
-				if tried > 5 {
-					break
-				}
-				target := fmt.Sprintf("https://api.soundcloud.com/tracks/%s", rawID)
-				if scRes, err := downloadAndCacheAudio(videoID, target); err == nil {
-					log.Printf("[Stream] SoundCloud fallback успешен для %s (%s) по запросу %q", videoID, cand.ID, q)
-					return scRes, nil
-				} else {
-					lastErr = err
-				}
+		// 1. Запасной путь: скачивание проверенных кандидатов (без слепого scsearch1:)
+		tried := 0
+		for _, cand := range matched {
+			rawID := strings.TrimPrefix(cand.ID, "sc_")
+			if rawID == "" {
+				continue
 			}
-		}
-	}
-	// 3. Последний шанс при DRM на всех официальных версиях: ремикс / кавер / slowed-версия без DRM
-	if len(queries) > 0 && lastErr != nil && strings.Contains(lastErr.Error(), "DRM") {
-		for _, suffix := range []string{" remix", " cover"} {
-			if scRes, err := downloadAndCacheAudio(videoID, "scsearch1:"+queries[0]+suffix); err == nil {
-				log.Printf("[Stream] SoundCloud DRM-bypass успешен для %s (%q)", videoID, queries[0]+suffix)
+			tried++
+			if tried > 3 {
+				break
+			}
+			target := fmt.Sprintf("https://api.soundcloud.com/tracks/%s", rawID)
+			if scRes, err := downloadAndCacheAudio(videoID, target); err == nil {
+				log.Printf("[Stream] Точный SoundCloud fallback (файл) для %s (%s) по запросу %q", videoID, cand.ID, q)
 				return scRes, nil
+			} else {
+				lastErr = err
 			}
 		}
 	}
@@ -1231,7 +1309,8 @@ func MusicStreamURLHandler(w http.ResponseWriter, r *http.Request) {
 
 	titleHint := strings.TrimSpace(r.URL.Query().Get("title"))
 	artistHint := strings.TrimSpace(r.URL.Query().Get("artist"))
-	audioURL, err := extractAudioURLWithHint(videoID, titleHint, artistHint)
+	exact := r.URL.Query().Get("exact") == "1" || strings.EqualFold(r.URL.Query().Get("exact"), "true")
+	audioURL, err := extractAudioURLWithOptions(videoID, titleHint, artistHint, !exact)
 	if err != nil {
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusInternalServerError)
@@ -1323,8 +1402,9 @@ func MusicStreamProxyHandler(w http.ResponseWriter, r *http.Request) {
 	videoID := parts[2]
 	titleHint := strings.TrimSpace(r.URL.Query().Get("title"))
 	artistHint := strings.TrimSpace(r.URL.Query().Get("artist"))
+	exact := r.URL.Query().Get("exact") == "1" || strings.EqualFold(r.URL.Query().Get("exact"), "true")
 
-	audioURL, err := extractAudioURLWithHint(videoID, titleHint, artistHint)
+	audioURL, err := extractAudioURLWithOptions(videoID, titleHint, artistHint, !exact)
 	if err != nil {
 		http.Error(w, fmt.Sprintf("Ошибка получения аудио: %v", err), http.StatusInternalServerError)
 		return
@@ -1363,7 +1443,7 @@ func MusicStreamProxyHandler(w http.ResponseWriter, r *http.Request) {
 		streamCacheMu.Unlock()
 		db.DeleteCachedStreamURL(videoID)
 
-		if refreshedURL, refreshErr := extractAudioURLWithHint(videoID, titleHint, ""); refreshErr == nil && refreshedURL != "" {
+		if refreshedURL, refreshErr := extractAudioURLWithOptions(videoID, titleHint, artistHint, !exact); refreshErr == nil && refreshedURL != "" {
 			if strings.HasPrefix(refreshedURL, "local:") {
 				localPath := filepath.Join(getAudioCacheDir(), filepath.Base(strings.TrimPrefix(refreshedURL, "local:")))
 				serveLocalAudioFile(w, r, videoID, localPath)
@@ -1382,10 +1462,12 @@ func MusicStreamProxyHandler(w http.ResponseWriter, r *http.Request) {
 
 		if resp.StatusCode == http.StatusForbidden || resp.StatusCode == http.StatusGone {
 			resp.Body.Close()
-			if scRes, scErr := fallbackYouTubeToSoundCloud(videoID, titleHint, ""); scErr == nil && strings.HasPrefix(scRes, "local:") {
-				localPath := filepath.Join(getAudioCacheDir(), filepath.Base(strings.TrimPrefix(scRes, "local:")))
-				serveLocalAudioFile(w, r, videoID, localPath)
-				return
+			if !exact {
+				if scRes, scErr := fallbackYouTubeToSoundCloud(videoID, titleHint, artistHint); scErr == nil && strings.HasPrefix(scRes, "local:") {
+					localPath := filepath.Join(getAudioCacheDir(), filepath.Base(strings.TrimPrefix(scRes, "local:")))
+					serveLocalAudioFile(w, r, videoID, localPath)
+					return
+				}
 			}
 			http.Error(w, "Аудиопоток временно недоступен от источника", http.StatusBadGateway)
 			return

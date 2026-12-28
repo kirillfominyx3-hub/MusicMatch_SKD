@@ -975,7 +975,7 @@ func prepareLocalTrackFileForArchive(ctx context.Context, tr telegramTrackPayloa
 		return localDirect, fi.Size(), false, nil
 	}
 
-	audioSource, err := extractAudioURLWithHint(videoID, title, artist)
+	audioSource, err := extractAudioURLWithOptions(videoID, title, artist, false)
 	if err != nil {
 		return "", 0, false, err
 	}
@@ -994,14 +994,6 @@ func prepareLocalTrackFileForArchive(ctx context.Context, tr telegramTrackPayloa
 		_ = os.Remove(dlPath)
 	}
 
-	if !strings.HasPrefix(videoID, "sc_") {
-		if scRes, scErr := fallbackYouTubeToSoundCloud(videoID, title, artist); scErr == nil && strings.HasPrefix(scRes, "local:") {
-			p := filepath.Join(getAudioCacheDir(), filepath.Base(strings.TrimPrefix(scRes, "local:")))
-			if fi, err := os.Stat(p); err == nil && fi.Size() > 5000 {
-				return p, fi.Size(), false, nil
-			}
-		}
-	}
 	return "", 0, false, fmt.Errorf("source unavailable")
 }
 
@@ -1576,7 +1568,7 @@ func deliverTrackToTelegramChat(ctx context.Context, botToken string, chatID int
 	}
 
 	// 2. ╨Я╨╛╨╗╤Г╤З╨░╨╡╨╝/╤Б╨║╨░╤З╨╕╨▓╨░╨╡╨╝ ╨░╤Г╨┤╨╕╨╛╨┐╨╛╤В╨╛╨║ (╨┐╨╡╤А╨╡╨┤╨░╤С╨╝ title/artist ╨┤╨╗╤П ╤В╨╛╤З╨╜╨╛╨│╨╛ fallback ╨▓ SoundCloud)
-	audioSource, err := extractAudioURLWithHint(videoID, title, artist)
+	audioSource, err := extractAudioURLWithOptions(videoID, title, artist, false)
 	if err != nil {
 		return false, http.StatusInternalServerError, fmt.Errorf("╨Э╨╡ ╤Г╨┤╨░╨╗╨╛╤Б╤М ╨┐╨╛╨┤╨│╨╛╤В╨╛╨▓╨╕╤В╤М ╨░╤Г╨┤╨╕╨╛: %v", err)
 	}
@@ -1592,7 +1584,7 @@ func deliverTrackToTelegramChat(ctx context.Context, botToken string, chatID int
 			delete(streamCache, videoID)
 			streamCacheMu.Unlock()
 			db.DeleteCachedStreamURL(videoID)
-			if refreshed, refErr := extractAudioURLWithHint(videoID, title, artist); refErr == nil && refreshed != "" {
+			if refreshed, refErr := extractAudioURLWithOptions(videoID, title, artist, false); refErr == nil && refreshed != "" {
 				if strings.HasPrefix(refreshed, "local:") {
 					dlPath = filepath.Join(getAudioCacheDir(), filepath.Base(strings.TrimPrefix(refreshed, "local:")))
 					dlErr = nil
@@ -1605,15 +1597,6 @@ func deliverTrackToTelegramChat(ctx context.Context, botToken string, chatID int
 			}
 		} else if dlErr == nil {
 			tempFile = dlPath
-		}
-
-		// ╨д╨╕╨╜╨░╨╗╤М╨╜╨░╤П ╤Б╤В╤А╨░╤Е╨╛╨▓╨║╨░: ╨╡╤Б╨╗╨╕ ╨┐╤А╤П╨╝╨░╤П HTTP-╤Б╤Б╤Л╨╗╨║╨░ ╨╜╨╡ ╤Б╨║╨░╤З╨░╨╗╨░╤Б╤М, ╨┐╤А╨╕╨╜╤Г╨┤╨╕╤В╨╡╨╗╤М╨╜╨╛ ╨▒╨╡╤А╤С╨╝ ╤В╤А╨╡╨║ ╤З╨╡╤А╨╡╨╖ SoundCloud fallback
-		if dlErr != nil && !strings.HasPrefix(videoID, "sc_") {
-			if scRes, scErr := fallbackYouTubeToSoundCloud(videoID, title, artist); scErr == nil && strings.HasPrefix(scRes, "local:") {
-				dlPath = filepath.Join(getAudioCacheDir(), filepath.Base(strings.TrimPrefix(scRes, "local:")))
-				dlErr = nil
-				tempFile = ""
-			}
 		}
 
 		if dlErr != nil {
