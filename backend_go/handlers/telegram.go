@@ -92,13 +92,16 @@ func InitTelegramBot(ctx context.Context) {
 		return
 	}
 
+	customAPI := strings.TrimSpace(os.Getenv("TELEGRAM_API_BASE_URL"))
 	tgMu.Lock()
 	tgBotToken = token
-	if customAPI := strings.TrimSpace(os.Getenv("TELEGRAM_API_BASE_URL")); customAPI != "" {
+	if customAPI != "" {
 		tgAPIBaseURL = strings.TrimRight(customAPI, "/")
-		log.Printf("[Telegram] Используется кастомный Bot API: %s (лимит до %d МБ)", tgAPIBaseURL, maxTelegramUploadBytes()/(1024*1024))
 	}
 	tgMu.Unlock()
+	if customAPI != "" {
+		log.Printf("[Telegram] Используется кастомный Bot API: %s (лимит до %d МБ)", strings.TrimRight(customAPI, "/"), maxTelegramUploadBytes()/(1024*1024))
+	}
 
 	go func() {
 		client := &http.Client{Timeout: 10 * time.Second}
