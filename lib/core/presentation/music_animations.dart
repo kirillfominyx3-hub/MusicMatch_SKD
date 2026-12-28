@@ -811,7 +811,7 @@ class _StaggeredRevealState extends State<StaggeredReveal>
   }
 }
 
-/// Плавная направленная смена метаданных/обложки трека (Slide + Fade)
+/// Плавная смена метаданных/обложки трека без наложения и скачков ширины.
 class TrackChangeSwitcher extends StatelessWidget {
   final Key trackKey;
   final Widget child;
@@ -824,30 +824,28 @@ class TrackChangeSwitcher extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return AnimatedSwitcher(
-      duration: const Duration(milliseconds: 240),
-      switchInCurve: Curves.easeOutCubic,
-      switchOutCurve: Curves.easeInCubic,
-      layoutBuilder: (currentChild, previousChildren) => Stack(
-        alignment: Alignment.centerLeft,
-        children: [
-          ...previousChildren,
-          if (currentChild != null) currentChild,
-        ],
-      ),
-      transitionBuilder: (widget, anim) {
-        return FadeTransition(
-          opacity: anim,
-          child: SlideTransition(
-            position: Tween<Offset>(
-              begin: const Offset(0.04, 0),
-              end: Offset.zero,
-            ).animate(anim),
+    return RepaintBoundary(
+      child: ClipRect(
+        child: AnimatedSwitcher(
+          duration: const Duration(milliseconds: 180),
+          switchInCurve: Curves.easeOutCubic,
+          switchOutCurve: Curves.easeOut,
+          layoutBuilder: (currentChild, previousChildren) => Stack(
+            alignment: Alignment.centerLeft,
+            fit: StackFit.passthrough,
+            children: [
+              for (final prev in previousChildren)
+                IgnorePointer(child: prev),
+              if (currentChild != null) currentChild,
+            ],
+          ),
+          transitionBuilder: (widget, anim) => FadeTransition(
+            opacity: anim,
             child: widget,
           ),
-        );
-      },
-      child: KeyedSubtree(key: trackKey, child: child),
+          child: KeyedSubtree(key: trackKey, child: child),
+        ),
+      ),
     );
   }
 }

@@ -422,12 +422,11 @@ class _MiniPlayerBarState extends ConsumerState<MiniPlayerBar> {
                     flex: 4,
                     child: Row(
                       children: [
-                        Flexible(
+                        Expanded(
                           child: GestureDetector(
                             behavior: HitTestBehavior.opaque,
                             onTap: () => context.push('/player'),
                             child: Row(
-                              mainAxisSize: MainAxisSize.min,
                               children: [
                                 Hero(
                                   tag: 'track_cover_${track.id}',
@@ -438,7 +437,7 @@ class _MiniPlayerBarState extends ConsumerState<MiniPlayerBar> {
                                   ),
                                 ),
                                 const SizedBox(width: 12),
-                                Flexible(
+                                Expanded(
                                   child: TrackChangeSwitcher(
                                     trackKey: ValueKey('dock_${track.id}'),
                                     child: Column(
@@ -871,18 +870,16 @@ class _MiniArtwork extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return AnimatedContainer(
-      duration: const Duration(milliseconds: 280),
+    return Container(
       width: size,
       height: size,
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(10),
         boxShadow: [
           BoxShadow(
-            color: (isPlaying ? const Color(0xFF7C4DFF) : Colors.black)
-                .withValues(alpha: isPlaying ? 0.38 : 0.32),
-            blurRadius: isPlaying ? 12 : 6,
-            offset: const Offset(0, 3),
+            color: Colors.black.withValues(alpha: 0.36),
+            blurRadius: 8,
+            offset: const Offset(0, 2),
           ),
         ],
       ),
