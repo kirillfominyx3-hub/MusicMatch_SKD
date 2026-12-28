@@ -13,6 +13,7 @@ import '../../../../core/services/app_update_service.dart';
 import '../../../../core/services/auth_service.dart';
 import '../../../../core/services/e2e_service.dart';
 import '../../../../core/services/music_preferences_service.dart';
+import '../../../../core/services/music_service.dart';
 
 /// Отдельная страница «Настройки», открываемая по шестерёнке из Профиля.
 class ProfileSettingsPage extends ConsumerStatefulWidget {
