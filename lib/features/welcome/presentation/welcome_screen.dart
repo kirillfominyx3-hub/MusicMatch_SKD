@@ -835,7 +835,7 @@ class _WelcomeScreenState extends State<WelcomeScreen>
   Widget _buildFeaturesGrid(bool isDesktop) {
     final cards = [
       const _EditorialFeatureCard(
-        icon: Icons.layers_rounded,
+        icon: Icons.library_music_rounded,
         title: 'Единый каталог',
         description:
             'Ищите и слушайте треки из YouTube Music, SoundCloud, VK Музыки и Spotify в одной ленте без переключения между приложениями.',
@@ -897,7 +897,7 @@ class _WelcomeScreenState extends State<WelcomeScreen>
   Widget _buildPlatformsGrid(bool isDesktop) {
     final items = [
       _PlatformTile(
-        icon: Icons.language_rounded,
+        icon: Icons.public_rounded,
         title: 'Веб-приложение',
         subtitle: 'Работает в любом браузере без установки.',
         actionLabel: 'Открыть',
@@ -1604,12 +1604,13 @@ class _PreviewStatTile extends StatelessWidget {
               const SizedBox(height: 4),
               Text(
                 value,
-                maxLines: 1,
+                maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(
                   color: Colors.white,
                   fontSize: 12.5,
                   fontWeight: FontWeight.w600,
+                  height: 1.25,
                 ),
               ),
             ],

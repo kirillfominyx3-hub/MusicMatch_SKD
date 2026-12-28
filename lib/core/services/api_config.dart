@@ -90,20 +90,34 @@ class ApiConfig {
   static String? _discoveredRemoteUrl;
 
   /// Загружает актуальный адрес бэкенда из /server_config.json до запуска UI
+  /// На Android/iOS проверяет доступность defaultRemoteUrl и при недоступности
+  /// автоматически переключается на fallbackRemoteUrl.
   static Future<void> initRemoteConfig() async {
-    if (!kIsWeb) return;
-    final paramServer = Uri.base.queryParameters['server'];
-    if (paramServer != null && paramServer.trim().isNotEmpty) return;
-
-    final host = Uri.base.host;
-    if (host.isEmpty || host == 'localhost' || host == '127.0.0.1') return;
-
     final dio = Dio(
       BaseOptions(
         connectTimeout: const Duration(seconds: 2),
         receiveTimeout: const Duration(seconds: 2),
       ),
     );
+
+    if (!kIsWeb) {
+      if (_envUrl.isNotEmpty) return;
+      try {
+        final healthResp = await dio.get('$defaultRemoteUrl/health');
+        if (healthResp.statusCode == 200) {
+          _discoveredRemoteUrl = defaultRemoteUrl;
+          return;
+        }
+      } catch (_) {}
+      _discoveredRemoteUrl = fallbackRemoteUrl;
+      return;
+    }
+
+    final paramServer = Uri.base.queryParameters['server'];
+    if (paramServer != null && paramServer.trim().isNotEmpty) return;
+
+    final host = Uri.base.host;
+    if (host.isEmpty || host == 'localhost' || host == '127.0.0.1') return;
 
     String candidate = defaultRemoteUrl;
     try {

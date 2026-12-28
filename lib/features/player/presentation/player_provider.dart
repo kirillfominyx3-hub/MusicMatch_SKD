@@ -198,6 +198,17 @@ class PlayerNotifier extends StateNotifier<PlayerState> {
         }
       }
     }));
+
+    // Защита от зависшего спиннера загрузки при обрыве мобильной сети
+    _subscriptions.add(_player.playbackEventStream.listen(
+      (_) {},
+      onError: (Object _, StackTrace __) {
+        if (!mounted) return;
+        if (state.isLoading || state.isPlaying) {
+          state = state.copyWith(isLoading: false, isPlaying: false);
+        }
+      },
+    ));
   }
 
   // -----------------------------------------------------------

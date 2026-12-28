@@ -29,9 +29,25 @@ class MainActivity : AudioServiceActivity() {
         private const val REQ_POST_NOTIFICATIONS = 1001
     }
 
+    private var pendingApkPath: String? = null
+
+    override fun onResume() {
+        super.onResume()
+        val path = pendingApkPath ?: return
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && packageManager.canRequestPackageInstalls()) {
+            pendingApkPath = null
+            try {
+                installApkFile(File(path))
+            } catch (_: Exception) {
+                // Пользователь сможет повторить установку кнопкой в диалоге
+            }
+        }
+    }
+
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         ensureNotificationChannel()
+        requestNotificationPermissionIfNeeded()
 
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, CHANNEL_NAME)
             .setMethodCallHandler { call, result ->
@@ -67,9 +83,14 @@ class MainActivity : AudioServiceActivity() {
                             result.error("INVALID_ARGS", "Missing path", null)
                             return@setMethodCallHandler
                         }
+                        val srcFile = File(srcPath)
+                        if (!isAllowedLocalFile(srcFile)) {
+                            result.error("INVALID_PATH", "Путь вне директории приложения", null)
+                            return@setMethodCallHandler
+                        }
                         Thread {
                             try {
-                                val (savedPath, contentUri) = saveFileToPublicDownloads(File(srcPath), filename, mimeType)
+                                val (savedPath, contentUri) = saveFileToPublicDownloads(srcFile, filename, mimeType)
                                 runOnUiThread {
                                     showCompletedNotification(notifId, filename, mimeType, contentUri)
                                     result.success(savedPath)
@@ -89,8 +110,13 @@ class MainActivity : AudioServiceActivity() {
                             result.error("INVALID_ARGS", "Missing apk path", null)
                             return@setMethodCallHandler
                         }
+                        val apkFile = File(apkPath)
+                        if (!isAllowedLocalFile(apkFile)) {
+                            result.error("INVALID_PATH", "Недопустимый путь к APK", null)
+                            return@setMethodCallHandler
+                        }
                         try {
-                            val status = installApkFile(File(apkPath))
+                            val status = installApkFile(apkFile)
                             result.success(status)
                         } catch (e: Exception) {
                             result.error("INSTALL_FAILED", e.message ?: "Ошибка установки APK", null)
@@ -217,12 +243,17 @@ class MainActivity : AudioServiceActivity() {
             val resolver = contentResolver
             val uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
                 ?: throw IllegalStateException("MediaStore insert returned null")
-            resolver.openOutputStream(uri)?.use { out ->
-                FileInputStream(src).use { input -> input.copyTo(out) }
-            } ?: throw IllegalStateException("Cannot open MediaStore output stream")
-            values.clear()
-            values.put(MediaStore.Downloads.IS_PENDING, 0)
-            resolver.update(uri, values, null, null)
+            try {
+                resolver.openOutputStream(uri)?.use { out ->
+                    FileInputStream(src).use { input -> input.copyTo(out) }
+                } ?: throw IllegalStateException("Cannot open MediaStore output stream")
+                values.clear()
+                values.put(MediaStore.Downloads.IS_PENDING, 0)
+                resolver.update(uri, values, null, null)
+            } catch (e: Exception) {
+                resolver.delete(uri, null, null)
+                throw e
+            }
             return Pair("Download/MusicMatch/$filename", uri)
         } else {
             @Suppress("DEPRECATION")
@@ -237,11 +268,22 @@ class MainActivity : AudioServiceActivity() {
         }
     }
 
+    private fun isAllowedLocalFile(file: File): Boolean {
+        return try {
+            val target = file.canonicalPath
+            val allowedRoots = listOf(cacheDir.canonicalPath, filesDir.canonicalPath)
+            allowedRoots.any { root -> target == root || target.startsWith("$root${File.separator}") }
+        } catch (_: Exception) {
+            false
+        }
+    }
+
     private fun installApkFile(apkFile: File): String {
         if (!apkFile.exists() || apkFile.length() < 1024 * 100) {
             throw IllegalStateException("Файл обновления повреждён или не найден")
         }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !packageManager.canRequestPackageInstalls()) {
+            pendingApkPath = apkFile.absolutePath
             val permIntent = Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES).apply {
                 data = Uri.parse("package:$packageName")
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)

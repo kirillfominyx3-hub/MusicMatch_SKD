@@ -21,8 +21,20 @@ String _inferMimeType(String filename) {
   return 'application/octet-stream';
 }
 
+String _sanitizeFilename(String raw) {
+  var safe = raw.replaceAll(RegExp(r'[\\/:*?"<>|]'), '_').trim();
+  if (safe.isEmpty) safe = 'track.m4a';
+  if (safe.length <= 120) return safe;
+  final dot = safe.lastIndexOf('.');
+  if (dot > 0 && safe.length - dot <= 10) {
+    final ext = safe.substring(dot);
+    return '${safe.substring(0, 120 - ext.length)}$ext';
+  }
+  return safe.substring(0, 120);
+}
+
 Future<bool> triggerFileDownload(String url, String filename) async {
-  final safeName = filename.replaceAll(RegExp(r'[\\/:*?"<>|]'), '_');
+  final safeName = _sanitizeFilename(filename);
   if (Platform.isAndroid) {
     final notifId = DateTime.now().millisecondsSinceEpoch & 0x7FFFFFFF;
     File? tmpFile;
@@ -39,8 +51,8 @@ Future<bool> triggerFileDownload(String url, String filename) async {
       tmpFile = File('${tmpDir.path}${Platform.pathSeparator}mm_dl_${DateTime.now().millisecondsSinceEpoch}_$safeName');
       final dio = Dio(
         BaseOptions(
-          connectTimeout: const Duration(seconds: 15),
-          receiveTimeout: const Duration(seconds: 90),
+          connectTimeout: const Duration(seconds: 20),
+          receiveTimeout: const Duration(minutes: 5),
         ),
       );
       int lastPct = -1;
@@ -107,14 +119,16 @@ Future<bool> triggerFileDownload(String url, String filename) async {
 }
 
 Future<bool> triggerBytesDownload(Uint8List bytes, String filename) async {
-  final safeName = filename.replaceAll(RegExp(r'[\\/:*?"<>|]'), '_');
+  final safeName = _sanitizeFilename(filename);
   if (Platform.isAndroid) {
+    final notifId = DateTime.now().millisecondsSinceEpoch & 0x7FFFFFFF;
     File? tmpFile;
     try {
       final tmpDir = await getTemporaryDirectory();
       tmpFile = File('${tmpDir.path}${Platform.pathSeparator}mm_bytes_${DateTime.now().millisecondsSinceEpoch}_$safeName');
       await tmpFile.writeAsBytes(bytes);
       await _androidDownloadsChannel.invokeMethod<String>('saveToDownloads', {
+        'id': notifId,
         'path': tmpFile.path,
         'filename': safeName,
         'mimeType': _inferMimeType(safeName),
