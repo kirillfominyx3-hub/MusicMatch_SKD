@@ -371,7 +371,29 @@ func extractAudioURLWithHint(videoID, titleHint, artistHint string) (string, err
 		mirrorFinished = true
 	}
 
-	for !ytdlpFinished || !mirrorFinished {
+	// Hedged SoundCloud fallback: если за 2с ни YouTube-прокси, ни зеркала не отдали поток,
+	// запускаем поиск на SoundCloud параллельно, чтобы не ждать 9+ секунд до падения всех прокси.
+	scDoneCh := make(chan raceResult, 1)
+	scStarted := false
+	scFinished := false
+	startSoundCloudFallback := func() {
+		if scStarted {
+			return
+		}
+		scStarted = true
+		go func() {
+			scRes, scErr := fallbackYouTubeToSoundCloud(videoID, titleHint, artistHint)
+			scDoneCh <- raceResult{url: scRes, err: scErr}
+		}()
+	}
+
+	scHedgeTimer := time.NewTimer(2 * time.Second)
+	defer scHedgeTimer.Stop()
+
+	for !ytdlpFinished || !mirrorFinished || (scStarted && !scFinished) {
+		if ytdlpFinished && mirrorFinished && !scStarted {
+			startSoundCloudFallback()
+		}
 		select {
 		case res := <-ytdlpDoneCh:
 			ytdlpFinished = true
@@ -391,15 +413,22 @@ func extractAudioURLWithHint(videoID, titleHint, artistHint string) (string, err
 			if res.err != nil {
 				log.Printf("[Stream] YouTube mirror fallback для %s не удался: %v", videoID, res.err)
 			}
+		case <-scHedgeTimer.C:
+			startSoundCloudFallback()
+		case res := <-scDoneCh:
+			scFinished = true
+			if res.url != "" {
+				ytdlpCancel()
+				mirrorCancel()
+				c.val = res.url
+				return res.url, nil
+			}
+			if res.err != nil {
+				log.Printf("[Stream] SoundCloud fallback для %s не удался: %v", videoID, res.err)
+			}
 		}
 	}
 
-	if scRes, scErr := fallbackYouTubeToSoundCloud(videoID, titleHint, artistHint); scErr == nil {
-		c.val = scRes
-		return scRes, nil
-	} else {
-		log.Printf("[Stream] SoundCloud fallback для %s не удался: %v", videoID, scErr)
-	}
 	if ytdlpErr != nil {
 		c.err = fmt.Errorf("ошибка yt-dlp: %w", ytdlpErr)
 	} else {
