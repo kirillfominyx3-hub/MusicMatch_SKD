@@ -80,15 +80,20 @@ func sendJSONError(w http.ResponseWriter, message string, statusCode int) {
 	})
 }
 
-// Создание JWT токена (срок действия 24 часа для минимизации рисков компрометации)
+// Создание JWT токена (по умолчанию 90 дней, переопределяется JWT_TTL_DAYS;
+// отзыв сессии по бану/kick/смене пароля продолжает работать мгновенно через iat_ms).
 func createToken(userID, email string) (string, error) {
+	days := envInt("JWT_TTL_DAYS", 90)
+	if days < 1 {
+		days = 90
+	}
 	now := time.Now()
 	claims := jwt.MapClaims{
 		"sub":    userID,
 		"email":  email,
 		"iat":    now.Unix(),
 		"iat_ms": now.UnixMilli(),
-		"exp":    now.Add(24 * time.Hour).Unix(),
+		"exp":    now.Add(time.Duration(days) * 24 * time.Hour).Unix(),
 	}
 	token := jwt.NewWithClaims(jwt.SigningMethodHS256, claims)
 	return token.SignedString(jwtSecret)
