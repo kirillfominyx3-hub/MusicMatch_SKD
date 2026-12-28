@@ -1036,33 +1036,136 @@ class _WelcomeScreenState extends State<WelcomeScreen>
   }
 
   Widget _buildFooterAndPolicy(bool isDesktop) {
+    const guarantees = [
+      (Icons.shield_outlined, 'Защищённые сессии и минимум данных'),
+      (Icons.visibility_off_outlined, 'Нет рекламных трекеров и продажи данных'),
+      (Icons.location_off_outlined, 'Не запрашиваем геолокацию и контакты'),
+      (Icons.delete_sweep_outlined, 'Полное удаление аккаунта и истории'),
+    ];
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Divider(color: Colors.white.withValues(alpha: 0.07), height: 1),
+        Divider(color: Colors.white.withValues(alpha: 0.08), height: 1),
         const SizedBox(height: 28),
-        Text(
-          'ПОЛИТИКА И УСЛОВИЯ ИСПОЛЬЗОВАНИЯ',
-          style: TextStyle(
-            color: Colors.white.withValues(alpha: 0.42),
-            fontSize: 11,
-            fontWeight: FontWeight.w600,
-            letterSpacing: 1.3,
-          ),
+        Wrap(
+          spacing: 10,
+          runSpacing: 10,
+          children: guarantees.map((g) {
+            return Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: 0.04),
+                borderRadius: BorderRadius.circular(999),
+                border: Border.all(
+                  color: Colors.white.withValues(alpha: 0.07),
+                ),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    g.$1,
+                    color: Colors.white.withValues(alpha: 0.72),
+                    size: 14.5,
+                  ),
+                  const SizedBox(width: 7),
+                  Flexible(
+                    child: Text(
+                      g.$2,
+                      style: TextStyle(
+                        color: Colors.white.withValues(alpha: 0.72),
+                        fontSize: 12,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            );
+          }).toList(),
         ),
-        const SizedBox(height: 10),
-        ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 760),
-          child: Text(
-            'MusicMatch не хранит личные пароли в открытом виде и не передаёт данные третьим лицам. '
-            'Сервис агрегирует публично доступные ссылки на аудио и метаданные сторонних платформ. '
-            'По вопросам правообладателей и удаления контента обращайтесь через Telegram-бота.',
-            style: TextStyle(
-              color: Colors.white.withValues(alpha: 0.46),
-              fontSize: 12.5,
-              height: 1.6,
+        const SizedBox(height: 24),
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: 18,
+          runSpacing: 14,
+          children: [
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'ПОЛИТИКА И ПРАВОВАЯ ИНФОРМАЦИЯ',
+                  style: TextStyle(
+                    color: Colors.white.withValues(alpha: 0.42),
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                    letterSpacing: 1.3,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 560),
+                  child: Text(
+                    'Данные профиля защищены, переписка шифруется E2E на устройстве, а аудиопотоки агрегируются из открытых источников без рекламных трекеров.',
+                    style: TextStyle(
+                      color: Colors.white.withValues(alpha: 0.52),
+                      fontSize: 12.5,
+                      height: 1.5,
+                    ),
+                  ),
+                ),
+              ],
             ),
-          ),
+            Wrap(
+              spacing: 10,
+              runSpacing: 8,
+              children: [
+                TextButton.icon(
+                  onPressed: () => _showLegalDialog(
+                    context,
+                    title: 'Политика конфиденциальности MusicMatch',
+                    sections: _privacySections,
+                  ),
+                  style: TextButton.styleFrom(
+                    foregroundColor: Colors.white,
+                    backgroundColor: Colors.white.withValues(alpha: 0.07),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 15,
+                      vertical: 10,
+                    ),
+                    shape: const StadiumBorder(),
+                  ),
+                  icon: const Icon(Icons.privacy_tip_outlined, size: 16),
+                  label: const Text(
+                    'Политика конфиденциальности',
+                    style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
+                  ),
+                ),
+                TextButton.icon(
+                  onPressed: () => _showLegalDialog(
+                    context,
+                    title: 'Пользовательское соглашение и DMCA',
+                    sections: _termsSections,
+                  ),
+                  style: TextButton.styleFrom(
+                    foregroundColor: Colors.white,
+                    backgroundColor: Colors.white.withValues(alpha: 0.07),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 15,
+                      vertical: 10,
+                    ),
+                    shape: const StadiumBorder(),
+                  ),
+                  icon: const Icon(Icons.description_outlined, size: 16),
+                  label: const Text(
+                    'Условия использования',
+                    style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
+                  ),
+                ),
+              ],
+            ),
+          ],
         ),
         const SizedBox(height: 24),
         Wrap(
@@ -1071,7 +1174,7 @@ class _WelcomeScreenState extends State<WelcomeScreen>
           alignment: WrapAlignment.spaceBetween,
           children: [
             Text(
-              '© 2026 MusicMatch',
+              '© 2026 MusicMatch. Все права соблюдены.',
               style: TextStyle(
                 color: Colors.white.withValues(alpha: 0.36),
                 fontSize: 12,
@@ -1082,10 +1185,17 @@ class _WelcomeScreenState extends State<WelcomeScreen>
               child: Text(
                 'Telegram-бот',
                 style: TextStyle(
-                  color: Colors.white.withValues(alpha: 0.5),
+                  color: Colors.white.withValues(alpha: 0.52),
                   fontSize: 12,
                   fontWeight: FontWeight.w500,
                 ),
+              ),
+            ),
+            Text(
+              'v1.0.0 · Редакция от 22.11.2026',
+              style: TextStyle(
+                color: Colors.white.withValues(alpha: 0.32),
+                fontSize: 12,
               ),
             ),
           ],
@@ -1093,6 +1203,177 @@ class _WelcomeScreenState extends State<WelcomeScreen>
       ],
     );
   }
+
+  void _showLegalDialog(
+    BuildContext context, {
+    required String title,
+    required List<(String, String)> sections,
+  }) {
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => Dialog(
+        backgroundColor: _surface,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
+          side: BorderSide(color: Colors.white.withValues(alpha: 0.1)),
+        ),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 640, maxHeight: 600),
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        title,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 18.5,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: -0.3,
+                        ),
+                      ),
+                    ),
+                    IconButton(
+                      onPressed: () => Navigator.pop(ctx),
+                      icon: Icon(
+                        Icons.close_rounded,
+                        color: Colors.white.withValues(alpha: 0.6),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Divider(color: Colors.white.withValues(alpha: 0.08), height: 1),
+                const SizedBox(height: 14),
+                Flexible(
+                  child: SingleChildScrollView(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: sections.map((s) {
+                        return Padding(
+                          padding: const EdgeInsets.only(bottom: 16),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                s.$1,
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.w700,
+                                  fontSize: 13.5,
+                                ),
+                              ),
+                              const SizedBox(height: 5),
+                              Text(
+                                s.$2,
+                                style: TextStyle(
+                                  color: Colors.white.withValues(alpha: 0.6),
+                                  fontSize: 13,
+                                  height: 1.55,
+                                ),
+                              ),
+                            ],
+                          ),
+                        );
+                      }).toList(),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 14),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: ElevatedButton(
+                    onPressed: () => Navigator.pop(ctx),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Colors.white,
+                      foregroundColor: _bg,
+                      elevation: 0,
+                      shape: const StadiumBorder(),
+                    ),
+                    child: const Text(
+                      'Понятно',
+                      style: TextStyle(fontWeight: FontWeight.w700),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  static const List<(String, String)> _privacySections = [
+    (
+      '1. Общие положения',
+      'Настоящая Политика конфиденциальности регулирует порядок обработки и защиты данных пользователей веб-платформы MusicMatch, мобильных приложений для Android и iOS, а также официального Telegram-бота @Tech23123_bot. Регистрируясь в сервисе, вы подтверждаете согласие с данными условиями.',
+    ),
+    (
+      '2. Какие данные мы собираем',
+      'Мы обрабатываем только минимально необходимый объём сведений: email для авторизации и восстановления доступа, уникальный логин (username), отображаемое имя, аватар, описание профиля, музыкальные предпочтения (жанры/артисты), лайки, свайпы мэтча и созданные вами плейлисты. Мы не запрашиваем паспортные данные, платёжные реквизиты, точную GPS-геолокацию или доступ к вашей телефонной книге.',
+    ),
+    (
+      '3. Сквозное шифрование чатов (E2E)',
+      'Личная переписка в MusicMatch защищена сквозным шифрованием на стороне клиента (X25519 + AES-GCM). Приватные ключи генерируются и хранятся исключительно на вашем устройстве. Сервер хранит только публичный ключ профиля для обмена и передаёт зашифрованный payload без возможности чтения содержимого сообщений.',
+    ),
+    (
+      '4. Разрешения приложений (Android / iOS / Web)',
+      'Мобильные приложения запрашивают только базовые разрешения: доступ в интернет для стриминга, фоновый режим воспроизведения и медиауведомления на экране блокировки, а также доступ к конкретным выбранным вами файлам при добровольной отправке фото/аудио в чат или смене аватара. Приложение не собирает фоновую телеметрию и не считывает другие приложения.',
+    ),
+    (
+      '5. Локальное хранилище, сессии и безопасность',
+      'Токен авторизации (JWT), локальные ключи шифрования, история поиска и кэш чатов сохраняются в защищённом локальном хранилище устройства (Hive / LocalStorage). При выходе из аккаунта, смене пароля, блокировке или принудительном завершении сессии администратором токен отзывается на сервере мгновенно, а локальные данные сессии очищаются.',
+    ),
+    (
+      '6. Интеграция с Telegram и внешними сервисами',
+      'При добровольной привязке Telegram-бота сохраняется идентификатор вашего Telegram-чата исключительно для отправки заказанных вами треков, плейлистов (включая ZIP-архивы) и сервисных уведомлений. Вы можете отвязать бота в любой момент в настройках профиля. Мы не передаём данные рекламным сетям и брокерам данных.',
+    ),
+    (
+      '7. Сроки хранения и полное удаление данных',
+      'Данные профиля хранятся до тех пор, пока активен ваш аккаунт. Вы можете в любой момент запросить полное удаление аккаунта — при этом профиль, лайки, плейлисты, привязки ботов и связанные записи полностью стираются из базы данных сервера.',
+    ),
+    (
+      '8. Возрастные ограничения и связь',
+      'Сервис предназначен для пользователей старше 16 лет. По вопросам конфиденциальности, удаления данных или безопасности вы можете обратиться к администрации проекта через официальный канал поддержки.',
+    ),
+  ];
+
+  static const List<(String, String)> _termsSections = [
+    (
+      '1. Назначение и статус сервиса',
+      'MusicMatch является медиа- и социальной платформой для поиска общедоступных музыкальных композиций, формирования персональных плейлистов, подбора пользователей со схожими музыкальными вкусами и приватного общения.',
+    ),
+    (
+      '2. Сторонние аудиоисточники и политика DMCA',
+      'MusicMatch не является музыкальным лейблом и не продаёт аудиозаписи. Метаданные и потоки индексируются из открытых сторонних платформ (YouTube Music, SoundCloud, VK, Spotify). Для ускорения загрузки и снижения нагрузки сервер может временно кэшировать фрагменты/файлы аудиопотоков в ограниченном кольцевом кэше с автоматическим вытеснением. Если вы являетесь правообладателем и считаете, что конкретный материал нарушает ваши права, направьте обращение с указанием идентификатора трека — он будет исключён из кэша и выдачи.',
+    ),
+    (
+      '3. Правила поведения пользователей',
+      'Внутри сервиса строго запрещены: массовый спам, флуд и автоматизированная накрутка; распространение вредоносных файлов, фишинговых ссылок и шок-контента; оскорбления, травля и выдача себя за администрацию; попытки обхода ограничений, парсинга закрытых API или нарушения работы серверов.',
+    ),
+    (
+      '4. Модерация, блокировки и отзыв доступа',
+      'Администрация оставляет за собой право принудительно завершить активную сессию (kick), временно ограничить доступ, заблокировать или полностью удалить аккаунт пользователя при нарушении настоящих Условий или угрозе безопасности платформы.',
+    ),
+    (
+      '5. Использование приложений для Android и iOS',
+      'Официальные сборки распространяются через веб-сайт и раздел GitHub Releases. Версия для iOS (.ipa) без подписи App Store предназначена для установки через персональные менеджеры пакетов (AltStore, SideStore, Sideloadly) или использования в виде веб-приложения (PWA) в Safari.',
+    ),
+    (
+      '6. Ограничение ответственности',
+      'Сервис предоставляется по принципу «как есть» (AS IS). Стабильность и доступность отдельных внешних аудиоисточников зависит от политик, сетевых ограничений и технических работ на стороне третьих сервисов.',
+    ),
+    (
+      '7. Обновление условий',
+      'Актуальная редакция Политики и Условий всегда доступна на вступительной странице сайта. Продолжение использования сервиса после обновления условий означает согласие с новой редакцией.',
+    ),
+  ];
 }
 
 /// Живой эффект печати текста для Hero-заголовка и подзаголовка.
