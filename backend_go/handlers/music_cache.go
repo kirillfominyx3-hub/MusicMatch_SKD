@@ -743,6 +743,9 @@ type proxyHealthState struct {
 	ytCooldownUntil time.Time
 	ytCooldownCount int
 	connFailCount   int
+	avgLatency      time.Duration
+	useCount        int
+	lastUsed        time.Time
 }
 
 func maskProxyHost(raw string) string {
@@ -825,6 +828,34 @@ func getAvailableYouTubeProxies() []string {
 		}
 		ready = append(ready, p)
 	}
+	if len(ready) > 1 {
+		// Умная сортировка: свежие/быстрые прокси впереди, сильно заезженные или медленные (>3.5s) — в конце.
+		const slowPenalty = 3500 * time.Millisecond
+		sort.SliceStable(ready, func(i, j int) bool {
+			si, sj := proxyHealthMap[ready[i]], proxyHealthMap[ready[j]]
+			var li, lj time.Duration
+			if si != nil {
+				li = si.avgLatency
+				if si.useCount >= 5 && li > slowPenalty {
+					li += 10 * time.Second
+				}
+			}
+			if sj != nil {
+				lj = sj.avgLatency
+				if sj.useCount >= 5 && lj > slowPenalty {
+					lj += 10 * time.Second
+				}
+			}
+			// Ещё не использованные в этой сессии прокси (avgLatency == 0) не штрафуем
+			if li == 0 && lj > slowPenalty {
+				return true
+			}
+			if lj == 0 && li > slowPenalty {
+				return false
+			}
+			return li < lj
+		})
+	}
 	return ready
 }
 
@@ -876,16 +907,41 @@ func pickYouTubeProxy(tried map[string]bool) string {
 }
 
 func reportProxySuccess(proxyURL string) {
+	reportProxySuccessWithLatency(proxyURL, 0)
+}
+
+func reportProxySuccessWithLatency(proxyURL string, elapsed time.Duration) {
 	if proxyURL == "" {
 		return
 	}
 	proxyHealthMu.Lock()
-	if st := proxyHealthMap[proxyURL]; st != nil {
-		st.connFailCount = 0
-		st.ytCooldownCount = 0
-		st.ytCooldownUntil = time.Time{}
+	st := proxyHealthMap[proxyURL]
+	if st == nil {
+		st = &proxyHealthState{}
+		proxyHealthMap[proxyURL] = st
 	}
+	st.connFailCount = 0
+	st.ytCooldownCount = 0
+	st.ytCooldownUntil = time.Time{}
+	st.useCount++
+	st.lastUsed = time.Now()
+	if elapsed > 0 {
+		if st.avgLatency == 0 {
+			st.avgLatency = elapsed
+		} else {
+			// EWMA: плавно отслеживаем деградацию скорости прокси (70% старое + 30% новое)
+			st.avgLatency = (st.avgLatency*7 + elapsed*3) / 10
+		}
+	}
+	avg := st.avgLatency
+	uses := st.useCount
 	proxyHealthMu.Unlock()
+
+	// Если прокси начал регулярно тормозить (>3.5s после нескольких использований) — временно откладываем его,
+	// чтобы трафик сразу переключался на более быстрый прокси из пула.
+	if elapsed > 3500*time.Millisecond && (avg > 3500*time.Millisecond || uses >= 3) {
+		reportProxySlow(proxyURL, "замедлился (>3.5s)")
+	}
 }
 
 func reportProxyYouTubeLimited(proxyURL string, reason string) {

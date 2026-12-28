@@ -259,25 +259,25 @@ func extractAudioURLWithHint(videoID, titleHint, artistHint string) (string, err
 		var probeOK bool
 
 		// Этап 1: hedged-гонка прокси без куков (порог переключения proxyHedgeDelay = 3с).
-		// Попытки стартуют параллельно: если прокси молчит дольше 3с, добавляется следующий;
-		// побеждает первый, отдавший рабочий поток, остальные отменяются.
-		candidates := getAvailableYouTubeProxies()
+		// Сначала ротируем ВЕСЬ пул (чтобы участвовали не только первые 3 прокси), затем берём proxyRaceMax.
+		// Если прокси молчит дольше 3с, автоматически подключается следующий; побеждает первый рабочий.
+		candidates := rotateProxies(getAvailableYouTubeProxies())
 		if len(candidates) > proxyRaceMax {
 			candidates = candidates[:proxyRaceMax]
 		}
-		candidates = rotateProxies(candidates)
 
 		if len(candidates) > 0 {
 			attemptFn := func(actx context.Context, proxy string) (string, bool, error) {
+				started := time.Now()
 				url, stderrStr, err := runYTDLPExtract(actx, proxy, "")
 				if err == nil && url != "" {
 					if probeDirectAudioURLFn(url) {
-						reportProxySuccess(proxy)
+						reportProxySuccessWithLatency(proxy, time.Since(started))
 						return url, true, nil
 					}
 					// googlevideo probe 403/unavailable — качаем через тот же прокси
 					if ytLocal, ytDlErr := downloadAndCacheAudioWithOptions(videoID, videoURL, proxy, false); ytDlErr == nil {
-						reportProxySuccess(proxy)
+						reportProxySuccessWithLatency(proxy, time.Since(started))
 						return ytLocal, true, nil
 					}
 					reportProxyYouTubeLimited(proxy, "googlevideo 403")
@@ -288,7 +288,7 @@ func extractAudioURLWithHint(videoID, titleHint, artistHint string) (string, err
 				case isProxyConnectionError(stderrStr, err):
 					reportProxyConnectionFailure(proxy, stderrStr, err)
 				case isDeadProxyError(stderrStr, err):
-					reportProxySlow(proxy, "таймаут извлечения")
+					reportProxySlow(proxy, "таймаут извлечения (>3с)")
 				case strings.Contains(stderrStr, "not a bot"),
 					strings.Contains(stderrStr, "Sign in to confirm"),
 					strings.Contains(stderrStr, "429"),
