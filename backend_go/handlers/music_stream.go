@@ -374,8 +374,8 @@ func extractAudioURLWithHint(videoID, titleHint, artistHint string) (string, err
 		mirrorFinished = true
 	}
 
-	// Hedged SoundCloud fallback: если за 2с ни YouTube-прокси, ни зеркала не отдали поток,
-	// запускаем поиск на SoundCloud параллельно, чтобы не ждать 9+ секунд до падения всех прокси.
+	// Hedged SoundCloud fallback: если за 0.5с ни YouTube-прокси, ни зеркала не отдали поток,
+	// запускаем поиск на SoundCloud параллельно, чтобы не ждать падения всех прокси/зеркал.
 	scDoneCh := make(chan raceResult, 1)
 	scStarted := false
 	scFinished := false
@@ -390,7 +390,7 @@ func extractAudioURLWithHint(videoID, titleHint, artistHint string) (string, err
 		}()
 	}
 
-	scHedgeTimer := time.NewTimer(2 * time.Second)
+	scHedgeTimer := time.NewTimer(500 * time.Millisecond)
 	defer scHedgeTimer.Stop()
 
 	for !ytdlpFinished || !mirrorFinished || (scStarted && !scFinished) {
@@ -567,7 +567,38 @@ func fallbackYouTubeToSoundCloud(videoID, titleHint, artistHint string) (string,
 		if i >= 2 {
 			break
 		}
-		// 1. Сначала пробуем одношаговую загрузку scsearch1: (в 2 раза быстрее, без второго процесса yt-dlp)
+		// 0. Самый быстрый путь: лёгкий JSON-поиск SoundCloud + прямой progressive HTTP-поток
+		// (без скачивания всего файла и перекодирования ffmpeg).
+		candidates, sErr := searchSoundCloud(q, 6)
+		if sErr == nil && len(candidates) > 0 {
+			triedDirect := 0
+			for _, cand := range candidates {
+				if cand.DurationSeconds > 0 && (cand.DurationSeconds < 35 || cand.DurationSeconds > 600) {
+					continue
+				}
+				rawID := strings.TrimPrefix(cand.ID, "sc_")
+				if rawID == "" {
+					continue
+				}
+				triedDirect++
+				if triedDirect > 3 {
+					break
+				}
+				if directSC, dErr := extractSoundCloudDirectFn(rawID); dErr == nil && directSC != "" {
+					exp := time.Now().Add(2 * time.Hour)
+					streamCacheMu.Lock()
+					streamCache[videoID] = streamCacheItem{url: directSC, expiresAt: exp}
+					streamCacheMu.Unlock()
+					db.SetCachedStreamURL(videoID, directSC, exp.Unix())
+					log.Printf("[Stream] Мгновенный SoundCloud fallback для %s (%s) по запросу %q", videoID, cand.ID, q)
+					return directSC, nil
+				} else if dErr != nil {
+					lastErr = dErr
+				}
+			}
+		}
+
+		// 1. Запасной путь: одношаговая загрузка scsearch1: (если прямой поток недоступен / HLS-only)
 		if scRes, err := downloadAndCacheAudio(videoID, "scsearch1:"+q); err == nil {
 			log.Printf("[Stream] SoundCloud fallback успешен для %s по запросу %q", videoID, q)
 			return scRes, nil
@@ -575,8 +606,7 @@ func fallbackYouTubeToSoundCloud(videoID, titleHint, artistHint string) (string,
 			lastErr = err
 		}
 
-		// 2. Если первый трек оказался DRM-защищённым или слишком коротким, ищем топ-6 кандидатов
-		candidates, sErr := searchSoundCloud(q, 6)
+		// 2. Если первый трек оказался DRM-защищённым или слишком коротким, пробуем остальных кандидатов из поиска
 		if sErr == nil && len(candidates) > 1 {
 			tried := 0
 			for _, cand := range candidates[1:] {
