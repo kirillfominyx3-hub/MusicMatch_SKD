@@ -348,13 +348,9 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen>
           child: Container(
             padding: const EdgeInsets.all(22),
             decoration: BoxDecoration(
-              gradient: const LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [Color(0xFF151829), Color(0xFF0E101C)],
-              ),
-              borderRadius: BorderRadius.circular(22),
-              border: Border.all(color: Colors.white.withValues(alpha: 0.14)),
+              color: const Color(0xFF141419),
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: Colors.white.withValues(alpha: 0.10)),
             ),
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -378,9 +374,9 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen>
                         await _pickImage(isBanner: false);
                       },
                       style: OutlinedButton.styleFrom(
-                        foregroundColor: const Color(0xFF00E5FF),
+                        foregroundColor: Colors.white,
                         side: BorderSide(
-                          color: const Color(0xFF00E5FF).withValues(alpha: 0.45),
+                          color: Colors.white.withValues(alpha: 0.16),
                         ),
                       ),
                       icon: const Icon(Icons.account_circle_outlined, size: 16),
@@ -391,9 +387,9 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen>
                         await _pickImage(isBanner: true);
                       },
                       style: OutlinedButton.styleFrom(
-                        foregroundColor: const Color(0xFF1ED760),
+                        foregroundColor: Colors.white,
                         side: BorderSide(
-                          color: const Color(0xFF1ED760).withValues(alpha: 0.45),
+                          color: Colors.white.withValues(alpha: 0.16),
                         ),
                       ),
                       icon: const Icon(Icons.panorama_outlined, size: 16),
@@ -554,14 +550,18 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen>
                     const SizedBox(width: 8),
                     ElevatedButton(
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF7C4DFF),
-                        foregroundColor: Colors.white,
+                        backgroundColor: Colors.white,
+                        foregroundColor: const Color(0xFF0A0A0D),
+                        elevation: 0,
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(12),
                         ),
                       ),
                       onPressed: () => Navigator.pop(ctx, true),
-                      child: const Text('Сохранить изменения'),
+                      child: const Text(
+                        'Сохранить изменения',
+                        style: TextStyle(fontWeight: FontWeight.w700),
+                      ),
                     ),
                   ],
                 ),
@@ -653,53 +653,36 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen>
                           child: SizedBox(
                             width: double.infinity,
                             height: 46,
-                            child: DecoratedBox(
-                              decoration: BoxDecoration(
-                                gradient: const LinearGradient(
-                                  colors: [
-                                    Color(0xFF7C4DFF),
-                                    Color(0xFF00C2FF),
-                                  ],
+                            child: ElevatedButton.icon(
+                              onPressed: _savingProfile
+                                  ? null
+                                  : () => _saveProfileChanges(),
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: Colors.white,
+                                foregroundColor: const Color(0xFF0A0A0D),
+                                disabledBackgroundColor: Colors.white24,
+                                elevation: 0,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(12),
                                 ),
-                                borderRadius: BorderRadius.circular(14),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: const Color(0xFF00C2FF)
-                                        .withValues(alpha: 0.25),
-                                    blurRadius: 14,
-                                  ),
-                                ],
                               ),
-                              child: ElevatedButton.icon(
-                                onPressed: _savingProfile
-                                    ? null
-                                    : () => _saveProfileChanges(),
-                                style: ElevatedButton.styleFrom(
-                                  backgroundColor: Colors.transparent,
-                                  shadowColor: Colors.transparent,
-                                  foregroundColor: Colors.white,
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(14),
-                                  ),
-                                ),
-                                icon: _savingProfile
-                                    ? const SizedBox(
-                                        width: 18,
-                                        height: 18,
-                                        child: CircularProgressIndicator(
-                                          strokeWidth: 2,
-                                          color: Colors.white,
-                                        ),
-                                      )
-                                    : const Icon(Icons.check_rounded, size: 18),
-                                label: Text(
-                                  _savingProfile
-                                      ? 'Сохраняем...'
-                                      : 'Сохранить изменения профиля',
-                                  style: const TextStyle(
-                                    fontSize: 14,
-                                    fontWeight: FontWeight.w700,
-                                  ),
+                              icon: _savingProfile
+                                  ? const SizedBox(
+                                      width: 18,
+                                      height: 18,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                        color: Color(0xFF0A0A0D),
+                                      ),
+                                    )
+                                  : const Icon(Icons.check_rounded, size: 18),
+                              label: Text(
+                                _savingProfile
+                                    ? 'Сохраняем...'
+                                    : 'Сохранить изменения профиля',
+                                style: const TextStyle(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w700,
                                 ),
                               ),
                             ),
@@ -719,7 +702,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen>
                       Expanded(
                         child: _BentoStatTile(
                           icon: Icons.favorite_rounded,
-                          accent: const Color(0xFFFF4D9D),
+                          accent: Colors.white70,
                           value: '${likedState.tracks.length}',
                           label: 'Любимые',
                           onTap: () => context.go('/playlists'),
@@ -729,7 +712,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen>
                       Expanded(
                         child: _BentoStatTile(
                           icon: Icons.library_music_rounded,
-                          accent: const Color(0xFF7C4DFF),
+                          accent: Colors.white70,
                           value: '${playlistsState.playlists.length}',
                           label: 'Плейлисты',
                           onTap: () => context.go('/playlists'),
@@ -739,7 +722,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen>
                       Expanded(
                         child: _BentoStatTile(
                           icon: Icons.auto_awesome_rounded,
-                          accent: const Color(0xFF00E5FF),
+                          accent: Colors.white70,
                           value: '$tasteCount',
                           label: 'Вкусы',
                           onTap: _openPreferencesEditor,
@@ -798,25 +781,9 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen>
 
     return Container(
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [Color(0xFF151829), Color(0xFF0E101C)],
-        ),
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.11)),
-        boxShadow: [
-          BoxShadow(
-            color: const Color(0xFF7C4DFF).withValues(alpha: 0.16),
-            blurRadius: 36,
-            offset: const Offset(-8, -6),
-          ),
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.45),
-            blurRadius: 24,
-            offset: const Offset(0, 12),
-          ),
-        ],
+        color: const Color(0xFF121217),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
       ),
       clipBehavior: Clip.antiAlias,
       child: Column(
@@ -824,7 +791,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen>
         children: [
           // Верхний баннер (фото или градиент) + кнопки управления
           SizedBox(
-            height: 124,
+            height: 136,
             width: double.infinity,
             child: Stack(
               fit: StackFit.expand,
@@ -915,18 +882,11 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen>
                                 height: 76,
                                 decoration: BoxDecoration(
                                   shape: BoxShape.circle,
-                                  gradient: _avatarBytes == null
-                                      ? const LinearGradient(
-                                          begin: Alignment.topLeft,
-                                          end: Alignment.bottomRight,
-                                          colors: [
-                                            Color(0xFF7C4DFF),
-                                            Color(0xFF00E5FF),
-                                          ],
-                                        )
+                                  color: _avatarBytes == null
+                                      ? const Color(0xFF202028)
                                       : null,
                                   border: Border.all(
-                                    color: const Color(0xFF111322),
+                                    color: const Color(0xFF121217),
                                     width: 4,
                                   ),
                                 ),
@@ -957,13 +917,13 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen>
                                 child: Container(
                                   width: 24,
                                   height: 24,
-                                  decoration: BoxDecoration(
-                                    shape: BoxShape.circle,
-                                    color: const Color(0xFF1A1E33),
-                                    border: Border.all(
-                                      color: Colors.white.withValues(alpha: 0.25),
-                                    ),
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  color: const Color(0xFF1C1C23),
+                                  border: Border.all(
+                                    color: Colors.white.withValues(alpha: 0.18),
                                   ),
+                                ),
                                   child: const Icon(
                                     Icons.camera_alt_rounded,
                                     size: 13,
@@ -980,10 +940,10 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen>
                                   decoration: BoxDecoration(
                                     shape: BoxShape.circle,
                                     color: isOnline
-                                        ? const Color(0xFF1ED760)
+                                        ? const Color(0xFF34D399)
                                         : Colors.orangeAccent,
                                     border: Border.all(
-                                      color: const Color(0xFF111322),
+                                      color: const Color(0xFF121217),
                                       width: 2,
                                     ),
                                   ),
@@ -1017,24 +977,26 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen>
                     fontSize: 12.5,
                   ),
                 ),
-                const SizedBox(height: 8),
-                if (bio.isNotEmpty)
+                if (bio.isNotEmpty) ...[
+                  const SizedBox(height: 8),
                   Text(
                     bio,
                     style: TextStyle(
-                      color: Colors.white.withValues(alpha: 0.82),
+                      color: Colors.white.withValues(alpha: 0.80),
                       fontSize: 13.5,
                       height: 1.35,
                     ),
-                  )
-                else
+                  ),
+                ] else if (_avatarBytes == null && _bannerBytes == null) ...[
+                  const SizedBox(height: 8),
                   Text(
                     'Нажмите на аватар или «Баннер», чтобы добавить фото',
                     style: TextStyle(
-                      color: Colors.white.withValues(alpha: 0.42),
+                      color: Colors.white.withValues(alpha: 0.40),
                       fontSize: 12.5,
                     ),
                   ),
+                ],
               ],
             ),
           ),
@@ -1049,13 +1011,9 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen>
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [Color(0xFF131626), Color(0xFF0E101C)],
-        ),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.09)),
+        color: const Color(0xFF121217),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1067,12 +1025,15 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen>
                 height: 34,
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(10),
-                  color: const Color(0xFF00E5FF).withValues(alpha: 0.14),
+                  color: const Color(0xFF1C1C23),
+                  border: Border.all(
+                    color: Colors.white.withValues(alpha: 0.08),
+                  ),
                 ),
                 child: const Icon(
                   Icons.graphic_eq_rounded,
-                  color: Color(0xFF00E5FF),
-                  size: 18,
+                  color: Colors.white,
+                  size: 17,
                 ),
               ),
               const SizedBox(width: 10),
@@ -1089,7 +1050,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen>
               TextButton(
                 onPressed: _openPreferencesEditor,
                 style: TextButton.styleFrom(
-                  foregroundColor: const Color(0xFF00E5FF),
+                  foregroundColor: Colors.white70,
                   padding: const EdgeInsets.symmetric(horizontal: 10),
                 ),
                 child: Text(
@@ -1107,7 +1068,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen>
             Text(
               'Добавьте любимые жанры и исполнителей, чтобы лента точнее подбирала музыку.',
               style: TextStyle(
-                color: Colors.white.withValues(alpha: 0.55),
+                color: Colors.white.withValues(alpha: 0.50),
                 fontSize: 12.5,
                 height: 1.4,
               ),
@@ -1124,10 +1085,10 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen>
                       vertical: 6,
                     ),
                     decoration: BoxDecoration(
-                      color: const Color(0xFF0A0C15),
-                      borderRadius: BorderRadius.circular(999),
+                      color: const Color(0xFF18181F),
+                      borderRadius: BorderRadius.circular(9),
                       border: Border.all(
-                        color: const Color(0xFF7C4DFF).withValues(alpha: 0.35),
+                        color: Colors.white.withValues(alpha: 0.09),
                       ),
                     ),
                     child: Text(
@@ -1153,14 +1114,10 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen>
         return Container(
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
-            gradient: const LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [Color(0xFF131626), Color(0xFF0E101C)],
-            ),
+            color: const Color(0xFF121217),
             borderRadius: BorderRadius.circular(18),
             border: Border.all(
-              color: const Color(0xFF29B6F6).withValues(alpha: 0.28),
+              color: Colors.white.withValues(alpha: 0.08),
             ),
           ),
           child: tgAsync.when(
@@ -1169,7 +1126,10 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen>
                 SizedBox(
                   width: 18,
                   height: 18,
-                  child: CircularProgressIndicator(strokeWidth: 2),
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: Colors.white70,
+                  ),
                 ),
                 SizedBox(width: 12),
                 Text(
@@ -1197,13 +1157,15 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen>
                       Container(
                         padding: const EdgeInsets.all(8),
                         decoration: BoxDecoration(
-                          color:
-                              const Color(0xFF29B6F6).withValues(alpha: 0.16),
+                          color: const Color(0xFF1C1C23),
                           borderRadius: BorderRadius.circular(10),
+                          border: Border.all(
+                            color: Colors.white.withValues(alpha: 0.08),
+                          ),
                         ),
                         child: const Icon(
                           Icons.telegram,
-                          color: Color(0xFF29B6F6),
+                          color: Colors.white,
                           size: 20,
                         ),
                       ),
@@ -1232,7 +1194,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen>
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
                                 color: tg.linked
-                                    ? const Color(0xFF1ED760)
+                                    ? const Color(0xFF34D399)
                                     : Colors.white54,
                                 fontSize: 12,
                               ),
@@ -1263,10 +1225,11 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen>
                             .read(telegramServiceProvider)
                             .showTelegramLinkDialog(context, tRef),
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFF29B6F6),
-                          foregroundColor: Colors.white,
+                          backgroundColor: Colors.white,
+                          foregroundColor: const Color(0xFF0A0A0D),
+                          elevation: 0,
                           shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
+                            borderRadius: BorderRadius.circular(11),
                           ),
                         ),
                         icon: const Icon(Icons.link, size: 17),
@@ -1274,7 +1237,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen>
                           'Привязать Telegram',
                           style: TextStyle(
                             fontSize: 12.5,
-                            fontWeight: FontWeight.w600,
+                            fontWeight: FontWeight.w700,
                           ),
                         ),
                       ),
@@ -1290,16 +1253,20 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen>
                               .openBotChat(tRef,
                                   botUsernameOverride: tg.botUsername),
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: const Color(0xFF29B6F6),
-                            foregroundColor: Colors.white,
+                            backgroundColor: Colors.white,
+                            foregroundColor: const Color(0xFF0A0A0D),
+                            elevation: 0,
                             shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12),
+                              borderRadius: BorderRadius.circular(11),
                             ),
                           ),
-                          icon: const Icon(Icons.open_in_new_rounded, size: 16),
+                          icon: const Icon(Icons.open_in_new_rounded, size: 15),
                           label: const Text(
                             'Открыть бота',
-                            style: TextStyle(fontSize: 12),
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                            ),
                           ),
                         ),
                         OutlinedButton.icon(
@@ -1307,13 +1274,12 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen>
                               .read(telegramServiceProvider)
                               .sendTestMessage(context, tRef),
                           style: OutlinedButton.styleFrom(
-                            foregroundColor: const Color(0xFF00E5FF),
+                            foregroundColor: Colors.white,
                             side: BorderSide(
-                              color: const Color(0xFF00E5FF)
-                                  .withValues(alpha: 0.45),
+                              color: Colors.white.withValues(alpha: 0.16),
                             ),
                             shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12),
+                              borderRadius: BorderRadius.circular(11),
                             ),
                           ),
                           icon: const Icon(
@@ -1330,12 +1296,13 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen>
                               .read(telegramServiceProvider)
                               .unlinkAccount(context, tRef),
                           style: OutlinedButton.styleFrom(
-                            foregroundColor: Colors.redAccent,
+                            foregroundColor: const Color(0xFFF87171),
                             side: BorderSide(
-                              color: Colors.redAccent.withValues(alpha: 0.45),
+                              color: const Color(0xFFF87171)
+                                  .withValues(alpha: 0.30),
                             ),
                             shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12),
+                              borderRadius: BorderRadius.circular(11),
                             ),
                           ),
                           child: const Text(
@@ -1361,14 +1328,10 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen>
         return Container(
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
-            gradient: const LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [Color(0xFF131626), Color(0xFF0E101C)],
-            ),
+            color: const Color(0xFF121217),
             borderRadius: BorderRadius.circular(18),
             border: Border.all(
-              color: kDiscordBlurple.withValues(alpha: 0.35),
+              color: Colors.white.withValues(alpha: 0.08),
             ),
           ),
           child: dcAsync.when(
@@ -1377,7 +1340,10 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen>
                 SizedBox(
                   width: 18,
                   height: 18,
-                  child: CircularProgressIndicator(strokeWidth: 2),
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: Colors.white70,
+                  ),
                 ),
                 SizedBox(width: 12),
                 Text(
@@ -1405,12 +1371,15 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen>
                       Container(
                         padding: const EdgeInsets.all(8),
                         decoration: BoxDecoration(
-                          color: kDiscordBlurple.withValues(alpha: 0.18),
+                          color: const Color(0xFF1C1C23),
                           borderRadius: BorderRadius.circular(10),
+                          border: Border.all(
+                            color: Colors.white.withValues(alpha: 0.08),
+                          ),
                         ),
                         child: const Icon(
                           Icons.headset_mic_rounded,
-                          color: kDiscordBlurpleLight,
+                          color: Colors.white,
                           size: 20,
                         ),
                       ),
@@ -1441,7 +1410,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen>
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
                                 color: dc.linked
-                                    ? const Color(0xFF1ED760)
+                                    ? const Color(0xFF34D399)
                                     : Colors.white54,
                                 fontSize: 12,
                               ),
@@ -1478,10 +1447,11 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen>
                               .read(discordServiceProvider)
                               .showDiscordLinkDialog(context, dRef),
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: kDiscordBlurple,
-                            foregroundColor: Colors.white,
+                            backgroundColor: Colors.white,
+                            foregroundColor: const Color(0xFF0A0A0D),
+                            elevation: 0,
                             shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12),
+                              borderRadius: BorderRadius.circular(11),
                             ),
                           ),
                           icon: const Icon(Icons.link, size: 17),
@@ -1489,7 +1459,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen>
                             'Привязать Discord',
                             style: TextStyle(
                               fontSize: 12.5,
-                              fontWeight: FontWeight.w600,
+                              fontWeight: FontWeight.w700,
                             ),
                           ),
                         ),
@@ -1499,12 +1469,12 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen>
                                 .read(discordServiceProvider)
                                 .openInviteUrl(dc.inviteUrl),
                             style: OutlinedButton.styleFrom(
-                              foregroundColor: kDiscordBlurpleLight,
+                              foregroundColor: Colors.white,
                               side: BorderSide(
-                                color: kDiscordBlurple.withValues(alpha: 0.55),
+                                color: Colors.white.withValues(alpha: 0.16),
                               ),
                               shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(12),
+                                borderRadius: BorderRadius.circular(11),
                               ),
                             ),
                             icon: const Icon(Icons.open_in_new_rounded, size: 15),
@@ -1526,16 +1496,20 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen>
                                 .read(discordServiceProvider)
                                 .openInviteUrl(dc.inviteUrl),
                             style: ElevatedButton.styleFrom(
-                              backgroundColor: kDiscordBlurple,
-                              foregroundColor: Colors.white,
+                              backgroundColor: Colors.white,
+                              foregroundColor: const Color(0xFF0A0A0D),
+                              elevation: 0,
                               shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(12),
+                                borderRadius: BorderRadius.circular(11),
                               ),
                             ),
                             icon: const Icon(Icons.open_in_new_rounded, size: 15),
                             label: const Text(
                               'Серверы',
-                              style: TextStyle(fontSize: 12),
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                              ),
                             ),
                           ),
                         OutlinedButton(
@@ -1543,12 +1517,13 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen>
                               .read(discordServiceProvider)
                               .unlinkAccount(context, dRef),
                           style: OutlinedButton.styleFrom(
-                            foregroundColor: Colors.redAccent,
+                            foregroundColor: const Color(0xFFF87171),
                             side: BorderSide(
-                              color: Colors.redAccent.withValues(alpha: 0.45),
+                              color: const Color(0xFFF87171)
+                                  .withValues(alpha: 0.30),
                             ),
                             shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12),
+                              borderRadius: BorderRadius.circular(11),
                             ),
                           ),
                           child: const Text(
@@ -1650,18 +1625,14 @@ class _BentoStatTileState extends State<_BentoStatTile> {
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 180),
           curve: Curves.easeOutCubic,
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
           decoration: BoxDecoration(
-            gradient: const LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [Color(0xFF151829), Color(0xFF0E101C)],
-            ),
-            borderRadius: BorderRadius.circular(18),
+            color: const Color(0xFF121217),
+            borderRadius: BorderRadius.circular(16),
             border: Border.all(
               color: _hovered
-                  ? widget.accent.withValues(alpha: 0.55)
-                  : Colors.white.withValues(alpha: 0.09),
+                  ? Colors.white.withValues(alpha: 0.22)
+                  : Colors.white.withValues(alpha: 0.08),
             ),
           ),
           child: Column(
