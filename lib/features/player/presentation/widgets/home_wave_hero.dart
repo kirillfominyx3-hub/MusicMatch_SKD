@@ -2,7 +2,6 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:palette_generator/palette_generator.dart';
 
 import '../../../playlists/presentation/playlists_provider.dart';
 import '../../../playlists/presentation/widgets/ai_playlist_sheet.dart';
@@ -11,34 +10,19 @@ import '../player_provider.dart';
 /// Дефолтный спокойный акцент, когда трек не играет или обложка недоступна.
 const Color kDefaultEditorialAccent = Color(0xFF9EA4B8);
 
-/// Извлекает и кэширует акцентный цвет обложки текущего трека.
-final currentTrackAccentProvider = FutureProvider<Color>((ref) async {
-  final thumb = ref.watch(
-    playerProvider.select((s) => s.currentTrack?.thumbnailUrl),
+/// Лёгкий мгновенный акцент (без PaletteGenerator / GPU readback toByteData,
+/// который на Web CanvasKit и Android вызывал просадку до 1–5 FPS при смене трека).
+final currentTrackAccentProvider = Provider<Color>((ref) {
+  final source = ref.watch(
+    playerProvider.select((s) => s.currentTrack?.source),
   );
-  if (thumb == null ||
-      (!thumb.startsWith('https://') && !thumb.startsWith('http://'))) {
-    return kDefaultEditorialAccent;
-  }
-  try {
-    final palette = await PaletteGenerator.fromImageProvider(
-      CachedNetworkImageProvider(thumb, maxWidth: 96, maxHeight: 96),
-      size: const Size(64, 64),
-      maximumColorCount: 8,
-    ).timeout(const Duration(seconds: 3));
-    final raw = palette.vibrantColor?.color ??
-        palette.lightVibrantColor?.color ??
-        palette.dominantColor?.color ??
-        kDefaultEditorialAccent;
-    final hsl = HSLColor.fromColor(raw);
-    // Нормализуем яркость и насыщенность, чтобы цвет всегда гармонировал с тёмным фоном
-    return hsl
-        .withSaturation(hsl.saturation.clamp(0.18, 0.58))
-        .withLightness(hsl.lightness.clamp(0.42, 0.62))
-        .toColor();
-  } catch (_) {
-    return kDefaultEditorialAccent;
-  }
+  return switch (source) {
+    'vk' => const Color(0xFF5D8BD4),
+    'soundcloud' => const Color(0xFFC97B4F),
+    'spotify' => const Color(0xFF4CA872),
+    'youtube' => const Color(0xFFB85D66),
+    _ => kDefaultEditorialAccent,
+  };
 });
 
 /// Editorial dark Hero-блок «Моя Волна» + компактная сетка быстрого доступа.
@@ -63,9 +47,7 @@ class HomeWaveHeroSection extends ConsumerWidget {
     final playlists = ref.watch(playlistsProvider.select((s) => s.playlists));
     final isPlaying = ref.watch(playerProvider.select((s) => s.isPlaying));
     final currentTrack = ref.watch(playerProvider.select((s) => s.currentTrack));
-    final accent =
-        ref.watch(currentTrackAccentProvider).valueOrNull ??
-            kDefaultEditorialAccent;
+    final accent = ref.watch(currentTrackAccentProvider);
     final isWide = MediaQuery.sizeOf(context).width >= 720;
 
     return RepaintBoundary(

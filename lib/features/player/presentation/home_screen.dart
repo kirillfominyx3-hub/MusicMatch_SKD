@@ -617,32 +617,29 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
     final user = ref.watch(authUserProvider);
     final searchHistory = ref.watch(searchHistoryProvider);
-    final accent =
-        ref.watch(currentTrackAccentProvider).valueOrNull ??
-            kDefaultEditorialAccent;
     final isWide = MediaQuery.sizeOf(context).width >= 720;
     final name = user?.effectiveName ?? '';
     final greetingText = name.isNotEmpty ? '${_greeting()}, $name' : _greeting();
 
     return Scaffold(
       backgroundColor: Colors.transparent,
-      body: AnimatedContainer(
-        duration: const Duration(milliseconds: 650),
-        curve: Curves.easeOutCubic,
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            stops: const [0.0, 0.28, 1.0],
-            colors: [
-              accent.withValues(alpha: 0.14),
-              accent.withValues(alpha: 0.03),
-              Colors.transparent,
-            ],
+      body: Stack(
+        fit: StackFit.expand,
+        children: [
+          // Изолированный фон-подсветка: при смене трека не перестраивает весь список треков
+          const Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            height: 280,
+            child: IgnorePointer(
+              child: RepaintBoundary(
+                child: _HomeAmbientTopGlow(),
+              ),
+            ),
           ),
-        ),
-        child: SafeArea(
-          bottom: false,
+          SafeArea(
+            bottom: false,
           child: RefreshIndicator(
             color: Colors.white,
             backgroundColor: const Color(0xFF18181F),
@@ -1117,6 +1114,31 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               ],
             ),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+class _HomeAmbientTopGlow extends ConsumerWidget {
+  const _HomeAmbientTopGlow();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final accent = ref.watch(currentTrackAccentProvider);
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 420),
+      curve: Curves.easeOutCubic,
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          stops: const [0.0, 0.72, 1.0],
+          colors: [
+            accent.withValues(alpha: 0.12),
+            accent.withValues(alpha: 0.025),
+            Colors.transparent,
+          ],
         ),
       ),
     );
