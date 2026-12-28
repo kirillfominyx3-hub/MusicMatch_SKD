@@ -574,21 +574,24 @@ func buildYouTubePickerMarkup(sess *tgYouTubeSession) map[string]interface{} {
 		{"text": audioLabel, "callback_data": "ytdl:" + sess.ID + ":audio"},
 	})
 
-	// 2. Кнопки качеств видео (по 2 в ряд)
+	// 2. Кнопки качеств видео (по 2 в ряд): показываем только те, что реально влезают в лимит Telegram
 	var currentRow []map[string]interface{}
+	shownVideoCount := 0
+	hiddenOverLimit := false
 	for _, q := range sess.Qualities {
+		if q.EstBytes > 0 && q.EstBytes > limit {
+			hiddenOverLimit = true
+			continue
+		}
 		label := fmt.Sprintf("🎬 %dp", q.Height)
 		if sz := formatBytesHuman(q.EstBytes); sz != "" {
-			if q.EstBytes > limit {
-				label = fmt.Sprintf("🎬 %dp (~%s ⚠️)", q.Height, sz)
-			} else {
-				label = fmt.Sprintf("🎬 %dp (~%s)", q.Height, sz)
-			}
+			label = fmt.Sprintf("🎬 %dp (~%s)", q.Height, sz)
 		}
 		currentRow = append(currentRow, map[string]interface{}{
 			"text":          label,
 			"callback_data": fmt.Sprintf("ytdl:%s:%d", sess.ID, q.Height),
 		})
+		shownVideoCount++
 		if len(currentRow) == 2 {
 			rows = append(rows, currentRow)
 			currentRow = nil
@@ -596,6 +599,11 @@ func buildYouTubePickerMarkup(sess *tgYouTubeSession) map[string]interface{} {
 	}
 	if len(currentRow) > 0 {
 		rows = append(rows, currentRow)
+	}
+	if shownVideoCount == 0 && hiddenOverLimit {
+		rows = append(rows, []map[string]interface{}{
+			{"text": "ℹ️ Видео превышает лимит — доступно только аудио", "callback_data": "ytdl:" + sess.ID + ":audio"},
+		})
 	}
 
 	// 3. Переключатель Видео-плеер / Файл-документ
