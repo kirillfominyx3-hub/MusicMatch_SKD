@@ -285,21 +285,16 @@ func ChatUsersHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	claims, err := VerifyToken(tokenStr)
-	if err != nil {
-		sendJSONError(w, "Невалидный токен", http.StatusUnauthorized)
-		return
-	}
-
-	callerID, ok := claims["sub"].(string)
-	if !ok || callerID == "" {
-		sendJSONError(w, "Неверный идентификатор пользователя в токене", http.StatusUnauthorized)
+	callerID := extractBearerUserID(r)
+	if callerID == "" {
+		sendJSONError(w, "Невалидный или отозванный токен", http.StatusUnauthorized)
 		return
 	}
 
 	q := strings.TrimSpace(strings.TrimPrefix(r.URL.Query().Get("q"), "@"))
 
 	var rows *sql.Rows
+	var err error
 
 	if q != "" {
 		if len(q) < 2 {
@@ -364,8 +359,8 @@ func ChatStatusHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if _, err := VerifyToken(tokenStr); err != nil {
-		sendJSONError(w, "Невалидный токен", http.StatusUnauthorized)
+	if extractBearerUserID(r) == "" {
+		sendJSONError(w, "Невалидный или отозванный токен", http.StatusUnauthorized)
 		return
 	}
 
@@ -406,15 +401,9 @@ func ChatSyncHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	claims, err := VerifyToken(tokenStr)
-	if err != nil {
-		sendJSONError(w, "Невалидный токен", http.StatusUnauthorized)
-		return
-	}
-
-	callerID, ok := claims["sub"].(string)
-	if !ok || callerID == "" {
-		sendJSONError(w, "Неверный идентификатор пользователя в токене", http.StatusUnauthorized)
+	callerID := extractBearerUserID(r)
+	if callerID == "" {
+		sendJSONError(w, "Невалидный или отозванный токен", http.StatusUnauthorized)
 		return
 	}
 
@@ -428,6 +417,7 @@ func ChatSyncHandler(w http.ResponseWriter, r *http.Request) {
 
 	since := r.URL.Query().Get("since")
 	var rows *sql.Rows
+	var err error
 
 	if since != "" {
 		rows, err = db.DB.Query(
@@ -498,20 +488,14 @@ func ChatClearHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	claims, err := VerifyToken(tokenStr)
-	if err != nil {
-		sendJSONError(w, "Невалидный токен", http.StatusUnauthorized)
-		return
-	}
-
-	callerID, ok := claims["sub"].(string)
-	if !ok || callerID == "" {
-		sendJSONError(w, "Неверный идентификатор пользователя в токене", http.StatusUnauthorized)
+	callerID := extractBearerUserID(r)
+	if callerID == "" {
+		sendJSONError(w, "Невалидный или отозванный токен", http.StatusUnauthorized)
 		return
 	}
 
 	var req chatClearRequest
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+	if err := decodeJSONLimited(w, r, &req, 4096); err != nil {
 		sendJSONError(w, "Некорректный JSON", http.StatusBadRequest)
 		return
 	}
@@ -522,6 +506,7 @@ func ChatClearHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	var err error
 	if db.DB != nil {
 		if req.ForEveryone || peerID == "bot" {
 			_, err = db.DB.Exec(

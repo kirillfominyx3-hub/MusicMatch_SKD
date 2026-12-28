@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"bytes"
+	"database/sql"
 	"encoding/json"
 	"fmt"
 	"html"
@@ -695,6 +696,28 @@ func AdminDBRestoreHandler(w http.ResponseWriter, r *http.Request) {
 		_ = os.MkdirAll(dir, 0755)
 	}
 
+	// Сначала пишем во временный файл и проверяем, что SQLite-база открывается корректно,
+	// чтобы при повреждённом файле не уничтожить текущую рабочую БД.
+	tmpPath := dbPath + ".restore.tmp"
+	if err := os.WriteFile(tmpPath, rawBytes, 0600); err != nil {
+		sendJSONError(w, "Ошибка записи временной БД: "+err.Error(), http.StatusInternalServerError)
+		return
+	}
+	testDB, err := sql.Open("sqlite", tmpPath)
+	if err != nil {
+		_ = os.Remove(tmpPath)
+		sendJSONError(w, "Ошибка проверки восстановленной БД: "+err.Error(), http.StatusBadRequest)
+		return
+	}
+	var restoredUsers int
+	if err := testDB.QueryRow("SELECT COUNT(*) FROM users").Scan(&restoredUsers); err != nil {
+		_ = testDB.Close()
+		_ = os.Remove(tmpPath)
+		sendJSONError(w, "Повреждённая БД или отсутствует таблица users: "+err.Error(), http.StatusBadRequest)
+		return
+	}
+	_ = testDB.Close()
+
 	if db.DB != nil {
 		_ = db.DB.Close()
 		db.DB = nil
@@ -702,8 +725,10 @@ func AdminDBRestoreHandler(w http.ResponseWriter, r *http.Request) {
 	_ = os.Remove(dbPath + "-wal")
 	_ = os.Remove(dbPath + "-shm")
 
-	if err := os.WriteFile(dbPath, rawBytes, 0600); err != nil {
-		sendJSONError(w, "Ошибка записи БД: "+err.Error(), http.StatusInternalServerError)
+	if err := os.Rename(tmpPath, dbPath); err != nil {
+		_ = os.Remove(tmpPath)
+		_ = db.InitDB(dbPath)
+		sendJSONError(w, "Ошибка замены файла БД: "+err.Error(), http.StatusInternalServerError)
 		return
 	}
 	if err := db.InitDB(dbPath); err != nil {
@@ -712,7 +737,6 @@ func AdminDBRestoreHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	InitStreamCache()
 
-	var restoredUsers int
 	_ = db.DB.QueryRow("SELECT COUNT(*) FROM users").Scan(&restoredUsers)
 	log.Printf("[Admin] База данных восстановлена (%d байт, пользователей: %d)", len(rawBytes), restoredUsers)
 

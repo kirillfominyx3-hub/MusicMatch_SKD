@@ -128,13 +128,17 @@ class _ProfileSettingsPageState extends ConsumerState<ProfileSettingsPage> {
   }
 
   Future<void> _clearMusicFeedCache() async {
+    MusicService.clearMemoryFeedCache();
     if (!Hive.isBoxOpen('user_prefs')) return;
     final box = Hive.box('user_prefs');
     final keysToRemove = box.keys
-        .where((k) =>
-            k.toString().startsWith('feed_') ||
-            k.toString().startsWith('trending_') ||
-            k.toString().startsWith('rec_'))
+        .where((k) {
+          final s = k.toString();
+          return s.startsWith('cached_feed_') ||
+              s.startsWith('feed_') ||
+              s.startsWith('trending_') ||
+              s.startsWith('rec_');
+        })
         .toList();
     for (final k in keysToRemove) {
       await box.delete(k);

@@ -29,22 +29,7 @@ var (
 )
 
 func extractLeaderboardUserID(r *http.Request) string {
-	authHeader := strings.TrimSpace(r.Header.Get("Authorization"))
-	if !strings.HasPrefix(authHeader, "Bearer ") {
-		return ""
-	}
-	tok := strings.TrimSpace(strings.TrimPrefix(authHeader, "Bearer "))
-	if tok == "" {
-		return ""
-	}
-	claims, err := VerifyToken(tok)
-	if err != nil {
-		return ""
-	}
-	if sub, ok := claims["sub"].(string); ok {
-		return strings.TrimSpace(sub)
-	}
-	return ""
+	return extractBearerUserID(r)
 }
 
 // MusicListeningTimeHandler принимает инкремент активного прослушивания (POST /music/listening-time).

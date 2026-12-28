@@ -87,13 +87,14 @@ class PlayerState {
 final playerPositionProvider = StateProvider<Duration>((ref) => Duration.zero);
 
 final playerProvider = StateNotifierProvider<PlayerNotifier, PlayerState>(
-  (ref) => PlayerNotifier(ref, ref.watch(musicServiceProvider)),
+  (ref) => PlayerNotifier(ref, ref.read(musicServiceProvider)),
 );
 
 class PlayerNotifier extends StateNotifier<PlayerState> {
   final Ref _ref;
   final MusicService _musicService;
   final AudioPlayer _player = AudioPlayer();
+  final List<StreamSubscription<dynamic>> _subscriptions = [];
   Timer? _listeningTimer;
   int _pendingListeningSeconds = 0;
   int _playSeq = 0;
@@ -150,28 +151,32 @@ class PlayerNotifier extends StateNotifier<PlayerState> {
 
   void _initListeners() {
     // Обновляем ТОЛЬКО playerPositionProvider (не трогаем playerProvider -> 0 лишних ребилдов UI!)
-    _player.positionStream.listen((pos) {
+    _subscriptions.add(_player.positionStream.listen((pos) {
+      if (!mounted) return;
       if (_ref.read(playerPositionProvider).inMilliseconds != pos.inMilliseconds) {
         _ref.read(playerPositionProvider.notifier).state = pos;
       }
-    });
+    }));
 
     // Слушаем длительность
-    _player.durationStream.listen((dur) {
+    _subscriptions.add(_player.durationStream.listen((dur) {
+      if (!mounted) return;
       if (dur != null && dur != state.duration) {
         state = state.copyWith(duration: dur);
       }
-    });
+    }));
 
     // Слушаем уровень громкости
-    _player.volumeStream.listen((vol) {
+    _subscriptions.add(_player.volumeStream.listen((vol) {
+      if (!mounted) return;
       if ((vol - state.volume).abs() > 0.001) {
         state = state.copyWith(volume: vol);
       }
-    });
+    }));
 
     // Слушаем статус воспроизведения
-    _player.playerStateStream.listen((playerState) {
+    _subscriptions.add(_player.playerStateStream.listen((playerState) {
+      if (!mounted) return;
       final nextLoading =
           playerState.processingState == ProcessingState.loading ||
               playerState.processingState == ProcessingState.buffering;
@@ -192,7 +197,7 @@ class PlayerNotifier extends StateNotifier<PlayerState> {
           skipNext();
         }
       }
-    });
+    }));
   }
 
   // -----------------------------------------------------------
@@ -333,12 +338,21 @@ class PlayerNotifier extends StateNotifier<PlayerState> {
     final queue = state.queue;
     if (queue.isEmpty || state.currentTrack == null) return;
     final currentIndex = _currentQueueIndex();
+    if (state.isShuffled && queue.length > 1) {
+      final nextIdx =
+          (currentIndex + 1 + (DateTime.now().microsecondsSinceEpoch % (queue.length - 1))) %
+              queue.length;
+      await play(queue[nextIdx], queue: queue);
+      return;
+    }
     if (currentIndex >= 0 && currentIndex < queue.length - 1) {
       await play(queue[currentIndex + 1], queue: queue);
     } else if (state.loopMode == LoopMode.all && queue.isNotEmpty) {
       await play(queue.first, queue: queue);
     } else if (state.autoRadio && state.currentTrack != null) {
+      final seqBefore = _playSeq;
       final added = await _appendRadioTracks(state.currentTrack!);
+      if (!mounted || seqBefore != _playSeq) return;
       if (added.isNotEmpty) {
         await play(added.first, queue: state.queue);
       }
@@ -526,6 +540,10 @@ class PlayerNotifier extends StateNotifier<PlayerState> {
 
   @override
   void dispose() {
+    for (final sub in _subscriptions) {
+      sub.cancel();
+    }
+    _subscriptions.clear();
     _listeningTimer?.cancel();
     _player.dispose();
     super.dispose();

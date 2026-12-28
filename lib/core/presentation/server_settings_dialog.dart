@@ -81,6 +81,7 @@ Future<void> showServerSettingsDialog(BuildContext context, WidgetRef ref) async
                             final resp = await Dio(
                               BaseOptions(connectTimeout: const Duration(seconds: 4)),
                             ).get('$target/health');
+                            if (!context.mounted) return;
                             if (resp.statusCode == 200) {
                               setState(() {
                                 testStatus = 'Связь установлена ✓ (status: 200)';
@@ -93,6 +94,7 @@ Future<void> showServerSettingsDialog(BuildContext context, WidgetRef ref) async
                               });
                             }
                           } catch (e) {
+                            if (!context.mounted) return;
                             setState(() {
                               testStatus = 'Ошибка подключения к серверу';
                               isTesting = false;

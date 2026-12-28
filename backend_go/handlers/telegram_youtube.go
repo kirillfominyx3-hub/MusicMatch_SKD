@@ -1265,6 +1265,9 @@ func MusicYouTubeProbeHandler(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
 		return
 	}
+	if _, ok := requireAdmin(w, r); !ok {
+		return
+	}
 	rawV := strings.TrimSpace(r.URL.Query().Get("v"))
 	var videoID, canonicalURL string
 	if ytIDRegex.MatchString(rawV) {
@@ -1337,6 +1340,15 @@ func MusicYouTubeProbeHandler(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if dlChoice := strings.TrimSpace(r.URL.Query().Get("dl")); dlChoice != "" {
+		select {
+		case tgYTDlSem <- struct{}{}:
+			defer func() { <-tgYTDlSem }()
+		default:
+			w.Header().Set("Content-Type", "application/json")
+			w.WriteHeader(http.StatusTooManyRequests)
+			_ = json.NewEncoder(w).Encode(map[string]interface{}{"ok": false, "error": "too many concurrent downloads"})
+			return
+		}
 		tmpDir, tErr := os.MkdirTemp("", "mm-yt-probe-*")
 		if tErr == nil {
 			defer os.RemoveAll(tmpDir)

@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"fmt"
 	"io"
 	"net/http"
 	"net/url"
@@ -24,7 +25,18 @@ type cachedArtwork struct {
 var (
 	artworkCacheMu sync.RWMutex
 	artworkCache   = make(map[string]cachedArtwork)
-	artworkClient  = &http.Client{Timeout: 8 * time.Second}
+	artworkClient = &http.Client{
+		Timeout: 8 * time.Second,
+		CheckRedirect: func(req *http.Request, via []*http.Request) error {
+			if len(via) >= 5 {
+				return fmt.Errorf("too many redirects")
+			}
+			if _, ok := isAllowedArtworkURL(req.URL.String()); !ok {
+				return fmt.Errorf("disallowed artwork redirect")
+			}
+			return nil
+		},
+	}
 )
 
 var allowedArtworkHosts = map[string]bool{

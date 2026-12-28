@@ -353,15 +353,9 @@ func MeHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	claims, err := VerifyToken(tokenStr)
-	if err != nil {
-		sendJSONError(w, "Невалидный токен", http.StatusUnauthorized)
-		return
-	}
-
-	userID, _ := claims["sub"].(string)
+	userID := extractBearerUserID(r)
 	if userID == "" {
-		sendJSONError(w, "Невалидный токен", http.StatusUnauthorized)
+		sendJSONError(w, "Невалидный или отозванный токен", http.StatusUnauthorized)
 		return
 	}
 
@@ -376,6 +370,20 @@ func MeHandler(w http.ResponseWriter, r *http.Request) {
 		if err := decodeJSONLimited(w, r, &req, 6*1024*1024); err != nil {
 			sendJSONError(w, "Неверный JSON или слишком большое изображение", http.StatusBadRequest)
 			return
+		}
+		isSafeImageURL := func(s string) bool {
+			if s == "" {
+				return true
+			}
+			ls := strings.ToLower(s)
+			if strings.HasPrefix(ls, "https://") {
+				return len(s) <= 2048
+			}
+			return strings.HasPrefix(ls, "data:image/png;base64,") ||
+				strings.HasPrefix(ls, "data:image/jpeg;base64,") ||
+				strings.HasPrefix(ls, "data:image/jpg;base64,") ||
+				strings.HasPrefix(ls, "data:image/webp;base64,") ||
+				strings.HasPrefix(ls, "data:image/gif;base64,")
 		}
 		if req.DisplayName != nil {
 			dn := strings.TrimSpace(*req.DisplayName)
@@ -394,11 +402,19 @@ func MeHandler(w http.ResponseWriter, r *http.Request) {
 		}
 		if req.AvatarURL != nil {
 			av := strings.TrimSpace(*req.AvatarURL)
+			if !isSafeImageURL(av) {
+				sendJSONError(w, "Недопустимый формат ссылки на аватар", http.StatusBadRequest)
+				return
+			}
 			_, _ = db.DB.Exec("UPDATE users SET avatar_url = ? WHERE id = ?", av, userID)
 			_, _ = db.DB.Exec("UPDATE user_profiles SET avatar_url = ? WHERE user_id = ?", av, userID)
 		}
 		if req.BannerURL != nil {
 			bn := strings.TrimSpace(*req.BannerURL)
+			if !isSafeImageURL(bn) {
+				sendJSONError(w, "Недопустимый формат ссылки на баннер", http.StatusBadRequest)
+				return
+			}
 			_, _ = db.DB.Exec("UPDATE users SET banner_url = ? WHERE id = ?", bn, userID)
 		}
 		if req.BannerGrad != nil {
@@ -409,7 +425,7 @@ func MeHandler(w http.ResponseWriter, r *http.Request) {
 	var user models.User
 	var displayName, bio, avatarURL, bannerURL string
 	var bannerGrad int
-	err = db.DB.QueryRow(
+	err := db.DB.QueryRow(
 		"SELECT id, email, username, COALESCE(display_name, ''), COALESCE(bio, ''), COALESCE(avatar_url, ''), COALESCE(banner_url, ''), COALESCE(banner_grad, 0) FROM users WHERE id = ? LIMIT 1",
 		userID,
 	).Scan(&user.ID, &user.Email, &user.Username, &displayName, &bio, &avatarURL, &bannerURL, &bannerGrad)

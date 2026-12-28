@@ -247,6 +247,10 @@ export class InteractionRouter {
 
   _storeSearch(tracks, userId) {
     this._pruneCache(this.searchCache);
+    if (this.searchCache.size >= 200) {
+      const oldest = this.searchCache.keys().next().value;
+      if (oldest !== undefined) this.searchCache.delete(oldest);
+    }
     const token = crypto.randomBytes(6).toString('hex');
     this.searchCache.set(token, {
       tracks,
@@ -258,6 +262,10 @@ export class InteractionRouter {
 
   _storePlaylists(playlists, userId) {
     this._pruneCache(this.playlistCache);
+    if (this.playlistCache.size >= 200) {
+      const oldest = this.playlistCache.keys().next().value;
+      if (oldest !== undefined) this.playlistCache.delete(oldest);
+    }
     const token = crypto.randomBytes(6).toString('hex');
     this.playlistCache.set(token, {
       playlists,
@@ -1048,6 +1056,10 @@ export class InteractionRouter {
         );
         return;
       }
+      if (entry.userId && entry.userId !== interaction.user.id) {
+        await this._replyEphemeral(interaction, 'Этот список открыл другой пользователь. Вызовите `/search` для себя.');
+        return;
+      }
 
       const check = this._checkSameVoiceChannel(interaction, { requireBotConnected: false });
       if (!check.ok) {
@@ -1092,6 +1104,10 @@ export class InteractionRouter {
           interaction,
           '⏳ Список плейлистов устарел. Выполните `/playlist` ещё раз.'
         );
+        return;
+      }
+      if (entry.userId && entry.userId !== interaction.user.id) {
+        await this._replyEphemeral(interaction, 'Этот список открыл другой пользователь. Вызовите `/playlist` для себя.');
         return;
       }
 

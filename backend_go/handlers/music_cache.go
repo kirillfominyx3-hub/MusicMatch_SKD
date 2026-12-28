@@ -26,6 +26,7 @@ const (
 )
 
 var activeUserStreams int32
+var audioCacheCleanupOnce sync.Once
 
 func getAudioCacheDir() string {
 	dbPath := strings.TrimSpace(os.Getenv("DB_PATH"))
@@ -449,14 +450,16 @@ func InitStreamCache() {
 	purgeAllTempAudioFiles()
 	cleanupOldAudioCache()
 
-	// Фоновый LRU-контроль размера audio_cache на диске
-	go func() {
-		ticker := time.NewTicker(30 * time.Minute)
-		defer ticker.Stop()
-		for range ticker.C {
-			cleanupOldAudioCache()
-		}
-	}()
+	// Фоновый LRU-контроль размера audio_cache на диске (однократный запуск, без утечки при restore БД)
+	audioCacheCleanupOnce.Do(func() {
+		go func() {
+			ticker := time.NewTicker(30 * time.Minute)
+			defer ticker.Stop()
+			for range ticker.C {
+				cleanupOldAudioCache()
+			}
+		}()
+	})
 }
 
 func purgeAllTempAudioFiles() {

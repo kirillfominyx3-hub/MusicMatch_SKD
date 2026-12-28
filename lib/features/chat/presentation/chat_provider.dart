@@ -951,6 +951,7 @@ class ChatNotifier extends StateNotifier<ChatState> {
     await _saveMessagesForUser(toUserId, updatedList);
 
     if (state.isConnected && _channel != null) {
+      final activeChannel = _channel!;
       String wirePayload = sanitized;
       if (toUserId != 'bot') {
         final peerPubKey = await getPeerPublicKey(toUserId);
@@ -967,7 +968,10 @@ class ChatNotifier extends StateNotifier<ChatState> {
           }
         }
       }
-      _channel!.sink.add(json.encode({
+      if (!mounted || !identical(_channel, activeChannel) || !state.isConnected) {
+        return;
+      }
+      activeChannel.sink.add(json.encode({
         'type': 'message',
         'id': msgId,
         'to': toUserId,

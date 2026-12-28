@@ -1,4 +1,4 @@
-const DEFAULT_API_URL = 'https://api.musicmatch.bond';
+const DEFAULT_API_URL = 'https://musicmatch.bond/api';
 const DEFAULT_APP_URL = 'https://musicmatch.bond';
 const DEFAULT_PORT = 8090;
 const BOT_INVITE_PERMISSIONS = '36785152';

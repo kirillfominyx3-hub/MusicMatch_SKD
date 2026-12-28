@@ -69,9 +69,6 @@ class MusicMatchApp extends ConsumerWidget {
       theme: AppTheme.dark,
       scrollBehavior: const _AppScrollBehavior(),
       routerConfig: router,
-      builder: (context, child) => SelectionArea(
-        child: child ?? const SizedBox.shrink(),
-      ),
     );
   }
 }

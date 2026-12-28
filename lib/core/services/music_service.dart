@@ -25,6 +25,10 @@ class MusicService {
   late final Dio _dio;
   static final Map<String, List<Track>> _memoryFeedCache = {};
 
+  static void clearMemoryFeedCache() {
+    _memoryFeedCache.clear();
+  }
+
   MusicService({String? backendUrl}) : backendUrl = backendUrl ?? ApiConfig.resolveBaseUrl() {
     _dio = Dio(BaseOptions(
       baseUrl: this.backendUrl,

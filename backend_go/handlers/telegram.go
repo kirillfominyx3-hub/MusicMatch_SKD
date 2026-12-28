@@ -1694,10 +1694,11 @@ func downloadAudioToTempFile(ctx context.Context, audioURL string) (string, int,
 }
 
 func prepareTelegramThumbnail(ctx context.Context, thumbURL string) []byte {
-	u := strings.TrimSpace(thumbURL)
-	if !strings.HasPrefix(u, "https://") && !strings.HasPrefix(u, "http://") {
+	parsed, ok := isAllowedArtworkURL(thumbURL)
+	if !ok {
 		return nil
 	}
+	u := parsed.String()
 
 	tCtx, cancel := context.WithTimeout(ctx, 4*time.Second)
 	defer cancel()
@@ -1706,7 +1707,19 @@ func prepareTelegramThumbnail(ctx context.Context, thumbURL string) []byte {
 	if err != nil {
 		return nil
 	}
-	resp, err := (&http.Client{Timeout: 4 * time.Second}).Do(req)
+	thumbClient := &http.Client{
+		Timeout: 4 * time.Second,
+		CheckRedirect: func(req *http.Request, via []*http.Request) error {
+			if len(via) >= 5 {
+				return fmt.Errorf("too many redirects")
+			}
+			if _, ok := isAllowedArtworkURL(req.URL.String()); !ok {
+				return fmt.Errorf("disallowed redirect host")
+			}
+			return nil
+		},
+	}
+	resp, err := thumbClient.Do(req)
 	if err != nil {
 		return nil
 	}

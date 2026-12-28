@@ -72,11 +72,18 @@ func getIP(r *http.Request) string {
 		remoteHost = r.RemoteAddr
 	}
 
-	// Доверяем заголовкам проксирования ТОЛЬКО если запрос пришел от доверенного loopback-прокси (Cloudflare Tunnel или локальный reverse proxy)
+	// Доверяем заголовкам проксирования ТОЛЬКО если запрос пришел от доверенного прокси.
+	// CF-Connecting-IP доверяем только при явном TRUST_CF_HEADER=true (иначе его можно подделать мимо Cloudflare).
 	if isTrustedProxy(r.RemoteAddr) {
-		cfIP := strings.TrimSpace(r.Header.Get("CF-Connecting-IP"))
-		if cfIP != "" {
-			return cfIP
+		if strings.EqualFold(strings.TrimSpace(os.Getenv("TRUST_CF_HEADER")), "true") {
+			cfIP := strings.TrimSpace(r.Header.Get("CF-Connecting-IP"))
+			if cfIP != "" {
+				return cfIP
+			}
+		}
+		realIP := strings.TrimSpace(r.Header.Get("X-Real-IP"))
+		if realIP != "" {
+			return realIP
 		}
 		forwarded := r.Header.Get("X-Forwarded-For")
 		if forwarded != "" {
@@ -85,10 +92,6 @@ func getIP(r *http.Request) string {
 			if clientIP != "" {
 				return clientIP
 			}
-		}
-		realIP := strings.TrimSpace(r.Header.Get("X-Real-IP"))
-		if realIP != "" {
-			return realIP
 		}
 	}
 

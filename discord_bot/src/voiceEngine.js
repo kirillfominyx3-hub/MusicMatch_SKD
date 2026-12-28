@@ -414,6 +414,7 @@ export class VoiceEngine {
       : 'текущий трек';
 
     if (session.consecutiveErrors >= MAX_CONSECUTIVE_ERRORS) {
+      session.consecutiveErrors = 0;
       queue.stop();
       this._stopPlayerSilently(session);
       this._clearPlayerMessageComponents(session);
