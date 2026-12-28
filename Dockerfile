@@ -22,10 +22,17 @@ RUN apk add --no-cache \
     ca-certificates \
     ffmpeg \
     python3 \
+    py3-pip \
+    nodejs \
     curl \
+    unzip \
     tzdata \
     && curl -L https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp -o /usr/local/bin/yt-dlp \
-    && chmod a+rx /usr/local/bin/yt-dlp
+    && chmod a+rx /usr/local/bin/yt-dlp \
+    && mkdir -p /etc/yt-dlp/plugins \
+    && curl -fsSL https://github.com/Brainicism/bgutil-ytdlp-pot-provider/releases/latest/download/bgutil-ytdlp-pot-provider.zip -o /tmp/bgutil-pot.zip \
+    && unzip -q /tmp/bgutil-pot.zip -d /etc/yt-dlp/plugins \
+    && rm -f /tmp/bgutil-pot.zip
 
 WORKDIR /app
 RUN mkdir -p /app/data /app/audio_cache

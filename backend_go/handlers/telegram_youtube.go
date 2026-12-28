@@ -405,9 +405,14 @@ var ytDLPClientProfiles = []string{
 }
 
 func appendYTDLPPluginAndRuntimeArgs(args []string) []string {
+	potURL := strings.TrimRight(strings.TrimSpace(os.Getenv("BGUTIL_POT_URL")), "/")
+	potArg := "youtubepot-bgutilhttp:disable_innertube=1"
+	if potURL != "" {
+		potArg = fmt.Sprintf("youtubepot-bgutilhttp:base_url=%s;disable_innertube=1", potURL)
+	}
 	args = append(args,
 		"--js-runtimes", "node",
-		"--extractor-args", "youtubepot-bgutilhttp:disable_innertube=1",
+		"--extractor-args", potArg,
 	)
 	if fi, err := os.Stat("/etc/yt-dlp/plugins"); err == nil && fi.IsDir() {
 		args = append(args, "--plugin-dirs", "/etc/yt-dlp/plugins")

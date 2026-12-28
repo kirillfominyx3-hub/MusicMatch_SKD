@@ -222,16 +222,16 @@ func extractAudioURLWithOptions(videoID, titleHint, artistHint string, allowSoun
 			return "", "", fmt.Errorf("сервер перегружен, попробуйте позже")
 		}
 
-		clientArgs := "youtube:player_client=tv,android_vr,web_safari"
+		clientArgs := "youtube:player_client=tv,android_vr,web_safari,mweb"
 		if cookiesFile != "" {
 			clientArgs = "youtube:player_client=tv,web_embedded,web_safari"
 		}
-		ytArgs := []string{
+		ytArgs := appendYTDLPPluginAndRuntimeArgs([]string{
 			"--no-playlist",
 			"--no-warnings",
 			"-f", "140/251/ba/b",
 			"--extractor-args", clientArgs,
-		}
+		})
 		if cookiesFile != "" {
 			ytArgs = append(ytArgs, "--cookies", cookiesFile)
 		}
