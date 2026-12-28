@@ -726,7 +726,7 @@ class _AdminScreenState extends ConsumerState<AdminScreen>
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Отмена')),
           ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF00E5FF), foregroundColor: Colors.black),
+            style: ElevatedButton.styleFrom(backgroundcolor: Colors.white70, foregroundColor: Colors.black),
             onPressed: () => Navigator.pop(ctx, true),
             child: const Text('Сохранить'),
           ),
@@ -817,8 +817,8 @@ class _AdminScreenState extends ConsumerState<AdminScreen>
             ? TabBar(
                 controller: _tabCtrl,
                 isScrollable: true,
-                indicatorColor: const Color(0xFF00E5FF),
-                labelColor: const Color(0xFF00E5FF),
+                indicatorcolor: Colors.white70,
+                labelcolor: Colors.white70,
                 unselectedLabelColor: Colors.white54,
                 tabs: const [
                   Tab(icon: Icon(Icons.speed_rounded, size: 18), text: 'Сервер'),
@@ -960,7 +960,7 @@ class _AdminScreenState extends ConsumerState<AdminScreen>
                   const Text('Авто (5с)', style: TextStyle(color: Colors.white60, fontSize: 12)),
                   Switch(
                     value: _autoRefresh,
-                    activeColor: const Color(0xFF00E5FF),
+                    activecolor: Colors.white70,
                     onChanged: (v) => setState(() => _autoRefresh = v),
                   ),
                 ],
@@ -1051,7 +1051,7 @@ class _AdminScreenState extends ConsumerState<AdminScreen>
                   children: [
                     OutlinedButton.icon(
                       style: OutlinedButton.styleFrom(
-                        foregroundColor: const Color(0xFF00E5FF),
+                        foregroundcolor: Colors.white70,
                         side: const BorderSide(color: Color(0xFF00E5FF)),
                       ),
                       onPressed: _refreshingFeeds ? null : _refreshFeeds,
@@ -1091,7 +1091,7 @@ class _AdminScreenState extends ConsumerState<AdminScreen>
             borderRadius: 18,
             padding: const EdgeInsets.all(10),
             child: ExpansionTile(
-              iconColor: const Color(0xFF00E5FF),
+              iconcolor: Colors.white70,
               collapsedIconColor: Colors.white54,
               title: Row(
                 children: [
@@ -1383,7 +1383,7 @@ class _AdminScreenState extends ConsumerState<AdminScreen>
                 children: [
                   ElevatedButton.icon(
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF00E5FF),
+                      backgroundcolor: Colors.white70,
                       foregroundColor: Colors.black,
                     ),
                     onPressed: _savingConfig ? null : _saveConfig,
@@ -1450,7 +1450,7 @@ class _AdminScreenState extends ConsumerState<AdminScreen>
                   ),
                   FilterChip(
                     selected: _broadcastTelegram,
-                    selectedColor: const Color(0xFF00E5FF),
+                    selectedcolor: Colors.white70,
                     backgroundColor: Colors.white.withValues(alpha: 0.08),
                     label: Text(
                       'В Telegram-бота',
@@ -1567,7 +1567,7 @@ class _AdminScreenState extends ConsumerState<AdminScreen>
                                   Container(
                                     padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
                                     decoration: BoxDecoration(
-                                      color: const Color(0xFF00E5FF).withValues(alpha: 0.2),
+                                      color: Colors.white70.withValues(alpha: 0.2),
                                       borderRadius: BorderRadius.circular(8),
                                     ),
                                     child: const Text('ВЫ', style: TextStyle(color: Color(0xFF00E5FF), fontSize: 10)),
@@ -1613,7 +1613,7 @@ class _AdminScreenState extends ConsumerState<AdminScreen>
                                   ),
                                   OutlinedButton.icon(
                                     style: OutlinedButton.styleFrom(
-                                      foregroundColor: const Color(0xFF00E5FF),
+                                      foregroundcolor: Colors.white70,
                                       side: const BorderSide(color: Color(0xFF00E5FF)),
                                       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                                     ),

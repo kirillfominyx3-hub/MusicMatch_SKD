@@ -237,7 +237,7 @@ class _HomeLaunchOverlayState extends State<HomeLaunchOverlay>
           );
         },
         child: Container(
-          color: const Color(0xFF070811),
+          color: const Color(0xFF0A0A0D),
           child: Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 340),

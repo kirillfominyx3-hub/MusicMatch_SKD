@@ -201,7 +201,7 @@ class _MobileSplashScreenState extends ConsumerState<MobileSplashScreen>
                       Expanded(
                         child: Slider(
                           value: _ctrl.value,
-                          activeColor: const Color(0xFF00E5FF),
+                          activecolor: Colors.white70,
                           inactiveColor: Colors.white12,
                           onChanged: (v) {
                             _ctrl.stop();

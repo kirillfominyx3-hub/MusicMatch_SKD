@@ -399,7 +399,7 @@ class _PlaylistsScreenState extends ConsumerState<PlaylistsScreen> {
                       ),
                       borderRadius: BorderRadius.circular(20),
                       border: Border.all(
-                        color: const Color(0xFF00E5FF).withValues(alpha: 0.34),
+                        color: Colors.white70.withValues(alpha: 0.34),
                       ),
                       boxShadow: [
                         BoxShadow(
@@ -465,7 +465,7 @@ class _PlaylistsScreenState extends ConsumerState<PlaylistsScreen> {
                                       vertical: 2,
                                     ),
                                     decoration: BoxDecoration(
-                                      color: const Color(0xFF00E5FF)
+                                      color: Colors.white70
                                           .withValues(alpha: 0.18),
                                       borderRadius: BorderRadius.circular(999),
                                     ),

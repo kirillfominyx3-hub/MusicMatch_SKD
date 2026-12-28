@@ -511,7 +511,7 @@ class _AnimatedEqualizerBarsState extends State<_AnimatedEqualizerBars>
               height: height,
               margin: const EdgeInsets.symmetric(horizontal: 1.4),
               decoration: BoxDecoration(
-                color: const Color(0xFF00E5FF),
+                color: Colors.white70,
                 borderRadius: BorderRadius.circular(2),
               ),
             );

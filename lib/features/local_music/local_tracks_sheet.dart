@@ -361,7 +361,7 @@ class _LocalTracksSheetState extends ConsumerState<_LocalTracksSheet> {
                             padding: EdgeInsets.zero,
                             backgroundColor:
                                 const Color(0xFF7C4DFF).withValues(alpha: 0.25),
-                            foregroundColor: const Color(0xFF00E5FF),
+                            foregroundcolor: Colors.white70,
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(14),
                             ),

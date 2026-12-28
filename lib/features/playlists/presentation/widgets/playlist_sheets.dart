@@ -20,7 +20,7 @@ Future<void> showAddToPlaylistSheet(
   await showModalBottomSheet(
     context: context,
     useRootNavigator: true,
-    backgroundColor: const Color(0xFF161426),
+    backgroundColor: const Color(0xFF141419),
     isScrollControlled: true,
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(24)),

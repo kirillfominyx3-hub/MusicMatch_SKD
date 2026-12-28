@@ -70,7 +70,7 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
       body: SafeArea(
         bottom: false,
         child: RefreshIndicator(
-          color: const Color(0xFF00E5FF),
+          color: Colors.white70,
           backgroundColor: const Color(0xFF141622),
           onRefresh: _load,
           child: CustomScrollView(
@@ -333,7 +333,7 @@ class _MyRankCard extends StatelessWidget {
         color: const Color(0xFF121523),
         borderRadius: BorderRadius.circular(18),
         border: Border.all(
-          color: const Color(0xFF00E5FF).withValues(alpha: 0.28),
+          color: Colors.white70.withValues(alpha: 0.28),
         ),
       ),
       child: Row(
@@ -343,7 +343,7 @@ class _MyRankCard extends StatelessWidget {
             height: 44,
             alignment: Alignment.center,
             decoration: BoxDecoration(
-              color: const Color(0xFF00E5FF).withValues(alpha: 0.14),
+              color: Colors.white70.withValues(alpha: 0.14),
               borderRadius: BorderRadius.circular(12),
             ),
             child: Text(

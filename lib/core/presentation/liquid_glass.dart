@@ -39,25 +39,19 @@ class LiquidGlassContainer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final defaultTint = tintColor ?? const Color(0xFF161528);
+    final defaultTint = tintColor ?? const Color(0xFF121217);
     final effectiveBorder = border ??
         Border.all(
-          color: Colors.white.withOpacity(0.14),
+          color: Colors.white.withOpacity(0.08),
           width: 1.0,
         );
 
     final effectiveShadows = shadows ??
         [
           BoxShadow(
-            color: Colors.black.withOpacity(0.35),
+            color: Colors.black.withOpacity(0.38),
             blurRadius: 24,
-            spreadRadius: 2,
             offset: const Offset(0, 8),
-          ),
-          BoxShadow(
-            color: const Color(0xFF7C4DFF).withOpacity(0.08),
-            blurRadius: 20,
-            spreadRadius: 0,
           ),
         ];
 
@@ -165,11 +159,10 @@ class LiquidBackground extends StatelessWidget {
                         shape: BoxShape.circle,
                         gradient: RadialGradient(
                           colors: [
-                            Colors.white.withValues(alpha: 0.035),
-                            const Color(0xFF6366F1).withValues(alpha: 0.025),
+                            Colors.white.withValues(alpha: 0.025),
                             Colors.transparent,
                           ],
-                          stops: const [0.0, 0.5, 1.0],
+                          stops: const [0.0, 0.7],
                         ),
                       ),
                     ),
@@ -188,7 +181,7 @@ class LiquidBackground extends StatelessWidget {
                         shape: BoxShape.circle,
                         gradient: RadialGradient(
                           colors: [
-                            const Color(0xFF38BDF8).withValues(alpha: 0.018),
+                            Colors.white.withValues(alpha: 0.012),
                             Colors.transparent,
                           ],
                           stops: const [0.0, 0.65],

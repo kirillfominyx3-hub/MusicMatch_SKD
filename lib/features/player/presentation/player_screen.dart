@@ -488,7 +488,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
                       spreadRadius: 1,
                     ),
                     BoxShadow(
-                      color: const Color(0xFF7C4DFF).withValues(alpha: 0.35),
+                      color: Colors.white.withValues(alpha: 0.35),
                       blurRadius: 28,
                       offset: const Offset(0, 6),
                     ),
@@ -744,7 +744,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
               Icon(
                 icon,
                 size: 16,
-                color: selected ? const Color(0xFF00E5FF) : Colors.white54,
+                color: selected ? const Colors.white : Colors.white54,
               ),
               const SizedBox(width: 6),
               Text(
@@ -828,13 +828,13 @@ class _PlayerAnimatedBackdropState extends State<_PlayerAnimatedBackdrop>
   static final Widget _orbViolet = RepaintBoundary(
     child: _StaticGlowOrb(
       size: 620,
-      color: const Color(0xFF7C4DFF).withValues(alpha: 0.28),
+      color: Colors.white.withValues(alpha: 0.28),
     ),
   );
   static final Widget _orbCyan = RepaintBoundary(
     child: _StaticGlowOrb(
       size: 560,
-      color: const Color(0xFF00E5FF).withValues(alpha: 0.20),
+      color: const Colors.white.withValues(alpha: 0.20),
     ),
   );
   static final Widget _orbMagenta = RepaintBoundary(
@@ -1015,15 +1015,9 @@ class _HeroArtworkCard extends StatelessWidget {
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: isPlaying ? 0.62 : 0.42),
-            blurRadius: isPlaying ? 42 : 22,
-            spreadRadius: isPlaying ? 4 : 0,
-            offset: Offset(0, isPlaying ? 20 : 10),
-          ),
-          BoxShadow(
-            color: const Color(0xFF7C4DFF).withValues(
-              alpha: isPlaying ? 0.24 : 0.08,
-            ),
-            blurRadius: 36,
+            blurRadius: isPlaying ? 38 : 20,
+            spreadRadius: isPlaying ? 2 : 0,
+            offset: Offset(0, isPlaying ? 18 : 10),
           ),
         ],
       ),
@@ -1043,7 +1037,7 @@ class _HeroArtworkCard extends StatelessWidget {
 
   Widget _fallback() {
     return Container(
-      color: const Color(0xFF1D1B32),
+      color: const Color(0xFF18181F),
       child: const Icon(
         Icons.music_note_rounded,
         color: Colors.white24,
@@ -1153,7 +1147,7 @@ class _ToggleControlIcon extends StatelessWidget {
         IconButton(
           icon: Icon(
             icon,
-            color: isActive ? const Color(0xFF00E5FF) : Colors.white54,
+            color: isActive ? const Colors.white : Colors.white54,
             size: 22,
           ),
           tooltip: tooltip,
@@ -1164,7 +1158,7 @@ class _ToggleControlIcon extends StatelessWidget {
           width: isActive ? 4 : 0,
           height: isActive ? 4 : 0,
           decoration: const BoxDecoration(
-            color: Color(0xFF00E5FF),
+            color: Colors.white,
             shape: BoxShape.circle,
           ),
         ),
@@ -1203,7 +1197,7 @@ class _PrimaryPlayerTabPill extends StatelessWidget {
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(icon, size: 18, color: const Color(0xFF00E5FF)),
+              Icon(icon, size: 18, color: const Colors.white),
               const SizedBox(width: 8),
               Text(
                 label,

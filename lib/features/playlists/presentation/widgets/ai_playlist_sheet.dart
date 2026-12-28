@@ -215,21 +215,17 @@ class _AiPlaylistGeneratorSheetState
           child: Container(
             margin: const EdgeInsets.fromLTRB(10, 12, 10, 0),
             decoration: BoxDecoration(
-              gradient: const LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [Color(0xFF16192C), Color(0xFF0C0E1B)],
-              ),
+              color: const Color(0xFF111116),
               borderRadius:
-                  const BorderRadius.vertical(top: Radius.circular(28)),
+                  const BorderRadius.vertical(top: Radius.circular(24)),
               border: Border.all(
-                color: Colors.white.withValues(alpha: 0.12),
+                color: Colors.white.withValues(alpha: 0.08),
               ),
               boxShadow: [
                 BoxShadow(
-                  color: const Color(0xFF7C4DFF).withValues(alpha: 0.22),
-                  blurRadius: 36,
-                  offset: const Offset(0, -6),
+                  color: Colors.black.withValues(alpha: 0.45),
+                  blurRadius: 28,
+                  offset: const Offset(0, -4),
                 ),
               ],
             ),
@@ -293,26 +289,19 @@ class _AiPlaylistGeneratorSheetState
       child: Row(
         children: [
           Container(
-            width: 42,
-            height: 42,
+            width: 40,
+            height: 40,
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(14),
-              gradient: const LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [Color(0xFF7C4DFF), Color(0xFF00E5FF)],
+              borderRadius: BorderRadius.circular(12),
+              color: const Color(0xFF1C1C23),
+              border: Border.all(
+                color: Colors.white.withValues(alpha: 0.10),
               ),
-              boxShadow: [
-                BoxShadow(
-                  color: const Color(0xFF00E5FF).withValues(alpha: 0.28),
-                  blurRadius: 14,
-                ),
-              ],
             ),
             child: const Icon(
               Icons.auto_awesome_rounded,
               color: Colors.white,
-              size: 22,
+              size: 20,
             ),
           ),
           const SizedBox(width: 12),
@@ -343,18 +332,18 @@ class _AiPlaylistGeneratorSheetState
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
             decoration: BoxDecoration(
-              color: const Color(0xFF00E5FF).withValues(alpha: 0.12),
+              color: Colors.white.withValues(alpha: 0.07),
               borderRadius: BorderRadius.circular(999),
               border: Border.all(
-                color: const Color(0xFF00E5FF).withValues(alpha: 0.35),
+                color: Colors.white.withValues(alpha: 0.12),
               ),
             ),
             child: Text(
               '$_remainingToday/$_dailyLimit',
               style: const TextStyle(
-                color: Color(0xFF00E5FF),
+                color: Colors.white70,
                 fontSize: 11.5,
-                fontWeight: FontWeight.w700,
+                fontWeight: FontWeight.w600,
               ),
             ),
           ),
@@ -384,20 +373,20 @@ class _AiPlaylistGeneratorSheetState
               hintText: 'Например: ночной город, неон и лёгкая электроника...',
               hintStyle: const TextStyle(color: Colors.white38, fontSize: 13),
               filled: true,
-              fillColor: const Color(0xFF0A0C16),
+              fillColor: const Color(0xFF0B0B0F),
               contentPadding:
                   const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
               enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(14),
+                borderRadius: BorderRadius.circular(12),
                 borderSide: BorderSide(
-                  color: Colors.white.withValues(alpha: 0.12),
+                  color: Colors.white.withValues(alpha: 0.10),
                 ),
               ),
               focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(14),
-                borderSide: const BorderSide(
-                  color: Color(0xFF00E5FF),
-                  width: 1.3,
+                borderRadius: BorderRadius.circular(12),
+                borderSide: BorderSide(
+                  color: Colors.white.withValues(alpha: 0.42),
+                  width: 1.2,
                 ),
               ),
             ),
@@ -405,27 +394,20 @@ class _AiPlaylistGeneratorSheetState
         ),
         const SizedBox(width: 8),
         SizedBox(
-          height: 48,
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: const LinearGradient(
-                colors: [Color(0xFF7C4DFF), Color(0xFF00C2FF)],
+          height: 46,
+          child: ElevatedButton(
+            onPressed: _generating ? null : () => _generate(),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.white,
+              foregroundColor: const Color(0xFF0A0A0D),
+              disabledBackgroundColor: Colors.white24,
+              elevation: 0,
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
               ),
-              borderRadius: BorderRadius.circular(14),
             ),
-            child: ElevatedButton(
-              onPressed: _generating ? null : () => _generate(),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.transparent,
-                shadowColor: Colors.transparent,
-                foregroundColor: Colors.white,
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(14),
-                ),
-              ),
-              child: const Icon(Icons.auto_awesome_rounded, size: 20),
-            ),
+            child: const Icon(Icons.auto_awesome_rounded, size: 19),
           ),
         ),
       ],
@@ -441,28 +423,23 @@ class _AiPlaylistGeneratorSheetState
           GestureDetector(
             onTap: _generating ? null : () => _generate(preset.prompt),
             child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
               decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  colors: [
-                    preset.colors[0].withValues(alpha: 0.18),
-                    preset.colors[1].withValues(alpha: 0.10),
-                  ],
-                ),
-                borderRadius: BorderRadius.circular(999),
+                color: const Color(0xFF18181F),
+                borderRadius: BorderRadius.circular(10),
                 border: Border.all(
-                  color: preset.colors[0].withValues(alpha: 0.36),
+                  color: Colors.white.withValues(alpha: 0.08),
                 ),
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(preset.emoji, style: const TextStyle(fontSize: 13)),
-                  const SizedBox(width: 5),
+                  const SizedBox(width: 6),
                   Text(
                     preset.label,
-                    style: const TextStyle(
-                      color: Colors.white,
+                    style: TextStyle(
+                      color: Colors.white.withValues(alpha: 0.88),
                       fontSize: 12.5,
                       fontWeight: FontWeight.w500,
                     ),
@@ -488,7 +465,7 @@ class _AiPlaylistGeneratorSheetState
           const Icon(
             Icons.tune_rounded,
             size: 17,
-            color: Color(0xFF00E5FF),
+            color: Colors.white60,
           ),
           const SizedBox(width: 9),
           const Expanded(
@@ -499,7 +476,10 @@ class _AiPlaylistGeneratorSheetState
           ),
           Switch(
             value: _useTastes,
-            activeThumbColor: const Color(0xFF00E5FF),
+            activeTrackColor: Colors.white,
+            activeThumbColor: const Color(0xFF0A0A0D),
+            inactiveTrackColor: Colors.white.withValues(alpha: 0.12),
+            inactiveThumbColor: Colors.white70,
             onChanged: _generating
                 ? null
                 : (v) => setState(() => _useTastes = v),
@@ -537,30 +517,25 @@ class _AiPlaylistGeneratorSheetState
     return AnimatedBuilder(
       animation: _pulseCtrl,
       builder: (_, __) {
-        final glow = 0.16 + 0.18 * _pulseCtrl.value;
+        final glow = 0.04 + 0.05 * _pulseCtrl.value;
         return Container(
           width: double.infinity,
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 28),
           decoration: BoxDecoration(
-            gradient: LinearGradient(
-              colors: [
-                const Color(0xFF7C4DFF).withValues(alpha: glow),
-                const Color(0xFF00E5FF).withValues(alpha: glow * 0.7),
-              ],
-            ),
-            borderRadius: BorderRadius.circular(20),
+            color: Colors.white.withValues(alpha: glow),
+            borderRadius: BorderRadius.circular(18),
             border: Border.all(
-              color: const Color(0xFF00E5FF).withValues(alpha: 0.35),
+              color: Colors.white.withValues(alpha: 0.10),
             ),
           ),
           child: const Column(
             children: [
               SizedBox(
-                width: 28,
-                height: 28,
+                width: 26,
+                height: 26,
                 child: CircularProgressIndicator(
-                  strokeWidth: 2.5,
-                  color: Color(0xFF00E5FF),
+                  strokeWidth: 2.2,
+                  color: Colors.white,
                 ),
               ),
               SizedBox(height: 14),
@@ -606,7 +581,7 @@ class _AiPlaylistGeneratorSheetState
                     fontSize: 12,
                   ),
                   filled: true,
-                  fillColor: const Color(0xFF0A0C16),
+                  fillColor: const Color(0xFF0B0B0F),
                   contentPadding: const EdgeInsets.symmetric(
                     horizontal: 12,
                     vertical: 10,
@@ -614,12 +589,14 @@ class _AiPlaylistGeneratorSheetState
                   enabledBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(12),
                     borderSide: BorderSide(
-                      color: Colors.white.withValues(alpha: 0.12),
+                      color: Colors.white.withValues(alpha: 0.10),
                     ),
                   ),
                   focusedBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(12),
-                    borderSide: const BorderSide(color: Color(0xFF7C4DFF)),
+                    borderSide: BorderSide(
+                      color: Colors.white.withValues(alpha: 0.42),
+                    ),
                   ),
                 ),
               ),
@@ -628,7 +605,7 @@ class _AiPlaylistGeneratorSheetState
             IconButton(
               tooltip: 'Сгенерировать заново',
               onPressed: _generating ? null : () => _generate(),
-              icon: const Icon(Icons.refresh_rounded, color: Color(0xFF00E5FF)),
+              icon: const Icon(Icons.refresh_rounded, color: Colors.white70),
             ),
           ],
         ),
@@ -639,7 +616,7 @@ class _AiPlaylistGeneratorSheetState
               Icon(
                 _aiPowered ? Icons.auto_awesome_rounded : Icons.music_note_rounded,
                 size: 14,
-                color: const Color(0xFF00E5FF),
+                color: Colors.white60,
               ),
               const SizedBox(width: 6),
               Expanded(
@@ -726,7 +703,7 @@ class _AiPlaylistGeneratorSheetState
     return Container(
       padding: const EdgeInsets.fromLTRB(20, 12, 20, 14),
       decoration: BoxDecoration(
-        color: const Color(0xFF0A0C16).withValues(alpha: 0.96),
+        color: const Color(0xFF0E0E12),
         border: Border(
           top: BorderSide(color: Colors.white.withValues(alpha: 0.08)),
         ),
@@ -739,10 +716,12 @@ class _AiPlaylistGeneratorSheetState
               child: OutlinedButton.icon(
                 onPressed: _saving ? null : _playAll,
                 style: OutlinedButton.styleFrom(
-                  foregroundColor: const Color(0xFF00E5FF),
-                  side: const BorderSide(color: Color(0xFF00E5FF)),
+                  foregroundColor: Colors.white,
+                  side: BorderSide(
+                    color: Colors.white.withValues(alpha: 0.16),
+                  ),
                   shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14),
+                    borderRadius: BorderRadius.circular(12),
                   ),
                 ),
                 icon: const Icon(Icons.play_arrow_rounded, size: 20),
@@ -758,37 +737,30 @@ class _AiPlaylistGeneratorSheetState
             flex: 2,
             child: SizedBox(
               height: 46,
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    colors: [Color(0xFF7C4DFF), Color(0xFF00C2FF)],
+              child: ElevatedButton.icon(
+                onPressed: _saving ? null : _savePlaylist,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: Colors.white,
+                  foregroundColor: const Color(0xFF0A0A0D),
+                  disabledBackgroundColor: Colors.white24,
+                  elevation: 0,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
                   ),
-                  borderRadius: BorderRadius.circular(14),
                 ),
-                child: ElevatedButton.icon(
-                  onPressed: _saving ? null : _savePlaylist,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.transparent,
-                    shadowColor: Colors.transparent,
-                    foregroundColor: Colors.white,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                  ),
-                  icon: _saving
-                      ? const SizedBox(
-                          width: 16,
-                          height: 16,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            color: Colors.white,
-                          ),
-                        )
-                      : const Icon(Icons.playlist_add_check_rounded, size: 20),
-                  label: Text(
-                    'Сохранить (${_tracks.length})',
-                    style: const TextStyle(fontWeight: FontWeight.w700),
-                  ),
+                icon: _saving
+                    ? const SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: Color(0xFF0A0A0D),
+                        ),
+                      )
+                    : const Icon(Icons.playlist_add_check_rounded, size: 20),
+                label: Text(
+                  'Сохранить (${_tracks.length})',
+                  style: const TextStyle(fontWeight: FontWeight.w700),
                 ),
               ),
             ),

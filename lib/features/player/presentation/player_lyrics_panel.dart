@@ -438,7 +438,7 @@ class _PlayerLyricsPanelState extends ConsumerState<PlayerLyricsPanel> {
                       vertical: 3,
                     ),
                     decoration: BoxDecoration(
-                      color: const Color(0xFF00E5FF).withValues(alpha: 0.14),
+                      color: Colors.white70.withValues(alpha: 0.14),
                       borderRadius: BorderRadius.circular(10),
                     ),
                     child: const Text(
@@ -550,9 +550,9 @@ class _PlayerLyricsPanelState extends ConsumerState<PlayerLyricsPanel> {
                         ? null
                         : () => _openSubmitLyricsDialog(track),
                     style: OutlinedButton.styleFrom(
-                      foregroundColor: const Color(0xFF00E5FF),
+                      foregroundcolor: Colors.white70,
                       side: BorderSide(
-                        color: const Color(0xFF00E5FF).withValues(alpha: 0.45),
+                        color: Colors.white70.withValues(alpha: 0.45),
                       ),
                     ),
                     icon: const Icon(Icons.edit_note_rounded, size: 16),

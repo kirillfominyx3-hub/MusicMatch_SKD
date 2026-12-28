@@ -66,14 +66,8 @@ class _MiniPlayerBarState extends ConsumerState<MiniPlayerBar> {
             shadows: [
               BoxShadow(
                 color: Colors.black.withValues(alpha: 0.45),
-                blurRadius: 26,
+                blurRadius: 24,
                 offset: const Offset(0, 10),
-              ),
-              BoxShadow(
-                color: const Color(0xFF7C4DFF).withValues(
-                  alpha: playerState.isPlaying ? 0.18 : 0.06,
-                ),
-                blurRadius: 22,
               ),
             ],
             padding: EdgeInsets.zero,
@@ -308,7 +302,7 @@ class _MiniPlayerBarState extends ConsumerState<MiniPlayerBar> {
                                   overlayRadius: 11,
                                 ),
                                 thumbColor: Colors.white,
-                                activeTrackColor: const Color(0xFF00E5FF),
+                                activeTrackColor: const Colors.white,
                                 inactiveTrackColor:
                                     Colors.white.withValues(alpha: 0.14),
                               ),
@@ -513,7 +507,7 @@ class _MiniPlayerBarState extends ConsumerState<MiniPlayerBar> {
                               icon: Icon(
                                 Icons.shuffle_rounded,
                                 color: playerState.isShuffled
-                                    ? const Color(0xFF00E5FF)
+                                    ? Colors.white
                                     : Colors.white54,
                               ),
                               onPressed: () => ref
@@ -565,7 +559,7 @@ class _MiniPlayerBarState extends ConsumerState<MiniPlayerBar> {
                                     ? Icons.repeat_one_rounded
                                     : Icons.repeat_rounded,
                                 color: playerState.loopMode != LoopMode.off
-                                    ? const Color(0xFF00E5FF)
+                                    ? const Colors.white
                                     : Colors.white54,
                               ),
                               onPressed: () => ref
@@ -646,7 +640,7 @@ class _MiniPlayerBarState extends ConsumerState<MiniPlayerBar> {
                                 overlayRadius: 11,
                               ),
                               thumbColor: Colors.white,
-                              activeTrackColor: const Color(0xFF00E5FF),
+                              activeTrackColor: const Colors.white,
                               inactiveTrackColor:
                                   Colors.white.withValues(alpha: 0.15),
                             ),
@@ -721,7 +715,7 @@ class _MiniPlayerBarState extends ConsumerState<MiniPlayerBar> {
                     Text(
                       '${(state.volume * 100).round()}%',
                       style: const TextStyle(
-                        color: Color(0xFF00E5FF),
+                        color: Colors.white,
                         fontSize: 13,
                         fontWeight: FontWeight.bold,
                         fontFeatures: [FontFeature.tabularFigures()],
@@ -741,7 +735,7 @@ class _MiniPlayerBarState extends ConsumerState<MiniPlayerBar> {
                                 : Icons.volume_up_rounded,
                         color: state.volume == 0
                             ? Colors.white38
-                            : const Color(0xFF00E5FF),
+                            : const Colors.white,
                       ),
                       onPressed: () =>
                           ref.read(playerProvider.notifier).toggleMute(),
@@ -753,7 +747,7 @@ class _MiniPlayerBarState extends ConsumerState<MiniPlayerBar> {
                           thumbShape:
                               RoundSliderThumbShape(enabledThumbRadius: 7),
                           thumbColor: Colors.white,
-                          activeTrackColor: Color(0xFF00E5FF),
+                          activeTrackColor: Colors.white,
                           inactiveTrackColor: Colors.white12,
                         ),
                         child: Slider(
@@ -835,14 +829,7 @@ class _InteractiveMiniProgressBar extends StatelessWidget {
                       child: FractionallySizedBox(
                         widthFactor: progress.clamp(0.0, 1.0),
                         child: Container(
-                          decoration: const BoxDecoration(
-                            gradient: LinearGradient(
-                              colors: [
-                                Color(0xFF7C4DFF),
-                                Color(0xFF00E5FF),
-                              ],
-                            ),
-                          ),
+                          color: Colors.white.withValues(alpha: 0.90),
                         ),
                       ),
                     ),
@@ -904,7 +891,7 @@ class _MiniArtwork extends StatelessWidget {
 
   Widget _placeholder() {
     return Container(
-      color: const Color(0xFF211E38),
+      color: const Color(0xFF18181F),
       child: const Icon(
         Icons.music_note_rounded,
         color: Colors.white38,
@@ -932,8 +919,8 @@ class _PlayPausePillButton extends StatelessWidget {
     return Material(
       color: Colors.white,
       shape: const CircleBorder(),
-      elevation: 4,
-      shadowColor: const Color(0xFF7C4DFF).withValues(alpha: 0.45),
+      elevation: 2,
+      shadowColor: Colors.black.withValues(alpha: 0.45),
       child: InkWell(
         onTap: onTap,
         customBorder: const CircleBorder(),
@@ -993,13 +980,13 @@ class _QueueIconButton extends StatelessWidget {
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 3.5, vertical: 0.5),
                 decoration: BoxDecoration(
-                  color: const Color(0xFF7C4DFF),
+                  color: Colors.white.withValues(alpha: 0.90),
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Text(
                   queueCount > 9 ? '9+' : '$queueCount',
                   style: const TextStyle(
-                    color: Colors.white,
+                    color: Color(0xFF0A0A0D),
                     fontSize: 8.5,
                     fontWeight: FontWeight.w800,
                   ),

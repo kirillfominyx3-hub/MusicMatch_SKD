@@ -176,7 +176,7 @@ class _CustomPlaylistDetailSheet extends ConsumerWidget {
   void _openAddTracksPicker(BuildContext context, WidgetRef ref, Playlist pl) {
     showModalBottomSheet(
       context: context,
-      backgroundColor: const Color(0xFF161426),
+      backgroundColor: const Color(0xFF141419),
       isScrollControlled: true,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
@@ -286,7 +286,7 @@ class _CustomPlaylistDetailSheet extends ConsumerWidget {
                 ),
                 OutlinedButton.icon(
                   style: OutlinedButton.styleFrom(
-                    foregroundColor: const Color(0xFF00E5FF),
+                    foregroundcolor: Colors.white70,
                     side: const BorderSide(color: Color(0xFF00E5FF)),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                   ),

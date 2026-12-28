@@ -172,7 +172,7 @@ class _LikesReceivedSheetBodyState
               content: Text('🔥 Взаимный лайк с ${entry.profile.user.effectiveName}!'),
               action: SnackBarAction(
                 label: 'Написать',
-                textColor: const Color(0xFF00E5FF),
+                textcolor: Colors.white70,
                 onPressed: () {
                   Navigator.of(context).pop();
                   router.push(

@@ -718,7 +718,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
       height: 46,
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
-        color: const Color(0xFF0A0C15),
+        color: const Color(0xFF0B0B0F),
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
       ),
@@ -800,7 +800,7 @@ class _AnimatedWaveEmblem extends StatelessWidget {
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
                       border: Border.all(
-                        color: const Color(0xFF00E5FF),
+                        color: Colors.white70,
                         width: 1.4,
                       ),
                     ),
@@ -1155,7 +1155,7 @@ class _LoginForm extends StatelessWidget {
           child: TextButton(
             onPressed: loading ? null : onForgotPassword,
             style: TextButton.styleFrom(
-              foregroundColor: const Color(0xFF00E5FF),
+              foregroundcolor: Colors.white70,
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
               tapTargetSize: MaterialTapTargetSize.shrinkWrap,
             ),
@@ -1398,7 +1398,7 @@ class _AuthTextField extends StatelessWidget {
         ),
         suffixIcon: suffixIcon,
         filled: true,
-        fillColor: const Color(0xFF0A0C15).withValues(alpha: 0.85),
+        fillColor: const Color(0xFF0B0B0F).withValues(alpha: 0.85),
         contentPadding:
             const EdgeInsets.symmetric(horizontal: 14, vertical: 15),
         enabledBorder: OutlineInputBorder(
@@ -1805,13 +1805,13 @@ class _ForgotPasswordDialogState extends ConsumerState<_ForgotPasswordDialog> {
             gradient: const LinearGradient(
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
-              colors: [Color(0xFF151829), Color(0xFF0E101C)],
+              colors: [Color(0xFF121217), Color(0xFF0E0E12)],
             ),
             borderRadius: BorderRadius.circular(24),
             border: Border.all(color: Colors.white.withValues(alpha: 0.14)),
             boxShadow: [
               BoxShadow(
-                color: const Color(0xFF00E5FF).withValues(alpha: 0.15),
+                color: Colors.white70.withValues(alpha: 0.15),
                 blurRadius: 36,
               ),
             ],
@@ -1828,7 +1828,7 @@ class _ForgotPasswordDialogState extends ConsumerState<_ForgotPasswordDialog> {
                       height: 40,
                       decoration: BoxDecoration(
                         borderRadius: BorderRadius.circular(12),
-                        color: const Color(0xFF00E5FF).withValues(alpha: 0.14),
+                        color: Colors.white70.withValues(alpha: 0.14),
                       ),
                       child: const Icon(
                         Icons.lock_reset_rounded,
@@ -2103,7 +2103,7 @@ class _EmailVerificationDialogState
             gradient: const LinearGradient(
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
-              colors: [Color(0xFF151829), Color(0xFF0E101C)],
+              colors: [Color(0xFF121217), Color(0xFF0E0E12)],
             ),
             borderRadius: BorderRadius.circular(24),
             border: Border.all(color: Colors.white.withValues(alpha: 0.14)),
@@ -2330,7 +2330,7 @@ class _OtpCodeInputState extends State<_OtpCodeInput> {
               ),
               decoration: InputDecoration(
                 filled: true,
-                fillColor: const Color(0xFF0A0C15),
+                fillColor: const Color(0xFF0B0B0F),
                 contentPadding: const EdgeInsets.symmetric(vertical: 12),
                 enabledBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),

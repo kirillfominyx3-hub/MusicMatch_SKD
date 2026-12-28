@@ -268,7 +268,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                               : (_filters.duration == 'medium' ? '3–5 мин' : '> 5 мин'),
                           style: const TextStyle(fontSize: 11, color: Colors.white),
                         ),
-                        backgroundColor: const Color(0xFF00E5FF).withValues(alpha: 0.25),
+                        backgroundcolor: Colors.white70.withValues(alpha: 0.25),
                         deleteIconColor: Colors.white70,
                         onDeleted: () =>
                             _applyFilterUpdate(_filters.copyWith(duration: 'any')),

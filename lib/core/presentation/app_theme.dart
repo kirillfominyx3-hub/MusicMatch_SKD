@@ -3,14 +3,14 @@ import 'package:flutter/material.dart';
 class AppTheme {
   AppTheme._();
 
-  static const _primaryColor = Color(0xFF7C4DFF); // Фирменный фиолетовый акцент
-  static const _secondaryColor = Color(0xFF00E5FF); // Циановый акцент
-  static const _surfaceDark = Color(0xFF111218);
+  static const _primaryColor = Colors.white; // Editorial dark: чистый белый акцент
+  static const _secondaryColor = Color(0xFFD4D4D8); // Нейтральный светло-серый акцент
+  static const _surfaceDark = Color(0xFF121217);
 
-  static const glassBorderColor = Color(0x16FFFFFF); // Деликатная 1px грань Obsidian
-  static const glassSurfaceColor = Color(0xCC111218); // Чистая обсидиановая поверхность
-  static const glassAccentGlow = Color(0x337C4DFF);
-  static const glassHighlight = Color(0x12FFFFFF);
+  static const glassBorderColor = Color(0x14FFFFFF); // Деликатная 1px грань
+  static const glassSurfaceColor = Color(0xE6121217); // Чистая графитовая поверхность
+  static const glassAccentGlow = Color(0x18FFFFFF);
+  static const glassHighlight = Color(0x0DFFFFFF);
 
   static final ThemeData dark = ThemeData(
     useMaterial3: true,
@@ -20,13 +20,13 @@ class AppTheme {
       primary: _primaryColor,
       secondary: _secondaryColor,
       surface: _surfaceDark,
-      onPrimary: Colors.white,
+      onPrimary: Color(0xFF0A0A0D),
       onSurface: Colors.white,
     ),
     scaffoldBackgroundColor: Colors.transparent, // Позволяет LiquidBackground светить сквозь экран
     cardColor: glassSurfaceColor,
     dialogTheme: const DialogThemeData(
-      backgroundColor: Color(0xFF161426),
+      backgroundColor: Color(0xFF141419),
     ),
     appBarTheme: const AppBarTheme(
       backgroundColor: Colors.transparent,
@@ -92,16 +92,16 @@ class AppTheme {
     ),
     elevatedButtonTheme: ElevatedButtonThemeData(
       style: ElevatedButton.styleFrom(
-        backgroundColor: _primaryColor,
-        foregroundColor: Colors.white,
+        backgroundColor: Colors.white,
+        foregroundColor: const Color(0xFF0A0A0D),
         padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         elevation: 0,
       ),
     ),
     snackBarTheme: SnackBarThemeData(
       behavior: SnackBarBehavior.floating,
-      backgroundColor: const Color(0xF0151328),
+      backgroundColor: const Color(0xF5141419),
       contentTextStyle: const TextStyle(
         color: Colors.white,
         fontSize: 13,
