@@ -81,6 +81,13 @@ class PlayerState {
   }
 }
 
+/// Режим компактных списков треков (синхронизируется с переключателем в Настройках).
+final compactListsProvider = StateProvider<bool>(
+  (ref) => Hive.isBoxOpen('user_prefs')
+      ? (Hive.box('user_prefs').get('pref_compact_lists', defaultValue: false) as bool)
+      : false,
+);
+
 /// Отдельный лёгкий провайдер текущей позиции воспроизведения (обновляется ~5 раз/сек).
 /// Изолирован от [playerProvider], чтобы список треков, очередь, обложки и плеер
 /// НЕ перестраивались 5 раз в секунду во время проигрывания.
@@ -118,14 +125,30 @@ class PlayerNotifier extends StateNotifier<PlayerState> {
         msg.contains('interrupted by a new load request');
   }
 
+  static double _loadInitialVolume() {
+    if (!Hive.isBoxOpen('user_prefs')) return 1.0;
+    final box = Hive.box('user_prefs');
+    final remember = box.get('pref_remember_volume', defaultValue: true) as bool;
+    if (!remember) return 1.0;
+    final saved = box.get('pref_saved_volume', defaultValue: 1.0);
+    if (saved is num) return saved.toDouble().clamp(0.0, 1.0);
+    return 1.0;
+  }
+
   PlayerNotifier(this._ref, this._musicService)
       : super(
           PlayerState(
             autoRadio: Hive.isBoxOpen('user_prefs')
                 ? (Hive.box('user_prefs').get('pref_auto_radio', defaultValue: true) as bool)
                 : true,
+            volume: _loadInitialVolume(),
           ),
         ) {
+    final initVol = state.volume;
+    if (initVol > 0.0) _lastNonZeroVolume = initVol;
+    if (initVol < 0.999) {
+      unawaited(_player.setVolume(initVol));
+    }
     _initListeners();
     _startListeningTracker();
   }
@@ -535,6 +558,13 @@ class PlayerNotifier extends StateNotifier<PlayerState> {
     }
     await _player.setVolume(clamped);
     state = state.copyWith(volume: clamped);
+    if (Hive.isBoxOpen('user_prefs')) {
+      final box = Hive.box('user_prefs');
+      final remember = box.get('pref_remember_volume', defaultValue: true) as bool;
+      if (remember) {
+        box.put('pref_saved_volume', clamped);
+      }
+    }
   }
 
   // -----------------------------------------------------------

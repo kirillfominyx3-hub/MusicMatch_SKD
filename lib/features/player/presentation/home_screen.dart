@@ -617,6 +617,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
     final user = ref.watch(authUserProvider);
     final searchHistory = ref.watch(searchHistoryProvider);
+    final isCompact = ref.watch(compactListsProvider);
+    final rowExtent = isCompact ? 54.0 : 64.0;
     final isWide = MediaQuery.sizeOf(context).width >= 720;
     final name = user?.effectiveName ?? '';
     final greetingText = name.isNotEmpty ? '${_greeting()}, $name' : _greeting();
@@ -808,7 +810,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     )
                   else if (_searchResults != null)
                     SliverFixedExtentList(
-                      itemExtent: 64.0,
+                      itemExtent: rowExtent,
                       delegate: SliverChildBuilderDelegate(
                         (context, index) => _TrackTile(
                           track: _searchResults![index],
@@ -900,7 +902,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                           );
                         }
                         return SliverFixedExtentList(
-                          itemExtent: 64.0,
+                          itemExtent: rowExtent,
                           delegate: SliverChildBuilderDelegate(
                             (context, index) => _TrackTile(
                               track: likedTracks[index],
@@ -1041,7 +1043,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                           return SliverMainAxisGroup(
                             slivers: [
                               SliverFixedExtentList(
-                                itemExtent: 64.0,
+                                itemExtent: rowExtent,
                                 delegate: SliverChildBuilderDelegate(
                                   (context, index) => RepaintBoundary(
                                     child: _TrackTile(

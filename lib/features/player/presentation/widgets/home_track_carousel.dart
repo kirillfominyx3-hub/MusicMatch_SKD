@@ -359,6 +359,8 @@ class _TrackTile extends ConsumerWidget {
     );
     final isPlayingCurrent = isCurrentTrack &&
         ref.watch(playerProvider.select((s) => s.isPlaying));
+    final isCompact = ref.watch(compactListsProvider);
+    final artSize = isCompact ? 38.0 : 46.0;
     final hasArt = track.thumbnailUrl != null &&
         (track.thumbnailUrl!.startsWith('https://') ||
             track.thumbnailUrl!.startsWith('http://'));
@@ -370,25 +372,28 @@ class _TrackTile extends ConsumerWidget {
         onLongPress: () => showTrackOptionsSheet(context, ref, track),
         hoverColor: Colors.white.withValues(alpha: 0.045),
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+          padding: EdgeInsets.symmetric(
+            horizontal: 16,
+            vertical: isCompact ? 4 : 8,
+          ),
           color: isCurrentTrack
               ? Colors.white.withValues(alpha: 0.05)
               : Colors.transparent,
           child: Row(
             children: [
               ClipRRect(
-                borderRadius: BorderRadius.circular(8),
+                borderRadius: BorderRadius.circular(isCompact ? 6 : 8),
                 child: hasArt
                     ? CachedNetworkImage(
                         imageUrl: track.thumbnailUrl!,
-                        width: 46,
-                        height: 46,
+                        width: artSize,
+                        height: artSize,
                         memCacheWidth: 92,
                         memCacheHeight: 92,
                         fit: BoxFit.cover,
-                        errorWidget: (_, __, ___) => _rowFallback(),
+                        errorWidget: (_, __, ___) => _rowFallback(artSize),
                       )
-                    : _rowFallback(),
+                    : _rowFallback(artSize),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -473,15 +478,15 @@ class _TrackTile extends ConsumerWidget {
     );
   }
 
-  Widget _rowFallback() {
+  Widget _rowFallback(double size) {
     return Container(
-      width: 46,
-      height: 46,
+      width: size,
+      height: size,
       color: const Color(0xFF18181F),
       child: Icon(
         Icons.music_note_rounded,
         color: Colors.white.withValues(alpha: 0.28),
-        size: 20,
+        size: size * 0.44,
       ),
     );
   }

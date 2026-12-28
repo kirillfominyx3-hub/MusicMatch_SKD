@@ -14,6 +14,7 @@ import '../../../../core/services/auth_service.dart';
 import '../../../../core/services/e2e_service.dart';
 import '../../../../core/services/music_preferences_service.dart';
 import '../../../../core/services/music_service.dart';
+import '../../../player/presentation/player_provider.dart';
 
 /// Отдельная страница «Настройки», открываемая по шестерёнке из Профиля.
 class ProfileSettingsPage extends ConsumerStatefulWidget {
@@ -26,16 +27,9 @@ class ProfileSettingsPage extends ConsumerStatefulWidget {
 
 class _ProfileSettingsPageState extends ConsumerState<ProfileSettingsPage> {
   bool _autoPlay = true;
-  bool _highQuality = true;
   bool _prewarmNext = true;
   bool _rememberVolume = true;
   String _defaultSource = 'all';
-
-  bool _bgSync = true;
-  bool _soundEnabled = true;
-  bool _sendTyping = true;
-  bool _autoLoadImages = true;
-  bool _sendOnEnter = true;
   bool _compactLists = false;
 
   bool _showAboutDetails = false;
@@ -55,7 +49,6 @@ class _ProfileSettingsPageState extends ConsumerState<ProfileSettingsPage> {
     final box = Hive.box('user_prefs');
     setState(() {
       _autoPlay = box.get('pref_auto_play', defaultValue: true) as bool;
-      _highQuality = box.get('pref_high_quality', defaultValue: true) as bool;
       _prewarmNext = box.get('pref_prewarm_next', defaultValue: true) as bool;
       _rememberVolume =
           box.get('pref_remember_volume', defaultValue: true) as bool;
@@ -71,15 +64,6 @@ class _ProfileSettingsPageState extends ConsumerState<ProfileSettingsPage> {
       }.contains(rawDefaultSource)
           ? rawDefaultSource
           : 'all';
-
-      _bgSync = box.get('pref_bg_sync', defaultValue: true) as bool;
-      _soundEnabled =
-          box.get('pref_sound_enabled', defaultValue: true) as bool;
-      _sendTyping = box.get('pref_send_typing', defaultValue: true) as bool;
-      _autoLoadImages =
-          box.get('pref_autoload_images', defaultValue: true) as bool;
-      _sendOnEnter =
-          box.get('pref_send_on_enter', defaultValue: true) as bool;
       _compactLists =
           box.get('pref_compact_lists', defaultValue: false) as bool;
     });
@@ -228,6 +212,7 @@ class _ProfileSettingsPageState extends ConsumerState<ProfileSettingsPage> {
       await box.delete(k);
     }
     _loadPrefs();
+    ref.read(compactListsProvider.notifier).state = false;
     if (mounted) {
       AppToast.show(context, 'Настройки сброшены');
     }
@@ -310,16 +295,6 @@ class _ProfileSettingsPageState extends ConsumerState<ProfileSettingsPage> {
                     },
                   ),
                   _SettingsSwitch(
-                    icon: Icons.high_quality_rounded,
-                    title: 'Высокое качество звука',
-                    subtitle: 'Выбирать максимальный битрейт потока',
-                    value: _highQuality,
-                    onChanged: (v) {
-                      setState(() => _highQuality = v);
-                      _setPref('pref_high_quality', v);
-                    },
-                  ),
-                  _SettingsSwitch(
                     icon: Icons.bolt_rounded,
                     title: 'Предзагрузка следующего трека',
                     subtitle: 'Мгновенное переключение без пауз',
@@ -337,6 +312,14 @@ class _ProfileSettingsPageState extends ConsumerState<ProfileSettingsPage> {
                     onChanged: (v) {
                       setState(() => _rememberVolume = v);
                       _setPref('pref_remember_volume', v);
+                      if (!v) {
+                        _setPref('pref_saved_volume', 1.0);
+                      } else {
+                        _setPref(
+                          'pref_saved_volume',
+                          ref.read(playerProvider).volume,
+                        );
+                      }
                     },
                   ),
                   ListTile(
@@ -381,26 +364,6 @@ class _ProfileSettingsPageState extends ConsumerState<ProfileSettingsPage> {
               _SettingsCard(
                 children: [
                   _SettingsSwitch(
-                    icon: Icons.music_note_outlined,
-                    title: 'Звуки интерфейса',
-                    subtitle: 'Мягкий отклик при действиях',
-                    value: _soundEnabled,
-                    onChanged: (v) {
-                      setState(() => _soundEnabled = v);
-                      _setPref('pref_sound_enabled', v);
-                    },
-                  ),
-                  _SettingsSwitch(
-                    icon: Icons.image_outlined,
-                    title: 'Автозагрузка обложек',
-                    subtitle: 'Показывать обложки треков и плейлистов сразу',
-                    value: _autoLoadImages,
-                    onChanged: (v) {
-                      setState(() => _autoLoadImages = v);
-                      _setPref('pref_autoload_images', v);
-                    },
-                  ),
-                  _SettingsSwitch(
                     icon: Icons.view_headline_rounded,
                     title: 'Компактные списки',
                     subtitle: 'Уменьшенные отступы в списках треков',
@@ -408,6 +371,7 @@ class _ProfileSettingsPageState extends ConsumerState<ProfileSettingsPage> {
                     onChanged: (v) {
                       setState(() => _compactLists = v);
                       _setPref('pref_compact_lists', v);
+                      ref.read(compactListsProvider.notifier).state = v;
                     },
                   ),
                 ],
