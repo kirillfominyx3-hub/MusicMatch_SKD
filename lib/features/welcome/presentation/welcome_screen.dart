@@ -381,26 +381,21 @@ class _WelcomeScreenState extends State<WelcomeScreen>
               ),
             ),
             const SizedBox(height: 18),
-            Text(
-              'Твоя музыка.\nБез лишнего.',
-              style: TextStyle(
+            _TypewriterHeadline(
+              title: 'Твоя музыка.\nБез лишнего.',
+              subtitle:
+                  'Единый плеер с каталогами YouTube Music, SoundCloud, VK и Spotify. Персональные подборки, плейлисты и выгрузка треков прямо в Telegram и Discord.',
+              titleStyle: TextStyle(
                 color: Colors.white,
                 fontSize: isDesktop ? 62 : 40,
                 fontWeight: FontWeight.w800,
                 height: 1.03,
                 letterSpacing: -2.0,
               ),
-            ),
-            const SizedBox(height: 20),
-            ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 480),
-              child: Text(
-                'Единый плеер с каталогами YouTube Music, SoundCloud, VK и Spotify. Персональные подборки, плейлисты и выгрузка треков прямо в Telegram и Discord.',
-                style: TextStyle(
-                  color: Colors.white.withValues(alpha: 0.6),
-                  fontSize: isDesktop ? 16 : 14.5,
-                  height: 1.55,
-                ),
+              subtitleStyle: TextStyle(
+                color: Colors.white.withValues(alpha: 0.6),
+                fontSize: isDesktop ? 16 : 14.5,
+                height: 1.55,
               ),
             ),
             const SizedBox(height: 30),
@@ -1096,6 +1091,169 @@ class _WelcomeScreenState extends State<WelcomeScreen>
           ],
         ),
       ],
+    );
+  }
+}
+
+/// Живой эффект печати текста для Hero-заголовка и подзаголовка.
+/// Резервирует полную высоту заранее, чтобы кнопки снизу не прыгали.
+class _TypewriterHeadline extends StatefulWidget {
+  final String title;
+  final String subtitle;
+  final TextStyle titleStyle;
+  final TextStyle subtitleStyle;
+
+  const _TypewriterHeadline({
+    required this.title,
+    required this.subtitle,
+    required this.titleStyle,
+    required this.subtitleStyle,
+  });
+
+  @override
+  State<_TypewriterHeadline> createState() => _TypewriterHeadlineState();
+}
+
+class _TypewriterHeadlineState extends State<_TypewriterHeadline>
+    with SingleTickerProviderStateMixin {
+  Timer? _titleTimer;
+  Timer? _subTimer;
+  Timer? _cursorHideTimer;
+  late final AnimationController _cursorCtrl;
+
+  int _titleChars = 0;
+  int _subChars = 0;
+  bool _cursorOnTitle = true;
+  bool _showCursor = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _cursorCtrl = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 520),
+    )..repeat(reverse: true);
+    _startTyping();
+  }
+
+  @override
+  void dispose() {
+    _titleTimer?.cancel();
+    _subTimer?.cancel();
+    _cursorHideTimer?.cancel();
+    _cursorCtrl.dispose();
+    super.dispose();
+  }
+
+  void _startTyping() {
+    _titleTimer = Timer.periodic(const Duration(milliseconds: 58), (t) {
+      if (!mounted) {
+        t.cancel();
+        return;
+      }
+      if (_titleChars < widget.title.length) {
+        setState(() => _titleChars++);
+      } else {
+        t.cancel();
+        Future<void>.delayed(const Duration(milliseconds: 180), () {
+          if (!mounted) return;
+          setState(() => _cursorOnTitle = false);
+          _startSubtitleTyping();
+        });
+      }
+    });
+  }
+
+  void _startSubtitleTyping() {
+    _subTimer = Timer.periodic(const Duration(milliseconds: 18), (t) {
+      if (!mounted) {
+        t.cancel();
+        return;
+      }
+      if (_subChars < widget.subtitle.length) {
+        final step = widget.subtitle.length - _subChars > 2 ? 2 : 1;
+        setState(() => _subChars += step);
+      } else {
+        t.cancel();
+        _cursorHideTimer = Timer(const Duration(seconds: 2), () {
+          if (mounted) {
+            setState(() => _showCursor = false);
+            _cursorCtrl.stop();
+          }
+        });
+      }
+    });
+  }
+
+  TextSpan _buildTypedSpan({
+    required String visibleText,
+    required TextStyle style,
+    required bool withCursor,
+  }) {
+    if (!withCursor || !_showCursor) {
+      return TextSpan(text: visibleText, style: style);
+    }
+    final cursorAlpha = _cursorCtrl.value > 0.35 ? 0.92 : 0.0;
+    return TextSpan(
+      children: [
+        TextSpan(text: visibleText, style: style),
+        TextSpan(
+          text: '|',
+          style: style.copyWith(
+            color: (style.color ?? Colors.white).withValues(alpha: cursorAlpha),
+            fontWeight: FontWeight.w400,
+          ),
+        ),
+      ],
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: _cursorCtrl,
+      builder: (_, __) {
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Stack(
+              children: [
+                Opacity(
+                  opacity: 0,
+                  child: Text(widget.title, style: widget.titleStyle),
+                ),
+                RichText(
+                  text: _buildTypedSpan(
+                    visibleText: widget.title.substring(0, _titleChars),
+                    style: widget.titleStyle,
+                    withCursor: _cursorOnTitle,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 20),
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 480),
+              child: Stack(
+                children: [
+                  Opacity(
+                    opacity: 0,
+                    child: Text(widget.subtitle, style: widget.subtitleStyle),
+                  ),
+                  if (!_cursorOnTitle || _subChars > 0)
+                    RichText(
+                      text: _buildTypedSpan(
+                        visibleText: widget.subtitle.substring(0, _subChars),
+                        style: widget.subtitleStyle,
+                        withCursor: !_cursorOnTitle,
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ],
+        );
+      },
     );
   }
 }
