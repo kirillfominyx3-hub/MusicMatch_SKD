@@ -177,8 +177,9 @@ class _WelcomeScreenState extends State<WelcomeScreen>
                       }
                       return false;
                     },
-                    child: SingleChildScrollView(
-                      controller: _scrollCtrl,
+                    child: SelectionArea(
+                      child: SingleChildScrollView(
+                        controller: _scrollCtrl,
                       child: Listener(
                         onPointerSignal: (event) {
                           if (kIsWeb &&
@@ -241,6 +242,7 @@ class _WelcomeScreenState extends State<WelcomeScreen>
                           ),
                         ),
                       ),
+                    ),
                     ),
                   ),
                 ),
@@ -485,7 +487,9 @@ class _WelcomeScreenState extends State<WelcomeScreen>
 
     final right = FadeTransition(
       opacity: fade,
-      child: RepaintBoundary(child: _buildPreviewCard()),
+      child: SelectionContainer.disabled(
+        child: RepaintBoundary(child: _buildPreviewCard()),
+      ),
     );
 
     if (isDesktop) {
@@ -1251,36 +1255,38 @@ class _WelcomeScreenState extends State<WelcomeScreen>
                 Divider(color: Colors.white.withValues(alpha: 0.08), height: 1),
                 const SizedBox(height: 14),
                 Flexible(
-                  child: SingleChildScrollView(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: sections.map((s) {
-                        return Padding(
-                          padding: const EdgeInsets.only(bottom: 16),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                s.$1,
-                                style: const TextStyle(
-                                  color: Colors.white,
-                                  fontWeight: FontWeight.w700,
-                                  fontSize: 13.5,
+                  child: SelectionArea(
+                    child: SingleChildScrollView(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: sections.map((s) {
+                          return Padding(
+                            padding: const EdgeInsets.only(bottom: 16),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  s.$1,
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontWeight: FontWeight.w700,
+                                    fontSize: 13.5,
+                                  ),
                                 ),
-                              ),
-                              const SizedBox(height: 5),
-                              Text(
-                                s.$2,
-                                style: TextStyle(
-                                  color: Colors.white.withValues(alpha: 0.6),
-                                  fontSize: 13,
-                                  height: 1.55,
+                                const SizedBox(height: 5),
+                                Text(
+                                  s.$2,
+                                  style: TextStyle(
+                                    color: Colors.white.withValues(alpha: 0.6),
+                                    fontSize: 13,
+                                    height: 1.55,
+                                  ),
                                 ),
-                              ),
-                            ],
-                          ),
-                        );
-                      }).toList(),
+                              ],
+                            ),
+                          );
+                        }).toList(),
+                      ),
                     ),
                   ),
                 ),
