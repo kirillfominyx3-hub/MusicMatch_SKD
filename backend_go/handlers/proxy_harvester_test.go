@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"strings"
 	"testing"
 )
 
@@ -64,5 +65,35 @@ func TestProbeYouTubeThroughProxy(t *testing.T) {
 	}
 	if lat < 0 {
 		t.Fatalf("unexpected negative latency: %v", lat)
+	}
+}
+
+func TestProbeYouTubeWatchPageThroughProxy_LargeHTMLAndBotCheck(t *testing.T) {
+	origTarget := harvesterWatchTarget
+	harvesterWatchTarget = "http://youtube.test/watch?v=dQw4w9WgXcQ"
+	defer func() { harvesterWatchTarget = origTarget }()
+
+	// 1. Маркер ytInitialPlayerResponse находится после первых 300 КБ — раньше обрезался LimitReader(256KB).
+	largeOK := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusOK)
+		_, _ = w.Write([]byte(strings.Repeat("x", 300*1024) + " var ytInitialPlayerResponse = {};"))
+	}))
+	defer largeOK.Close()
+
+	p1, _ := url.Parse(largeOK.URL)
+	if err := probeYouTubeWatchPageThroughProxy(context.Background(), "http://"+p1.Host); err != nil {
+		t.Fatalf("expected large valid watch page to pass, got %v", err)
+	}
+
+	// 2. Страница с anti-bot проверкой должна отклоняться.
+	botPage := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusOK)
+		_, _ = w.Write([]byte("Sign in to confirm you're not a bot ytInitialPlayerResponse"))
+	}))
+	defer botPage.Close()
+
+	p2, _ := url.Parse(botPage.URL)
+	if err := probeYouTubeWatchPageThroughProxy(context.Background(), "http://"+p2.Host); err == nil {
+		t.Fatalf("expected bot-check watch page to be rejected")
 	}
 }

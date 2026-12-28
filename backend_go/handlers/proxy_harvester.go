@@ -48,8 +48,8 @@ var (
 	// proxyScrapeURLs — источники бесплатных HTTP/HTTPS-прокси. Чем больше независимых источников,
 	// тем больше пул кандидатов и выше шанс найти рабочие YouTube-прокси.
 	proxyScrapeURLs = []string{
-		// ProxyScrape (агрегатор, отдаёт текст ip:port)
-		"https://api.proxyscrape.com/v2/?request=displayproxies&protocol=http&timeout=4000&country=all&ssl=all&anonymity=all",
+		// ProxyScrape (агрегатор, отдаёт текст ip:port) — только ssl=yes (поддержка HTTPS CONNECT для YouTube)
+		"https://api.proxyscrape.com/v2/?request=displayproxies&protocol=http&timeout=4000&country=all&ssl=yes&anonymity=all",
 		"https://api.proxyscrape.com/v4/free-proxy-list/get?request=displayproxies&protocol=http&proxy_format=ipport&format=text&timeout=4000",
 		// FreeProxyList
 		"https://free-proxy-list.net/",
@@ -248,7 +248,7 @@ func removeHarvestedProxy(proxyURL string) {
 // fetchProxyScrapeCandidates параллельно скачивает ВСЕ источники прокси и объединяет кандидатов
 // (раньше использовался только первый успешный источник — поэтому их было «слишком мало»).
 func fetchProxyScrapeCandidates(ctx context.Context) []string {
-	client := &http.Client{Timeout: 10 * time.Second}
+	client := &http.Client{Timeout: 6 * time.Second}
 
 	type srcResult struct {
 		cands []string
@@ -260,7 +260,7 @@ func fetchProxyScrapeCandidates(ctx context.Context) []string {
 		wg.Add(1)
 		go func(u string) {
 			defer wg.Done()
-			reqCtx, cancel := context.WithTimeout(ctx, 10*time.Second)
+			reqCtx, cancel := context.WithTimeout(ctx, 6*time.Second)
 			defer cancel()
 			req, err := http.NewRequestWithContext(reqCtx, http.MethodGet, u, nil)
 			if err != nil {
@@ -378,6 +378,9 @@ func probeYouTubeWatchPageThroughProxy(ctx context.Context, proxyURL string) err
 		return err
 	}
 	req.Header.Set("User-Agent", mirrorBrowserUA)
+	// Обходим EU cookie consent (consent.youtube.com), чтобы получать реальный HTML видео.
+	req.Header.Set("Cookie", "CONSENT=YES+cb.20210328-17-p0.en+FX+999; SOCS=CAI")
+	req.Header.Set("Accept-Language", "en-US,en;q=0.9")
 
 	resp, err := client.Do(req)
 	if err != nil {
@@ -387,9 +390,13 @@ func probeYouTubeWatchPageThroughProxy(ctx context.Context, proxyURL string) err
 	if resp.StatusCode != http.StatusOK {
 		return fmt.Errorf("status %d", resp.StatusCode)
 	}
-	body, err := io.ReadAll(io.LimitReader(resp.Body, 256*1024))
+	// YouTube watch page весит ~700-1200 КБ; ytInitialPlayerResponse часто находится после первых 256 КБ.
+	body, err := io.ReadAll(io.LimitReader(resp.Body, 1536*1024))
 	if err != nil {
 		return err
+	}
+	if bytes.Contains(body, []byte("Sign in to confirm")) && bytes.Contains(body, []byte("not a bot")) {
+		return fmt.Errorf("youtube bot check")
 	}
 	if !bytes.Contains(body, []byte("ytInitialPlayerResponse")) && !bytes.Contains(body, []byte("videoDetails")) {
 		return fmt.Errorf("watch page marker missing")
@@ -471,11 +478,19 @@ func harvestAndValidateProxies(ctx context.Context) int {
 	verified := make([]checkedProxyCandidate, 0, len(finalists))
 	var vwg sync.WaitGroup
 	vmu := sync.Mutex{}
+	var botBlocked, watchFailed int32
 	for _, f := range finalists {
 		vwg.Add(1)
 		go func(c checkedProxyCandidate) {
 			defer vwg.Done()
 			if wpErr := probeYouTubeWatchPageThroughProxy(ctx, c.proxyURL); wpErr != nil {
+				vmu.Lock()
+				if strings.Contains(wpErr.Error(), "bot check") {
+					botBlocked++
+				} else {
+					watchFailed++
+				}
+				vmu.Unlock()
 				return
 			}
 			vmu.Lock()
@@ -500,10 +515,11 @@ func harvestAndValidateProxies(ctx context.Context) int {
 
 	took := time.Since(started).Round(time.Millisecond)
 	if len(kept) > 0 {
-		log.Printf("[ProxyHarvester] Источников: %d, проверено %d прокси за %s -> в пул добавлено %d рабочих (лучший: %s, %s)",
-			len(proxyScrapeURLs), len(cands), took, len(kept), maskProxyHost(kept[0]), verified[0].latency.Round(time.Millisecond))
+		log.Printf("[ProxyHarvester] Источников: %d, проверено %d за %s (oEmbed OK=%d, финалистов=%d, bot=%d, watchErr=%d) -> в пул добавлено %d рабочих (лучший: %s, %s)",
+			len(proxyScrapeURLs), len(cands), took, len(alive), len(finalists), botBlocked, watchFailed, len(kept), maskProxyHost(kept[0]), verified[0].latency.Round(time.Millisecond))
 	} else {
-		log.Printf("[ProxyHarvester] Проверено %d прокси за %s -> рабочих YouTube-прокси не найдено", len(cands), took)
+		log.Printf("[ProxyHarvester] Проверено %d прокси за %s (oEmbed OK=%d, финалистов=%d, bot=%d, watchErr=%d) -> рабочих YouTube-прокси не найдено",
+			len(cands), took, len(alive), len(finalists), botBlocked, watchFailed)
 	}
 	return len(kept)
 }

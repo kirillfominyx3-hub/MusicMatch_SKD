@@ -1059,11 +1059,16 @@ func downloadAndCacheAudioWithOptions(videoID, ytdlpTarget, forcedProxy string, 
 		return resURL, nil
 	}
 
-	// Список прокси-кандидатов: при явно заданном прокси (forcedProxy) — только он;
-	// иначе — активный пул для hedged-гонки скачивания.
+	// Список прокси-кандидатов: при явно заданном прокси (forcedProxy) — только он.
+	// Для SoundCloud не используем бесплатные публичные прокси из ProxyHarvester — они
+	// ломают SSL/таймауты, тогда как api.soundcloud.com доступен с сервера напрямую.
+	isSoundCloudTarget := strings.Contains(strings.ToLower(ytdlpTarget), "soundcloud.com") ||
+		strings.HasPrefix(strings.ToLower(ytdlpTarget), "scsearch")
 	var candidates []string
 	if forcedProxy != "" {
 		candidates = []string{forcedProxy}
+	} else if isSoundCloudTarget {
+		candidates = []string{""}
 	} else {
 		candidates = rotateProxies(getStreamProxyList())
 		if len(candidates) > proxyRaceMax {
