@@ -17,10 +17,15 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"musicmatch-backend/db"
 )
 
 const (
-	proxyHarvesterInterval = 10 * time.Minute
+	proxyHarvesterInterval     = 10 * time.Minute
+	proxyHarvesterFastInterval = 2 * time.Minute
+	proxyHarvesterMinPoolGoal  = 10
+	proxyHarvesterDBKey        = "HARVESTED_YOUTUBE_PROXIES"
 	// Первый (быстрый) тест: лёгкий oEmbed YouTube. 2.5с отсекает медленные прокси уже на входе.
 	proxyHarvesterCheckTO = 2500 * time.Millisecond
 	// Второй (строгий) тест: страница просмотра. Только для финалистов, прошедших oEmbed.
@@ -28,10 +33,10 @@ const (
 )
 
 var (
-	proxyHarvesterMaxCands       = envInt("PROXY_HARVEST_CANDIDATES", 360)
-	proxyHarvesterMaxKept        = envInt("PROXY_HARVEST_KEEP", 25)
-	proxyHarvesterConcurrency    = envInt("PROXY_HARVEST_CONCURRENCY", 64)
-	proxyHarvesterWatchFinalists = envInt("PROXY_HARVEST_WATCH_FINALISTS", 25)
+	proxyHarvesterMaxCands       = envInt("PROXY_HARVEST_CANDIDATES", 720)
+	proxyHarvesterMaxKept        = envInt("PROXY_HARVEST_KEEP", 40)
+	proxyHarvesterConcurrency    = envInt("PROXY_HARVEST_CONCURRENCY", 96)
+	proxyHarvesterWatchFinalists = envInt("PROXY_HARVEST_WATCH_FINALISTS", 50)
 )
 
 func envInt(key string, def int) int {
@@ -193,6 +198,38 @@ func validPublicIPv4(host string) bool {
 	return true
 }
 
+func saveHarvestedProxiesToDB(proxies []string) {
+	if data, err := json.Marshal(proxies); err == nil {
+		_ = db.SetAdminSetting(proxyHarvesterDBKey, string(data))
+	}
+}
+
+func loadHarvestedProxiesFromDB() int {
+	raw := strings.TrimSpace(db.GetAdminSetting(proxyHarvesterDBKey))
+	if raw == "" {
+		return 0
+	}
+	var saved []string
+	if err := json.Unmarshal([]byte(raw), &saved); err != nil || len(saved) == 0 {
+		return 0
+	}
+	clean := make([]string, 0, len(saved))
+	seen := make(map[string]bool, len(saved))
+	for _, p := range saved {
+		p = strings.TrimSpace(p)
+		if p == "" || seen[p] {
+			continue
+		}
+		seen[p] = true
+		clean = append(clean, p)
+		if len(clean) >= proxyHarvesterMaxKept {
+			break
+		}
+	}
+	setHarvestedProxies(clean)
+	return len(clean)
+}
+
 func setHarvestedProxies(proxies []string) {
 	harvestedProxiesMu.Lock()
 	harvestedProxies = append([]string(nil), proxies...)
@@ -202,6 +239,56 @@ func setHarvestedProxies(proxies []string) {
 	}
 	harvestedProxySet = newSet
 	harvestedProxiesMu.Unlock()
+}
+
+// mergeHarvestedProxies объединяет свежепроверенные прокси с уже имеющимися живыми
+// (не помеченными как dead), чтобы пул накапливался до proxyHarvesterMaxKept,
+// а не обнулялся каждые 10 минут.
+func mergeHarvestedProxies(fresh []string) int {
+	harvestedProxiesMu.Lock()
+	seen := make(map[string]bool, len(fresh)+len(harvestedProxies))
+	merged := make([]string, 0, proxyHarvesterMaxKept)
+
+	// 1. Свежие проверенные прокси идут первыми (отсортированы по скорости).
+	for _, p := range fresh {
+		if p == "" || seen[p] {
+			continue
+		}
+		seen[p] = true
+		merged = append(merged, p)
+		if len(merged) >= proxyHarvesterMaxKept {
+			break
+		}
+	}
+	// 2. Добиваем пул старыми живыми прокси, которые не ушли в dead.
+	if len(merged) < proxyHarvesterMaxKept {
+		proxyHealthMu.RLock()
+		for _, p := range harvestedProxies {
+			if p == "" || seen[p] {
+				continue
+			}
+			if h := proxyHealthMap[p]; h != nil && h.dead {
+				continue
+			}
+			seen[p] = true
+			merged = append(merged, p)
+			if len(merged) >= proxyHarvesterMaxKept {
+				break
+			}
+		}
+		proxyHealthMu.RUnlock()
+	}
+
+	harvestedProxies = merged
+	newSet := make(map[string]bool, len(merged))
+	for _, p := range merged {
+		newSet[p] = true
+	}
+	harvestedProxySet = newSet
+	harvestedProxiesMu.Unlock()
+
+	saveHarvestedProxiesToDB(merged)
+	return len(merged)
 }
 
 func getHarvestedYouTubeProxies() []string {
@@ -230,8 +317,8 @@ func removeHarvestedProxy(proxyURL string) {
 		return
 	}
 	harvestedProxiesMu.Lock()
-	defer harvestedProxiesMu.Unlock()
 	if !harvestedProxySet[proxyURL] {
+		harvestedProxiesMu.Unlock()
 		return
 	}
 	delete(harvestedProxySet, proxyURL)
@@ -242,6 +329,9 @@ func removeHarvestedProxy(proxyURL string) {
 		}
 	}
 	harvestedProxies = kept
+	snapshot := append([]string(nil), kept...)
+	harvestedProxiesMu.Unlock()
+	saveHarvestedProxiesToDB(snapshot)
 }
 
 // fetchProxyScrapeCandidates параллельно скачивает ВСЕ источники прокси и объединяет кандидатов
@@ -275,8 +365,8 @@ func fetchProxyScrapeCandidates(ctx context.Context) []string {
 			if resp.StatusCode != http.StatusOK || len(bodyBytes) == 0 {
 				return
 			}
-			// От каждого источника берём не более трети общего лимита, чтобы пул был разнообразным.
-			perSourceLimit := proxyHarvesterMaxCands/len(proxyScrapeURLs) + 20
+			// От каждого источника берём пропорционально с запасом, чтобы пул был разнообразным.
+			perSourceLimit := proxyHarvesterMaxCands/len(proxyScrapeURLs) + 40
 			results <- srcResult{cands: parseProxyScrapeLines(string(bodyBytes), perSourceLimit)}
 		}(srcURL)
 	}
@@ -515,17 +605,17 @@ func harvestAndValidateProxies(ctx context.Context) int {
 	for _, a := range verified {
 		kept = append(kept, a.proxyURL)
 	}
-	setHarvestedProxies(kept)
+	totalPool := mergeHarvestedProxies(kept)
 
 	took := time.Since(started).Round(time.Millisecond)
 	if len(kept) > 0 {
-		log.Printf("[ProxyHarvester] Источников: %d, проверено %d за %s (oEmbed OK=%d, финалистов=%d, bot=%d, watchErr=%d) -> в пул добавлено %d рабочих (лучший: %s, oEmbed=%s, watch=%s)",
-			len(proxyScrapeURLs), len(cands), took, len(alive), len(finalists), botBlocked, watchFailed, len(kept), maskProxyHost(kept[0]), verified[0].latency.Round(time.Millisecond), verified[0].watchLatency.Round(time.Millisecond))
+		log.Printf("[ProxyHarvester] Источников: %d, проверено %d за %s (oEmbed OK=%d, финалистов=%d, bot=%d, watchErr=%d) -> найдено %d новых, всего в пуле %d рабочих (лучший: %s, oEmbed=%s, watch=%s)",
+			len(proxyScrapeURLs), len(cands), took, len(alive), len(finalists), botBlocked, watchFailed, len(kept), totalPool, maskProxyHost(kept[0]), verified[0].latency.Round(time.Millisecond), verified[0].watchLatency.Round(time.Millisecond))
 	} else {
-		log.Printf("[ProxyHarvester] Проверено %d прокси за %s (oEmbed OK=%d, финалистов=%d, bot=%d, watchErr=%d) -> рабочих YouTube-прокси не найдено",
-			len(cands), took, len(alive), len(finalists), botBlocked, watchFailed)
+		log.Printf("[ProxyHarvester] Проверено %d прокси за %s (oEmbed OK=%d, финалистов=%d, bot=%d, watchErr=%d) -> новых не найдено, всего в пуле %d рабочих",
+			len(cands), took, len(alive), len(finalists), botBlocked, watchFailed, totalPool)
 	}
-	return len(kept)
+	return totalPool
 }
 
 var (
@@ -549,24 +639,35 @@ func StartProxyHarvester(ctx context.Context) {
 	}
 	harvesterOnce.Do(func() {
 		go func() {
+			if loaded := loadHarvestedProxiesFromDB(); loaded > 0 {
+				log.Printf("[ProxyHarvester] Загружено %d сохранённых прокси из SQLite", loaded)
+			}
 			select {
 			case <-time.After(5 * time.Second):
 			case <-harvesterRefreshCh:
 			case <-ctx.Done():
 				return
 			}
-			harvestAndValidateProxies(ctx)
 
-			ticker := time.NewTicker(proxyHarvesterInterval)
-			defer ticker.Stop()
+			nextDelay := func(poolSize int) time.Duration {
+				if poolSize < proxyHarvesterMinPoolGoal {
+					return proxyHarvesterFastInterval
+				}
+				return proxyHarvesterInterval
+			}
+
+			poolSize := harvestAndValidateProxies(ctx)
+			timer := time.NewTimer(nextDelay(poolSize))
+			defer timer.Stop()
 			for {
 				select {
-				case <-ticker.C:
-					harvestAndValidateProxies(ctx)
+				case <-timer.C:
+					poolSize = harvestAndValidateProxies(ctx)
+					timer.Reset(nextDelay(poolSize))
 				case <-harvesterRefreshCh:
 					// Внеочередная проверка по запросу админа.
-					harvestAndValidateProxies(ctx)
-					ticker.Reset(proxyHarvesterInterval)
+					poolSize = harvestAndValidateProxies(ctx)
+					timer.Reset(nextDelay(poolSize))
 				case <-ctx.Done():
 					return
 				}
