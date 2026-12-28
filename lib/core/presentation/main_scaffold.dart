@@ -450,48 +450,6 @@ class _DesktopSidebar extends ConsumerWidget {
                 ),
               ] else
                 const Spacer(),
-
-              // Подсказка горячих клавиш для десктопа
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.04),
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(
-                    color: Colors.white.withValues(alpha: 0.07),
-                  ),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Icon(
-                          Icons.keyboard_rounded,
-                          size: 13,
-                          color: Colors.white.withValues(alpha: 0.55),
-                        ),
-                        const SizedBox(width: 6),
-                        const Text(
-                          'Клавиши плеера',
-                          style: TextStyle(
-                            color: Colors.white70,
-                            fontSize: 11,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 8),
-                    const _ShortcutRow(keys: 'Space', label: 'Пауза / пуск'),
-                    const SizedBox(height: 4),
-                    const _ShortcutRow(keys: '← / →', label: 'Перемотка ±5с'),
-                    const SizedBox(height: 4),
-                    const _ShortcutRow(keys: 'M', label: 'Звук вкл/выкл'),
-                  ],
-                ),
-              ),
             ],
           ),
         ),
@@ -573,41 +531,6 @@ class _SidebarNavItem extends StatelessWidget {
           ),
         ),
       ),
-    );
-  }
-}
-
-class _ShortcutRow extends StatelessWidget {
-  final String keys;
-  final String label;
-
-  const _ShortcutRow({required this.keys, required this.label});
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        Text(
-          label,
-          style: const TextStyle(color: Colors.white54, fontSize: 10.5),
-        ),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
-          decoration: BoxDecoration(
-            color: Colors.white.withValues(alpha: 0.08),
-            borderRadius: BorderRadius.circular(5),
-          ),
-          child: Text(
-            keys,
-            style: const TextStyle(
-              color: Colors.white70,
-              fontSize: 9.5,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-        ),
-      ],
     );
   }
 }
