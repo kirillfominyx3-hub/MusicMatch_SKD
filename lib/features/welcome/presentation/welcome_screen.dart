@@ -29,7 +29,16 @@ class _WelcomeScreenState extends State<WelcomeScreen>
 
   late final AnimationController _heroCtrl;
   late final AnimationController _waveCtrl;
+  late final AnimationController _progressCtrl;
   double? _wheelTargetOffset;
+
+  bool _previewPlaying = true;
+  int _previewTrackIdx = 0;
+  static const List<(String title, String sub)> _previewTracks = [
+    ('Midnight City Lights', 'Моя Волна · Без рекламы'),
+    ('Night Drive Radio', 'YouTube · VK · SoundCloud'),
+    ('Late Focus Mix', 'Spotify Charts · Без границ'),
+  ];
 
   static const String _releasesUrl =
       'https://github.com/kirillfominyx3-hub/MusicMatch_SKD/releases/latest';
@@ -50,6 +59,11 @@ class _WelcomeScreenState extends State<WelcomeScreen>
       vsync: this,
       duration: const Duration(milliseconds: 1800),
     )..repeat();
+    _progressCtrl = AnimationController(
+      vsync: this,
+      duration: const Duration(seconds: 28),
+      value: 0.42,
+    )..repeat();
   }
 
   @override
@@ -57,7 +71,33 @@ class _WelcomeScreenState extends State<WelcomeScreen>
     _scrollCtrl.dispose();
     _heroCtrl.dispose();
     _waveCtrl.dispose();
+    _progressCtrl.dispose();
     super.dispose();
+  }
+
+  void _togglePreviewPlay() {
+    setState(() {
+      _previewPlaying = !_previewPlaying;
+      if (_previewPlaying) {
+        _waveCtrl.repeat();
+        _progressCtrl.repeat();
+      } else {
+        _waveCtrl.stop();
+        _progressCtrl.stop();
+      }
+    });
+  }
+
+  void _nextPreviewTrack() {
+    setState(() {
+      _previewTrackIdx = (_previewTrackIdx + 1) % _previewTracks.length;
+      _progressCtrl.value = 0.08;
+      if (!_previewPlaying) {
+        _previewPlaying = true;
+        _waveCtrl.repeat();
+      }
+      _progressCtrl.repeat();
+    });
   }
 
   void _scrollToSection(GlobalKey key) {
@@ -474,8 +514,10 @@ class _WelcomeScreenState extends State<WelcomeScreen>
     );
   }
 
-  /// Минималистичная editorial-карточка предпросмотра плеера.
+  /// Интерактивная editorial-карточка предпросмотра плеера.
   Widget _buildPreviewCard() {
+    final track = _previewTracks[_previewTrackIdx];
+
     return Container(
       padding: const EdgeInsets.all(22),
       decoration: BoxDecoration(
@@ -488,17 +530,20 @@ class _WelcomeScreenState extends State<WelcomeScreen>
         children: [
           Row(
             children: [
-              Container(
+              AnimatedContainer(
+                duration: const Duration(milliseconds: 220),
                 width: 6,
                 height: 6,
-                decoration: const BoxDecoration(
-                  color: Color(0xFF1ED760),
+                decoration: BoxDecoration(
+                  color: _previewPlaying
+                      ? const Color(0xFF1ED760)
+                      : Colors.white.withValues(alpha: 0.35),
                   shape: BoxShape.circle,
                 ),
               ),
               const SizedBox(width: 8),
               Text(
-                'СЕЙЧАС ИГРАЕТ',
+                _previewPlaying ? 'СЕЙЧАС ИГРАЕТ' : 'НА ПАУЗЕ',
                 style: TextStyle(
                   color: Colors.white.withValues(alpha: 0.45),
                   fontSize: 10.5,
@@ -515,13 +560,18 @@ class _WelcomeScreenState extends State<WelcomeScreen>
                     crossAxisAlignment: CrossAxisAlignment.end,
                     children: List.generate(4, (i) {
                       final t = (_waveCtrl.value * 2 * math.pi) + (i * 0.9);
-                      final h = 4.0 + (math.sin(t).abs() * 11.0);
-                      return Container(
+                      final h = _previewPlaying
+                          ? 4.0 + (math.sin(t).abs() * 11.0)
+                          : 4.0;
+                      return AnimatedContainer(
+                        duration: const Duration(milliseconds: 140),
                         width: 2.5,
                         height: h,
                         margin: const EdgeInsets.only(left: 2.5),
                         decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.72),
+                          color: Colors.white.withValues(
+                            alpha: _previewPlaying ? 0.72 : 0.32,
+                          ),
                           borderRadius: BorderRadius.circular(2),
                         ),
                       );
@@ -542,94 +592,151 @@ class _WelcomeScreenState extends State<WelcomeScreen>
               children: [
                 Row(
                   children: [
-                    Container(
-                      width: 54,
-                      height: 54,
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(10),
-                        gradient: const LinearGradient(
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                          colors: [Color(0xFF2B2E3B), Color(0xFF171820)],
+                    Expanded(
+                      child: MouseRegion(
+                        cursor: SystemMouseCursors.click,
+                        child: GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          onTap: _nextPreviewTrack,
+                          child: Row(
+                            children: [
+                              Container(
+                                width: 54,
+                                height: 54,
+                                decoration: BoxDecoration(
+                                  borderRadius: BorderRadius.circular(10),
+                                  gradient: const LinearGradient(
+                                    begin: Alignment.topLeft,
+                                    end: Alignment.bottomRight,
+                                    colors: [
+                                      Color(0xFF2B2E3B),
+                                      Color(0xFF171820),
+                                    ],
+                                  ),
+                                ),
+                                child: Icon(
+                                  Icons.music_note_rounded,
+                                  color: Colors.white.withValues(alpha: 0.72),
+                                  size: 26,
+                                ),
+                              ),
+                              const SizedBox(width: 14),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      track.$1,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        color: Colors.white,
+                                        fontWeight: FontWeight.w700,
+                                        fontSize: 15,
+                                        letterSpacing: -0.2,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 3),
+                                    Text(
+                                      track.$2,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        color:
+                                            Colors.white.withValues(alpha: 0.48),
+                                        fontSize: 12,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                       ),
-                      child: Icon(
-                        Icons.music_note_rounded,
-                        color: Colors.white.withValues(alpha: 0.65),
-                        size: 26,
-                      ),
                     ),
-                    const SizedBox(width: 14),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const Text(
-                            'Midnight City Lights',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontWeight: FontWeight.w700,
-                              fontSize: 15,
-                              letterSpacing: -0.2,
-                            ),
-                          ),
-                          const SizedBox(height: 3),
-                          Text(
-                            'Моя Волна · Без рекламы',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              color: Colors.white.withValues(alpha: 0.48),
-                              fontSize: 12,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    Container(
-                      width: 38,
-                      height: 38,
-                      decoration: const BoxDecoration(
+                    const SizedBox(width: 10),
+                    MouseRegion(
+                      cursor: SystemMouseCursors.click,
+                      child: Material(
                         color: Colors.white,
-                        shape: BoxShape.circle,
-                      ),
-                      child: const Icon(
-                        Icons.pause_rounded,
-                        color: _bg,
-                        size: 20,
+                        shape: const CircleBorder(),
+                        child: InkWell(
+                          onTap: _togglePreviewPlay,
+                          customBorder: const CircleBorder(),
+                          child: SizedBox(
+                            width: 40,
+                            height: 40,
+                            child: Icon(
+                              _previewPlaying
+                                  ? Icons.pause_rounded
+                                  : Icons.play_arrow_rounded,
+                              color: _bg,
+                              size: 21,
+                            ),
+                          ),
+                        ),
                       ),
                     ),
                   ],
                 ),
                 const SizedBox(height: 16),
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(3),
-                  child: LinearProgressIndicator(
-                    value: 0.64,
-                    minHeight: 3,
-                    backgroundColor: Colors.white.withValues(alpha: 0.1),
-                    valueColor: const AlwaysStoppedAnimation(Colors.white),
-                  ),
+                LayoutBuilder(
+                  builder: (context, constraints) {
+                    return MouseRegion(
+                      cursor: SystemMouseCursors.click,
+                      child: GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onTapDown: (details) {
+                          final fraction =
+                              (details.localPosition.dx / constraints.maxWidth)
+                                  .clamp(0.0, 1.0);
+                          _progressCtrl.value = fraction;
+                          if (_previewPlaying) {
+                            _progressCtrl.repeat();
+                          }
+                        },
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 6),
+                          child: AnimatedBuilder(
+                            animation: _progressCtrl,
+                            builder: (_, __) => ClipRRect(
+                              borderRadius: BorderRadius.circular(3),
+                              child: LinearProgressIndicator(
+                                value: _progressCtrl.value,
+                                minHeight: 3.5,
+                                backgroundColor:
+                                    Colors.white.withValues(alpha: 0.12),
+                                valueColor: const AlwaysStoppedAnimation(
+                                  Colors.white,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    );
+                  },
                 ),
               ],
             ),
           ),
           const SizedBox(height: 12),
-          const Row(
+          Row(
             children: [
               Expanded(
                 child: _PreviewStatTile(
                   label: 'Источники',
                   value: 'YouTube, VK, SC, Spotify',
+                  onTap: () => _scrollToSection(_featuresKey),
                 ),
               ),
-              SizedBox(width: 10),
+              const SizedBox(width: 10),
               Expanded(
                 child: _PreviewStatTile(
                   label: 'Интеграции',
                   value: 'Telegram-бот и Discord',
+                  onTap: () => _scrollToSection(_platformsKey),
                 ),
               ),
             ],
@@ -1020,39 +1127,49 @@ class _NavTextButton extends StatelessWidget {
 class _PreviewStatTile extends StatelessWidget {
   final String label;
   final String value;
+  final VoidCallback? onTap;
 
-  const _PreviewStatTile({required this.label, required this.value});
+  const _PreviewStatTile({
+    required this.label,
+    required this.value,
+    this.onTap,
+  });
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.04),
+    return Material(
+      color: Colors.white.withValues(alpha: 0.04),
+      borderRadius: BorderRadius.circular(12),
+      child: InkWell(
+        onTap: onTap,
         borderRadius: BorderRadius.circular(12),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            label,
-            style: TextStyle(
-              color: Colors.white.withValues(alpha: 0.42),
-              fontSize: 11,
-            ),
+        hoverColor: Colors.white.withValues(alpha: 0.08),
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                label,
+                style: TextStyle(
+                  color: Colors.white.withValues(alpha: 0.42),
+                  fontSize: 11,
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                value,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
           ),
-          const SizedBox(height: 4),
-          Text(
-            value,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-              color: Colors.white,
-              fontSize: 12.5,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }
