@@ -162,7 +162,7 @@ class _ProfileSettingsPageState extends ConsumerState<ProfileSettingsPage> {
     final confirm = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: const Color(0xFF141726),
+        backgroundColor: const Color(0xFF141419),
         title: const Text(
           'Очистить локальный кэш чатов?',
           style: TextStyle(color: Colors.white, fontSize: 16),
@@ -197,7 +197,7 @@ class _ProfileSettingsPageState extends ConsumerState<ProfileSettingsPage> {
     final confirm = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: const Color(0xFF141726),
+        backgroundColor: const Color(0xFF141419),
         title: const Text(
           'Сбросить настройки?',
           style: TextStyle(color: Colors.white, fontSize: 16),
@@ -237,7 +237,7 @@ class _ProfileSettingsPageState extends ConsumerState<ProfileSettingsPage> {
     final confirm = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: const Color(0xFF141726),
+        backgroundColor: const Color(0xFF141419),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
         title: const Text(
           'Выйти из аккаунта?',
@@ -276,7 +276,7 @@ class _ProfileSettingsPageState extends ConsumerState<ProfileSettingsPage> {
     final baseUrl = ref.watch(apiBaseUrlProvider);
 
     return Scaffold(
-      backgroundColor: const Color(0xFF070811),
+      backgroundColor: const Color(0xFF0A0A0D),
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
@@ -342,7 +342,7 @@ class _ProfileSettingsPageState extends ConsumerState<ProfileSettingsPage> {
                   ListTile(
                     leading: const Icon(
                       Icons.explore_outlined,
-                      color: Color(0xFF00E5FF),
+                      color: Colors.white60,
                       size: 20,
                     ),
                     title: const Text(
@@ -351,7 +351,7 @@ class _ProfileSettingsPageState extends ConsumerState<ProfileSettingsPage> {
                     ),
                     trailing: DropdownButton<String>(
                       value: _defaultSource,
-                      dropdownColor: const Color(0xFF141726),
+                      dropdownColor: const Color(0xFF141419),
                       underline: const SizedBox.shrink(),
                       style: const TextStyle(color: Colors.white, fontSize: 13),
                       items: const [
@@ -605,13 +605,9 @@ class _SettingsCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [Color(0xFF131626), Color(0xFF0E101C)],
-        ),
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.09)),
+        color: const Color(0xFF121217),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -649,7 +645,7 @@ class _SettingsSwitch extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SwitchListTile.adaptive(
-      secondary: Icon(icon, color: const Color(0xFF00E5FF), size: 20),
+      secondary: Icon(icon, color: Colors.white60, size: 20),
       title: Text(
         title,
         style: const TextStyle(color: Colors.white, fontSize: 14),
@@ -657,12 +653,15 @@ class _SettingsSwitch extends StatelessWidget {
       subtitle: Text(
         subtitle,
         style: TextStyle(
-          color: Colors.white.withValues(alpha: 0.52),
+          color: Colors.white.withValues(alpha: 0.50),
           fontSize: 12,
         ),
       ),
       value: value,
-      activeTrackColor: const Color(0xFF7C4DFF),
+      activeTrackColor: Colors.white,
+      activeThumbColor: const Color(0xFF0A0A0D),
+      inactiveTrackColor: Colors.white.withValues(alpha: 0.12),
+      inactiveThumbColor: Colors.white70,
       onChanged: onChanged,
     );
   }
@@ -716,16 +715,16 @@ class _UpdateCenterCardState extends ConsumerState<_UpdateCenterCard> {
     Color statusColor;
     if (_checking) {
       statusText = 'Проверяем наличие новой версии…';
-      statusColor = const Color(0xFF00E5FF);
+      statusColor = Colors.white70;
     } else if (_error != null) {
       statusText = _error!;
       statusColor = Colors.orangeAccent;
     } else if (hasUpdate) {
       statusText = 'Доступна новая версия v${info!.latestVersion}';
-      statusColor = const Color(0xFF10B981);
+      statusColor = const Color(0xFF34D399);
     } else if (info != null) {
       statusText = 'Установлена актуальная версия (v${info.currentVersion})';
-      statusColor = const Color(0xFF10B981);
+      statusColor = const Color(0xFF34D399);
     } else {
       statusText = 'Текущая версия: v$kAppVersion · Нажмите для проверки';
       statusColor = Colors.white54;
@@ -744,17 +743,16 @@ class _UpdateCenterCardState extends ConsumerState<_UpdateCenterCard> {
                     width: 38,
                     height: 38,
                     decoration: BoxDecoration(
-                      gradient: const LinearGradient(
-                        colors: [Color(0xFF7C4DFF), Color(0xFF00E5FF)],
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                      ),
+                      color: const Color(0xFF1C1C24),
                       borderRadius: BorderRadius.circular(11),
+                      border: Border.all(
+                        color: Colors.white.withValues(alpha: 0.10),
+                      ),
                     ),
                     child: const Icon(
                       Icons.system_update_rounded,
                       color: Colors.white,
-                      size: 20,
+                      size: 19,
                     ),
                   ),
                   const SizedBox(width: 12),
@@ -826,7 +824,7 @@ class _UpdateCenterCardState extends ConsumerState<_UpdateCenterCard> {
                               height: 14,
                               child: CircularProgressIndicator(
                                 strokeWidth: 2,
-                                color: Color(0xFF00E5FF),
+                                color: Colors.white70,
                               ),
                             )
                           : const Icon(Icons.refresh_rounded, size: 17),
@@ -845,8 +843,10 @@ class _UpdateCenterCardState extends ConsumerState<_UpdateCenterCard> {
                       style: FilledButton.styleFrom(
                         backgroundColor: hasUpdate
                             ? const Color(0xFF10B981)
-                            : const Color(0xFF7C4DFF),
-                        foregroundColor: Colors.white,
+                            : Colors.white,
+                        foregroundColor: hasUpdate
+                            ? Colors.white
+                            : const Color(0xFF0A0A0D),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(12),
                         ),

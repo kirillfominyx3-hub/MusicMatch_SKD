@@ -151,10 +151,11 @@ void showSearchFilterSheet({
 
   showModalBottomSheet(
     context: context,
-    backgroundColor: const Color(0xFF141322),
+    backgroundColor: const Color(0xFF111116),
     isScrollControlled: true,
-    shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+    shape: RoundedRectangleBorder(
+      borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
+      side: BorderSide(color: Colors.white.withValues(alpha: 0.08)),
     ),
     builder: (ctx) => StatefulBuilder(
       builder: (ctx, setModalState) => SafeArea(
@@ -166,10 +167,10 @@ void showSearchFilterSheet({
             children: [
               Center(
                 child: Container(
-                  width: 38,
+                  width: 36,
                   height: 4,
                   decoration: BoxDecoration(
-                    color: Colors.white24,
+                    color: Colors.white.withValues(alpha: 0.18),
                     borderRadius: BorderRadius.circular(2),
                   ),
                 ),
@@ -183,75 +184,68 @@ void showSearchFilterSheet({
                     style: const TextStyle(
                       color: Colors.white,
                       fontSize: 17,
-                      fontWeight: FontWeight.bold,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: -0.2,
                     ),
                   ),
                   TextButton(
                     onPressed: () => setModalState(() => tmp = const SearchFilters()),
                     child: const Text(
                       'Сбросить',
-                      style: TextStyle(color: Color(0xFF00E5FF), fontSize: 13),
+                      style: TextStyle(color: Colors.white70, fontSize: 13),
                     ),
                   ),
                 ],
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 10),
               const Text(
                 'Источник',
-                style: TextStyle(color: Colors.white70, fontSize: 12, fontWeight: FontWeight.w600),
+                style: TextStyle(color: Colors.white54, fontSize: 12, fontWeight: FontWeight.w600),
               ),
-              const SizedBox(height: 6),
+              const SizedBox(height: 7),
               Wrap(
                 spacing: 8,
-                runSpacing: 6,
+                runSpacing: 7,
                 children: [
                   for (final item in searchSourceOptions)
-                    ChoiceChip(
-                      avatar: item.$1 == 'all'
+                    _FilterPillChip(
+                      label: item.$2,
+                      leading: item.$1 == 'all'
                           ? null
                           : StreamingLogo(source: item.$1, size: 14),
-                      label: Text(item.$2, style: const TextStyle(fontSize: 12)),
                       selected: tmp.source == item.$1,
-                      selectedColor: const Color(0xFF7C4DFF),
-                      backgroundColor: Colors.white.withValues(alpha: 0.06),
-                      labelStyle: TextStyle(
-                        color: tmp.source == item.$1 ? Colors.white : Colors.white70,
-                      ),
-                      onSelected: (_) =>
+                      onTap: () =>
                           setModalState(() => tmp = tmp.copyWith(source: item.$1)),
                     ),
                 ],
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 14),
               const Text(
                 'Жанр / Настроение',
-                style: TextStyle(color: Colors.white70, fontSize: 12, fontWeight: FontWeight.w600),
+                style: TextStyle(color: Colors.white54, fontSize: 12, fontWeight: FontWeight.w600),
               ),
-              const SizedBox(height: 6),
+              const SizedBox(height: 7),
               Wrap(
                 spacing: 8,
-                runSpacing: 6,
+                runSpacing: 7,
                 children: [
                   for (final m in searchMoodOptions)
-                    ChoiceChip(
-                      label: Text(m.isEmpty ? 'Любой' : m, style: const TextStyle(fontSize: 12)),
+                    _FilterPillChip(
+                      label: m.isEmpty ? 'Любой' : m,
                       selected: tmp.mood == m,
-                      selectedColor: const Color(0xFF7C4DFF),
-                      backgroundColor: Colors.white.withValues(alpha: 0.06),
-                      labelStyle: TextStyle(color: tmp.mood == m ? Colors.white : Colors.white70),
-                      onSelected: (_) => setModalState(() => tmp = tmp.copyWith(mood: m)),
+                      onTap: () => setModalState(() => tmp = tmp.copyWith(mood: m)),
                     ),
                 ],
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 14),
               const Text(
                 'Длительность',
-                style: TextStyle(color: Colors.white70, fontSize: 12, fontWeight: FontWeight.w600),
+                style: TextStyle(color: Colors.white54, fontSize: 12, fontWeight: FontWeight.w600),
               ),
-              const SizedBox(height: 6),
+              const SizedBox(height: 7),
               Wrap(
                 spacing: 8,
-                runSpacing: 6,
+                runSpacing: 7,
                 children: [
                   for (final item in const [
                     ('any', 'Любая'),
@@ -259,28 +253,23 @@ void showSearchFilterSheet({
                     ('medium', '3–5 мин'),
                     ('long', '> 5 мин'),
                   ])
-                    ChoiceChip(
-                      label: Text(item.$2, style: const TextStyle(fontSize: 12)),
+                    _FilterPillChip(
+                      label: item.$2,
                       selected: tmp.duration == item.$1,
-                      selectedColor: const Color(0xFF00E5FF).withValues(alpha: 0.3),
-                      backgroundColor: Colors.white.withValues(alpha: 0.06),
-                      labelStyle: TextStyle(
-                        color: tmp.duration == item.$1 ? Colors.white : Colors.white70,
-                      ),
-                      onSelected: (_) =>
+                      onTap: () =>
                           setModalState(() => tmp = tmp.copyWith(duration: item.$1)),
                     ),
                 ],
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 14),
               const Text(
                 'Сортировка',
-                style: TextStyle(color: Colors.white70, fontSize: 12, fontWeight: FontWeight.w600),
+                style: TextStyle(color: Colors.white54, fontSize: 12, fontWeight: FontWeight.w600),
               ),
-              const SizedBox(height: 6),
+              const SizedBox(height: 7),
               Wrap(
                 spacing: 8,
-                runSpacing: 6,
+                runSpacing: 7,
                 children: [
                   for (final item in const [
                     ('relevance', 'По релевантности'),
@@ -288,34 +277,33 @@ void showSearchFilterSheet({
                     ('duration_desc', 'Длиннее сначала'),
                     ('title', 'По названию (А–Я)'),
                   ])
-                    ChoiceChip(
-                      label: Text(item.$2, style: const TextStyle(fontSize: 12)),
+                    _FilterPillChip(
+                      label: item.$2,
                       selected: tmp.sort == item.$1,
-                      selectedColor: const Color(0xFF7C4DFF),
-                      backgroundColor: Colors.white.withValues(alpha: 0.06),
-                      labelStyle: TextStyle(
-                        color: tmp.sort == item.$1 ? Colors.white : Colors.white70,
-                      ),
-                      onSelected: (_) =>
+                      onTap: () =>
                           setModalState(() => tmp = tmp.copyWith(sort: item.$1)),
                     ),
                 ],
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 18),
               SizedBox(
                 width: double.infinity,
-                height: 44,
+                height: 46,
                 child: ElevatedButton(
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF7C4DFF),
-                    foregroundColor: Colors.white,
+                    backgroundColor: Colors.white,
+                    foregroundColor: const Color(0xFF0A0A0D),
+                    elevation: 0,
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                   ),
                   onPressed: () {
                     Navigator.pop(ctx);
                     onApply(tmp);
                   },
-                  child: const Text('Применить фильтр', style: TextStyle(fontWeight: FontWeight.bold)),
+                  child: const Text(
+                    'Применить фильтр',
+                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+                  ),
                 ),
               ),
             ],
@@ -324,4 +312,71 @@ void showSearchFilterSheet({
       ),
     ),
   );
+}
+
+class _FilterPillChip extends StatelessWidget {
+  final String label;
+  final Widget? leading;
+  final bool selected;
+  final VoidCallback onTap;
+
+  const _FilterPillChip({
+    required this.label,
+    this.leading,
+    required this.selected,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(10),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 160),
+          curve: Curves.easeOutCubic,
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          decoration: BoxDecoration(
+            color: selected
+                ? Colors.white
+                : Colors.white.withValues(alpha: 0.05),
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(
+              color: selected
+                  ? Colors.white
+                  : Colors.white.withValues(alpha: 0.10),
+            ),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (leading != null) ...[
+                leading!,
+                const SizedBox(width: 6),
+              ] else if (selected) ...[
+                const Icon(
+                  Icons.check_rounded,
+                  size: 14,
+                  color: Color(0xFF0A0A0D),
+                ),
+                const SizedBox(width: 5),
+              ],
+              Text(
+                label,
+                style: TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+                  color: selected
+                      ? const Color(0xFF0A0A0D)
+                      : Colors.white.withValues(alpha: 0.80),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }

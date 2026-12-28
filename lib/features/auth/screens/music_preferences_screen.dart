@@ -356,10 +356,10 @@ class _MusicPreferencesScreenState
     final isWide = MediaQuery.sizeOf(context).width >= 640;
 
     return Scaffold(
-      backgroundColor: const Color(0xFF070811),
+      backgroundColor: const Color(0xFF0A0A0D),
       extendBodyBehindAppBar: false,
       appBar: AppBar(
-        backgroundColor: const Color(0xFF070811),
+        backgroundColor: const Color(0xFF0A0A0D),
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         automaticallyImplyLeading: !widget.isOnboarding,
@@ -392,86 +392,49 @@ class _MusicPreferencesScreenState
           const SizedBox(width: 4),
         ],
       ),
-      body: Stack(
-        children: [
-          // Лёгкое атмосферное свечение фона без тяжёлых GPU-фильтров
-          Positioned.fill(
-            child: IgnorePointer(
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: RadialGradient(
-                    center: const Alignment(-0.7, -0.85),
-                    radius: 1.15,
-                    colors: [
-                      const Color(0xFF7C4DFF).withValues(alpha: 0.14),
-                      Colors.transparent,
-                    ],
-                  ),
+      body: SafeArea(
+        top: false,
+        child: Column(
+          children: [
+            Expanded(
+              child: SingleChildScrollView(
+                keyboardDismissBehavior:
+                    ScrollViewKeyboardDismissBehavior.onDrag,
+                padding: EdgeInsets.fromLTRB(
+                  isWide ? 28 : 16,
+                  10,
+                  isWide ? 28 : 16,
+                  24,
                 ),
-              ),
-            ),
-          ),
-          Positioned.fill(
-            child: IgnorePointer(
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: RadialGradient(
-                    center: const Alignment(0.85, 0.35),
-                    radius: 1.05,
-                    colors: [
-                      const Color(0xFF00E5FF).withValues(alpha: 0.09),
-                      Colors.transparent,
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
-          SafeArea(
-            top: false,
-            child: Column(
-              children: [
-                Expanded(
-                  child: SingleChildScrollView(
-                    keyboardDismissBehavior:
-                        ScrollViewKeyboardDismissBehavior.onDrag,
-                    padding: EdgeInsets.fromLTRB(
-                      isWide ? 28 : 16,
-                      8,
-                      isWide ? 28 : 16,
-                      24,
-                    ),
-                    child: Center(
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 680),
-                        child: AnimatedBuilder(
-                          animation: _entryCtrl,
-                          builder: (_, child) {
-                            final t =
-                                Curves.easeOutCubic.transform(_entryCtrl.value);
-                            return Opacity(
-                              opacity: t.clamp(0.0, 1.0),
-                              child: Transform.translate(
-                                offset: Offset(0, (1 - t) * 18),
-                                child: child,
-                              ),
-                            );
-                          },
-                          child: _buildPreferenceCard(
-                            customArtists: customArtists,
-                            totalSelected: totalSelected,
-                            includeInlineAction: false,
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 680),
+                    child: AnimatedBuilder(
+                      animation: _entryCtrl,
+                      builder: (_, child) {
+                        final t =
+                            Curves.easeOutCubic.transform(_entryCtrl.value);
+                        return Opacity(
+                          opacity: t.clamp(0.0, 1.0),
+                          child: Transform.translate(
+                            offset: Offset(0, (1 - t) * 18),
+                            child: child,
                           ),
-                        ),
+                        );
+                      },
+                      child: _buildPreferenceCard(
+                        customArtists: customArtists,
+                        totalSelected: totalSelected,
+                        includeInlineAction: false,
                       ),
                     ),
                   ),
                 ),
-                _buildStickyActionDock(totalSelected),
-              ],
+              ),
             ),
-          ),
-        ],
+            _buildStickyActionDock(totalSelected),
+          ],
+        ),
       ),
     );
   }
@@ -508,35 +471,22 @@ class _MusicPreferencesScreenState
       constraints: BoxConstraints(maxHeight: maxHeight),
       child: Container(
         decoration: BoxDecoration(
-          gradient: const LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [Color(0xFF141728), Color(0xFF0C0E1A)],
-          ),
-          borderRadius: BorderRadius.circular(26),
+          color: const Color(0xFF121217),
+          borderRadius: BorderRadius.circular(24),
           border: Border.all(
-            color: Colors.white.withValues(alpha: 0.12),
+            color: Colors.white.withValues(alpha: 0.08),
             width: 1,
           ),
           boxShadow: [
             BoxShadow(
-              color: const Color(0xFF7C4DFF).withValues(alpha: 0.18),
-              blurRadius: 36,
-              offset: const Offset(-8, -6),
-            ),
-            BoxShadow(
-              color: const Color(0xFF00E5FF).withValues(alpha: 0.12),
-              blurRadius: 36,
-              offset: const Offset(10, 14),
-            ),
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.56),
-              blurRadius: 28,
+              color: Colors.black.withValues(alpha: 0.50),
+              blurRadius: 32,
+              offset: const Offset(0, 12),
             ),
           ],
         ),
         child: ClipRRect(
-          borderRadius: BorderRadius.circular(26),
+          borderRadius: BorderRadius.circular(24),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -564,10 +514,10 @@ class _MusicPreferencesScreenState
                   12,
                 ),
                 decoration: BoxDecoration(
-                  color: const Color(0xFF0A0C16).withValues(alpha: 0.92),
+                  color: const Color(0xFF0E0E13),
                   border: Border(
                     top: BorderSide(
-                      color: Colors.white.withValues(alpha: 0.08),
+                      color: Colors.white.withValues(alpha: 0.07),
                     ),
                   ),
                 ),
@@ -589,32 +539,12 @@ class _MusicPreferencesScreenState
     return Container(
       padding: EdgeInsets.all(isWide ? 26 : 18),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [Color(0xFF141728), Color(0xFF0C0E1A)],
-        ),
-        borderRadius: BorderRadius.circular(26),
+        color: const Color(0xFF121217),
+        borderRadius: BorderRadius.circular(24),
         border: Border.all(
-          color: Colors.white.withValues(alpha: 0.11),
+          color: Colors.white.withValues(alpha: 0.08),
           width: 1,
         ),
-        boxShadow: [
-          BoxShadow(
-            color: const Color(0xFF7C4DFF).withValues(alpha: 0.16),
-            blurRadius: 36,
-            offset: const Offset(-8, -6),
-          ),
-          BoxShadow(
-            color: const Color(0xFF00E5FF).withValues(alpha: 0.10),
-            blurRadius: 36,
-            offset: const Offset(10, 14),
-          ),
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.52),
-            blurRadius: 28,
-          ),
-        ],
       ),
       child: _buildPreferenceSections(
         customArtists: customArtists,
@@ -650,32 +580,19 @@ class _MusicPreferencesScreenState
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Container(
-                      width: 48,
-                      height: 48,
+                      width: 44,
+                      height: 44,
                       decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(16),
-                        gradient: const LinearGradient(
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                          colors: [
-                            Color(0xFF7C4DFF),
-                            Color(0xFF00D4FF),
-                            Color(0xFF1ED760),
-                          ],
+                        color: const Color(0xFF1B1B22),
+                        borderRadius: BorderRadius.circular(13),
+                        border: Border.all(
+                          color: Colors.white.withValues(alpha: 0.10),
                         ),
-                        boxShadow: [
-                          BoxShadow(
-                            color:
-                                const Color(0xFF00D4FF).withValues(alpha: 0.30),
-                            blurRadius: 16,
-                            offset: const Offset(0, 4),
-                          ),
-                        ],
                       ),
                       child: const Icon(
                         Icons.auto_awesome_rounded,
                         color: Colors.white,
-                        size: 24,
+                        size: 21,
                       ),
                     ),
                     const SizedBox(width: 14),
@@ -714,7 +631,7 @@ class _MusicPreferencesScreenState
                           height: 16,
                           child: CircularProgressIndicator(
                             strokeWidth: 2,
-                            color: Color(0xFF00E5FF),
+                            color: Colors.white70,
                           ),
                         ),
                       )
@@ -746,7 +663,7 @@ class _MusicPreferencesScreenState
                   icon: Icons.album_rounded,
                   title: 'Любимые жанры',
                   count: _selectedGenres.length,
-                  accent: const Color(0xFF00E5FF),
+                  accent: Colors.white,
                 ),
                 const SizedBox(height: 12),
                 Wrap(
@@ -780,7 +697,7 @@ class _MusicPreferencesScreenState
                   icon: Icons.mic_external_on_rounded,
                   title: 'Любимые исполнители',
                   count: _selectedArtists.length,
-                  accent: const Color(0xFF1ED760),
+                  accent: Colors.white,
                 ),
                 const SizedBox(height: 12),
                 Row(
@@ -821,22 +738,22 @@ class _MusicPreferencesScreenState
                               : null,
                           isDense: true,
                           filled: true,
-                          fillColor: const Color(0xFF0A0C16),
+                          fillColor: const Color(0xFF0C0C10),
                           contentPadding: const EdgeInsets.symmetric(
                             horizontal: 13,
                             vertical: 12,
                           ),
                           enabledBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(14),
+                            borderRadius: BorderRadius.circular(12),
                             borderSide: BorderSide(
-                              color: Colors.white.withValues(alpha: 0.11),
+                              color: Colors.white.withValues(alpha: 0.10),
                             ),
                           ),
                           focusedBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(14),
-                            borderSide: const BorderSide(
-                              color: Color(0xFF1ED760),
-                              width: 1.3,
+                            borderRadius: BorderRadius.circular(12),
+                            borderSide: BorderSide(
+                              color: Colors.white.withValues(alpha: 0.42),
+                              width: 1.2,
                             ),
                           ),
                         ),
@@ -848,16 +765,14 @@ class _MusicPreferencesScreenState
                       child: FilledButton(
                         onPressed: _addCustomArtist,
                         style: FilledButton.styleFrom(
-                          backgroundColor:
-                              const Color(0xFF1ED760).withValues(alpha: 0.16),
-                          foregroundColor: const Color(0xFF1ED760),
+                          backgroundColor: Colors.white.withValues(alpha: 0.08),
+                          foregroundColor: Colors.white,
                           side: BorderSide(
-                            color:
-                                const Color(0xFF1ED760).withValues(alpha: 0.45),
+                            color: Colors.white.withValues(alpha: 0.14),
                           ),
                           padding: const EdgeInsets.symmetric(horizontal: 14),
                           shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(14),
+                            borderRadius: BorderRadius.circular(12),
                           ),
                         ),
                         child: const Text(
@@ -920,7 +835,7 @@ class _MusicPreferencesScreenState
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
       decoration: BoxDecoration(
-        color: const Color(0xFF0A0C16).withValues(alpha: 0.96),
+        color: const Color(0xFF0A0A0D),
         border: Border(
           top: BorderSide(color: Colors.white.withValues(alpha: 0.08)),
         ),
@@ -946,49 +861,35 @@ class _MusicPreferencesScreenState
       mainAxisSize: MainAxisSize.min,
       children: [
         SizedBox(
-          height: 50,
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: const LinearGradient(
-                colors: [Color(0xFF7C4DFF), Color(0xFF00C2FF)],
+          height: 48,
+          child: ElevatedButton(
+            onPressed: _saving ? null : _save,
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.white,
+              foregroundColor: const Color(0xFF0A0A0D),
+              disabledBackgroundColor: Colors.white24,
+              elevation: 0,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(13),
               ),
-              borderRadius: BorderRadius.circular(15),
-              boxShadow: [
-                BoxShadow(
-                  color: const Color(0xFF00C2FF).withValues(alpha: 0.28),
-                  blurRadius: 18,
-                  offset: const Offset(0, 6),
-                ),
-              ],
             ),
-            child: ElevatedButton(
-              onPressed: _saving ? null : _save,
-              style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.transparent,
-                shadowColor: Colors.transparent,
-                foregroundColor: Colors.white,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(15),
-                ),
-              ),
-              child: _saving
-                  ? const SizedBox(
-                      width: 20,
-                      height: 20,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: Colors.white,
-                      ),
-                    )
-                  : Text(
-                      buttonText,
-                      style: const TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: -0.1,
-                      ),
+            child: _saving
+                ? const SizedBox(
+                    width: 20,
+                    height: 20,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: Color(0xFF0A0A0D),
                     ),
-            ),
+                  )
+                : Text(
+                    buttonText,
+                    style: const TextStyle(
+                      fontSize: 14.5,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: -0.1,
+                    ),
+                  ),
           ),
         ),
         if (widget.isOnboarding) ...[
@@ -1029,11 +930,11 @@ class _TasteReadinessBar extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 10),
       decoration: BoxDecoration(
-        color: const Color(0xFF0A0C16).withValues(alpha: 0.85),
-        borderRadius: BorderRadius.circular(14),
+        color: const Color(0xFF0D0D12),
+        borderRadius: BorderRadius.circular(12),
         border: Border.all(
           color: ready
-              ? const Color(0xFF1ED760).withValues(alpha: 0.35)
+              ? const Color(0xFF10B981).withValues(alpha: 0.30)
               : Colors.white.withValues(alpha: 0.08),
         ),
       ),
@@ -1043,11 +944,9 @@ class _TasteReadinessBar extends StatelessWidget {
           Row(
             children: [
               Icon(
-                ready ? Icons.verified_rounded : Icons.tune_rounded,
+                ready ? Icons.check_circle_rounded : Icons.tune_rounded,
                 size: 15,
-                color: ready
-                    ? const Color(0xFF1ED760)
-                    : const Color(0xFF00E5FF),
+                color: ready ? const Color(0xFF34D399) : Colors.white60,
               ),
               const SizedBox(width: 7),
               Expanded(
@@ -1060,8 +959,8 @@ class _TasteReadinessBar extends StatelessWidget {
                       label,
                       style: TextStyle(
                         color: ready
-                            ? const Color(0xFF8FF5B0)
-                            : Colors.white.withValues(alpha: 0.72),
+                            ? Colors.white.withValues(alpha: 0.88)
+                            : Colors.white.withValues(alpha: 0.62),
                         fontSize: 12,
                         fontWeight: FontWeight.w500,
                       ),
@@ -1073,7 +972,7 @@ class _TasteReadinessBar extends StatelessWidget {
                 '$totalSelected',
                 style: TextStyle(
                   color: ready
-                      ? const Color(0xFF1ED760)
+                      ? const Color(0xFF34D399)
                       : Colors.white.withValues(alpha: 0.55),
                   fontSize: 12,
                   fontWeight: FontWeight.w700,
@@ -1085,7 +984,7 @@ class _TasteReadinessBar extends StatelessWidget {
           ClipRRect(
             borderRadius: BorderRadius.circular(99),
             child: SizedBox(
-              height: 5,
+              height: 4,
               child: Stack(
                 children: [
                   Container(color: Colors.white.withValues(alpha: 0.08)),
@@ -1096,13 +995,9 @@ class _TasteReadinessBar extends StatelessWidget {
                     builder: (_, value, __) => FractionallySizedBox(
                       widthFactor: value,
                       child: Container(
-                        decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            colors: ready
-                                ? const [Color(0xFF00E5FF), Color(0xFF1ED760)]
-                                : const [Color(0xFF7C4DFF), Color(0xFF00E5FF)],
-                          ),
-                        ),
+                        color: ready
+                            ? const Color(0xFF34D399)
+                            : Colors.white.withValues(alpha: 0.80),
                       ),
                     ),
                   ),
@@ -1211,7 +1106,6 @@ class _GenreColorTileState extends State<_GenreColorTile> {
   Widget build(BuildContext context) {
     final s = widget.selected;
     final c1 = widget.palette[0];
-    final c2 = widget.palette[1];
 
     return MouseRegion(
       cursor: SystemMouseCursors.click,
@@ -1228,49 +1122,42 @@ class _GenreColorTileState extends State<_GenreColorTile> {
           duration: const Duration(milliseconds: 160),
           curve: Curves.easeOutBack,
           child: AnimatedContainer(
-            duration: const Duration(milliseconds: 220),
+            duration: const Duration(milliseconds: 180),
             curve: Curves.easeOutCubic,
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 9),
             decoration: BoxDecoration(
-              gradient: s
-                  ? LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: [c1, c2],
-                    )
-                  : LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: [
-                        c1.withValues(alpha: _hovered ? 0.22 : 0.13),
-                        const Color(0xFF0B0D18).withValues(alpha: 0.94),
-                      ],
-                    ),
-              borderRadius: BorderRadius.circular(16),
+              color: s
+                  ? Colors.white
+                  : (_hovered
+                      ? const Color(0xFF1E1E26)
+                      : const Color(0xFF16161C)),
+              borderRadius: BorderRadius.circular(11),
               border: Border.all(
                 color: s
-                    ? Colors.white.withValues(alpha: 0.45)
-                    : c1.withValues(alpha: _hovered ? 0.48 : 0.26),
-                width: s ? 1.2 : 1,
+                    ? Colors.white
+                    : Colors.white.withValues(alpha: _hovered ? 0.18 : 0.08),
+                width: 1,
               ),
-              boxShadow: s
-                  ? [
-                      BoxShadow(
-                        color: c1.withValues(alpha: 0.34),
-                        blurRadius: 14,
-                        offset: const Offset(0, 4),
-                      ),
-                    ]
-                  : const [],
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
+                if (!s) ...[
+                  Container(
+                    width: 6,
+                    height: 6,
+                    decoration: BoxDecoration(
+                      color: c1.withValues(alpha: 0.85),
+                      shape: BoxShape.circle,
+                    ),
+                  ),
+                  const SizedBox(width: 7),
+                ],
                 Text(
                   widget.label,
                   style: TextStyle(
                     color: s
-                        ? Colors.white
+                        ? const Color(0xFF0A0A0D)
                         : Colors.white.withValues(alpha: 0.88),
                     fontSize: 13,
                     fontWeight: s ? FontWeight.w700 : FontWeight.w500,
@@ -1282,15 +1169,15 @@ class _GenreColorTileState extends State<_GenreColorTile> {
                   child: s
                       ? Container(
                           margin: const EdgeInsets.only(left: 7),
-                          width: 18,
-                          height: 18,
-                          decoration: BoxDecoration(
+                          width: 16,
+                          height: 16,
+                          decoration: const BoxDecoration(
                             shape: BoxShape.circle,
-                            color: Colors.black.withValues(alpha: 0.24),
+                            color: Color(0xFF0A0A0D),
                           ),
                           child: const Icon(
                             Icons.check_rounded,
-                            size: 13,
+                            size: 11,
                             color: Colors.white,
                           ),
                         )
@@ -1348,59 +1235,43 @@ class _ArtistDiscChipState extends State<_ArtistDiscChip> {
           duration: const Duration(milliseconds: 160),
           curve: Curves.easeOutBack,
           child: AnimatedContainer(
-            duration: const Duration(milliseconds: 220),
+            duration: const Duration(milliseconds: 180),
             curve: Curves.easeOutCubic,
-            padding: const EdgeInsets.fromLTRB(6, 6, 13, 6),
+            padding: const EdgeInsets.fromLTRB(6, 5, 13, 5),
             decoration: BoxDecoration(
-              gradient: s
-                  ? LinearGradient(
-                      colors: [
-                        palette[0].withValues(alpha: 0.36),
-                        palette[1].withValues(alpha: 0.24),
-                      ],
-                    )
-                  : null,
               color: s
-                  ? null
-                  : const Color(0xFF0C0F1C)
-                      .withValues(alpha: _hovered ? 0.96 : 0.85),
+                  ? Colors.white.withValues(alpha: 0.12)
+                  : (_hovered
+                      ? const Color(0xFF1E1E26)
+                      : const Color(0xFF16161C)),
               borderRadius: BorderRadius.circular(999),
               border: Border.all(
                 color: s
-                    ? palette[0].withValues(alpha: 0.78)
-                    : Colors.white.withValues(alpha: _hovered ? 0.24 : 0.11),
-                width: s ? 1.3 : 1,
+                    ? Colors.white.withValues(alpha: 0.72)
+                    : Colors.white.withValues(alpha: _hovered ? 0.20 : 0.08),
+                width: 1,
               ),
-              boxShadow: s
-                  ? [
-                      BoxShadow(
-                        color: palette[0].withValues(alpha: 0.26),
-                        blurRadius: 12,
-                        offset: const Offset(0, 3),
-                      ),
-                    ]
-                  : const [],
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
                 AnimatedContainer(
-                  duration: const Duration(milliseconds: 220),
-                  width: 28,
-                  height: 28,
+                  duration: const Duration(milliseconds: 180),
+                  width: 26,
+                  height: 26,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    gradient: LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: s
-                          ? const [Color(0xFF1ED760), Color(0xFF00C2FF)]
-                          : palette,
-                    ),
+                    color: s ? Colors.white : palette[0].withValues(alpha: 0.24),
+                    border: s
+                        ? null
+                        : Border.all(
+                            color: palette[0].withValues(alpha: 0.40),
+                            width: 1,
+                          ),
                   ),
                   child: Center(
                     child: AnimatedSwitcher(
-                      duration: const Duration(milliseconds: 200),
+                      duration: const Duration(milliseconds: 180),
                       transitionBuilder: (child, anim) => ScaleTransition(
                         scale: anim,
                         child: FadeTransition(opacity: anim, child: child),
@@ -1409,16 +1280,16 @@ class _ArtistDiscChipState extends State<_ArtistDiscChip> {
                           ? const Icon(
                               Icons.check_rounded,
                               key: ValueKey('check'),
-                              size: 16,
-                              color: Colors.white,
+                              size: 15,
+                              color: Color(0xFF0A0A0D),
                             )
                           : Text(
                               initials,
                               key: ValueKey('init_$initials'),
                               style: const TextStyle(
                                 color: Colors.white,
-                                fontSize: 10.5,
-                                fontWeight: FontWeight.w800,
+                                fontSize: 10,
+                                fontWeight: FontWeight.w700,
                                 letterSpacing: -0.2,
                               ),
                             ),
