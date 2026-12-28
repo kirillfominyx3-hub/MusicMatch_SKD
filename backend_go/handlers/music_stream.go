@@ -283,6 +283,9 @@ func extractAudioURLWithHint(videoID, titleHint, artistHint string) (string, err
 					reportProxyYouTubeLimited(proxy, "googlevideo 403")
 					return "", false, nil
 				}
+				if actx.Err() != nil {
+					return "", false, actx.Err()
+				}
 				log.Printf("[Stream] yt-dlp YouTube (прокси %s) для %s: err=%v, stderr=%s", maskProxyHost(proxy), videoID, err, stderrStr)
 				switch {
 				case isProxyConnectionError(stderrStr, err):
