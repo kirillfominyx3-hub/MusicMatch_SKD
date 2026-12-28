@@ -13,6 +13,7 @@ import '../../../core/presentation/music_animations.dart';
 import 'liked_tracks_provider.dart';
 import 'player_provider.dart';
 import 'player_queue_sheet.dart';
+import 'widgets/transport_bounce_button.dart';
 
 class MiniPlayerBar extends ConsumerStatefulWidget {
   final bool desktopDock;
@@ -227,18 +228,12 @@ class _MiniPlayerBarState extends ConsumerState<MiniPlayerBar> {
 
                         // Предыдущий трек (на широких экранах)
                         if (isWide)
-                          IconButton(
-                            iconSize: 21,
-                            padding: EdgeInsets.zero,
-                            constraints: const BoxConstraints(
-                              minWidth: 32,
-                              minHeight: 32,
-                            ),
+                          TransportBounceButton(
+                            icon: Icons.skip_previous_rounded,
+                            size: 21,
+                            buttonSize: 32,
+                            color: Colors.white70,
                             tooltip: 'Предыдущий трек',
-                            icon: const Icon(
-                              Icons.skip_previous_rounded,
-                              color: Colors.white70,
-                            ),
                             onPressed: () => ref
                                 .read(playerProvider.notifier)
                                 .skipPrevious(),
@@ -258,18 +253,12 @@ class _MiniPlayerBarState extends ConsumerState<MiniPlayerBar> {
                         const SizedBox(width: 4),
 
                         // Следующий трек
-                        IconButton(
-                          iconSize: 22,
-                          padding: EdgeInsets.zero,
-                          constraints: const BoxConstraints(
-                            minWidth: 32,
-                            minHeight: 32,
-                          ),
+                        TransportBounceButton(
+                          icon: Icons.skip_next_rounded,
+                          size: 22,
+                          buttonSize: 32,
+                          color: Colors.white70,
                           tooltip: 'Следующий трек',
-                          icon: const Icon(
-                            Icons.skip_next_rounded,
-                            color: Colors.white70,
-                          ),
                           onPressed: () =>
                               ref.read(playerProvider.notifier).skipNext(),
                         ),
@@ -533,18 +522,12 @@ class _MiniPlayerBarState extends ConsumerState<MiniPlayerBar> {
                                   .toggleShuffle(),
                             ),
                             const SizedBox(width: 4),
-                            IconButton(
-                              iconSize: 24,
-                              padding: EdgeInsets.zero,
-                              constraints: const BoxConstraints(
-                                minWidth: 34,
-                                minHeight: 34,
-                              ),
+                            TransportBounceButton(
+                              icon: Icons.skip_previous_rounded,
+                              size: 24,
+                              buttonSize: 34,
+                              color: Colors.white,
                               tooltip: 'Предыдущий трек',
-                              icon: const Icon(
-                                Icons.skip_previous_rounded,
-                                color: Colors.white,
-                              ),
                               onPressed: () => ref
                                   .read(playerProvider.notifier)
                                   .skipPrevious(),
@@ -559,18 +542,12 @@ class _MiniPlayerBarState extends ConsumerState<MiniPlayerBar> {
                                   .togglePlayPause(),
                             ),
                             const SizedBox(width: 8),
-                            IconButton(
-                              iconSize: 24,
-                              padding: EdgeInsets.zero,
-                              constraints: const BoxConstraints(
-                                minWidth: 34,
-                                minHeight: 34,
-                              ),
+                            TransportBounceButton(
+                              icon: Icons.skip_next_rounded,
+                              size: 24,
+                              buttonSize: 34,
+                              color: Colors.white,
                               tooltip: 'Следующий трек',
-                              icon: const Icon(
-                                Icons.skip_next_rounded,
-                                color: Colors.white,
-                              ),
                               onPressed: () => ref
                                   .read(playerProvider.notifier)
                                   .skipNext(),

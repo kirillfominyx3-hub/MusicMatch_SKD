@@ -180,9 +180,9 @@ func extractAudioURLWithOptions(videoID, titleHint, artistHint string, allowSoun
 		}
 	}
 
-	// Параллельно с yt-dlp запускаем гонку зеркал Invidious/Piped (10с),
-	// чтобы при медленном прокси или 403/bot-check вернуть готовый поток за ~1-2с, не дожидаясь таймаута yt-dlp.
-	mirrorCtx, mirrorCancel := context.WithTimeout(context.Background(), 10*time.Second)
+	// Параллельно с yt-dlp запускаем гонку зеркал Invidious/Piped (3с),
+	// чтобы при мёртвых зеркалах не тратить по 10 секунд впустую.
+	mirrorCtx, mirrorCancel := context.WithTimeout(context.Background(), 3*time.Second)
 	defer mirrorCancel()
 	type raceResult struct {
 		url string
@@ -380,40 +380,87 @@ func extractAudioURLWithOptions(videoID, titleHint, artistHint string, allowSoun
 		mirrorFinished = true
 	}
 
-	// Сначала честно дожидаемся YouTube (прокси/yt-dlp) и зеркал Piped/Invidious.
-	// SoundCloud fallback НЕ запускаем заранее по таймеру 0.5s, чтобы не подменять
-	// прямой YouTube-звук чужим треком.
-	for !ytdlpFinished || !mirrorFinished {
-		select {
-		case res := <-ytdlpDoneCh:
-			ytdlpFinished = true
-			ytdlpErr = res.err
-			if res.url != "" {
-				mirrorCancel()
-				c.val = res.url
-				return res.url, nil
-			}
-		case res := <-mirrorReadyCh:
-			mirrorFinished = true
-			if res.url != "" {
-				ytdlpCancel()
-				c.val = res.url
-				return res.url, nil
-			}
-			if res.err != nil {
-				log.Printf("[Stream] YouTube mirror fallback для %s не удался: %v", videoID, res.err)
+	// Для exact=1 (прямые ссылки Discord/TG-ботов) SoundCloud fallback отключён —
+	// честно ждём только YouTube (прокси/yt-dlp) и зеркала.
+	// Для обычной ленты сайта (exact=0) запускаем СТРОГИЙ SoundCloud fallback
+	// (защищённый isStrictSoundCloudMatch) через 2.5с, чтобы новые треки стартовали за 3-5с.
+	if !allowSoundCloudFallback {
+		for !ytdlpFinished || !mirrorFinished {
+			select {
+			case res := <-ytdlpDoneCh:
+				ytdlpFinished = true
+				ytdlpErr = res.err
+				if res.url != "" {
+					mirrorCancel()
+					c.val = res.url
+					return res.url, nil
+				}
+			case res := <-mirrorReadyCh:
+				mirrorFinished = true
+				if res.url != "" {
+					ytdlpCancel()
+					c.val = res.url
+					return res.url, nil
+				}
+				if res.err != nil {
+					log.Printf("[Stream] YouTube mirror fallback для %s не удался: %v", videoID, res.err)
+				}
 			}
 		}
-	}
+	} else {
+		scDoneCh := make(chan raceResult, 1)
+		scStarted := false
+		scFinished := false
+		startStrictSoundCloud := func() {
+			if scStarted {
+				return
+			}
+			scStarted = true
+			go func() {
+				scRes, scErr := fallbackYouTubeToSoundCloud(videoID, titleHint, artistHint)
+				scDoneCh <- raceResult{url: scRes, err: scErr}
+			}()
+		}
+		scHedgeTimer := time.NewTimer(2500 * time.Millisecond)
+		defer scHedgeTimer.Stop()
 
-	// Запускаем SoundCloud fallback только если он явно разрешён (не exact=1)
-	// и и YouTube-прокси, и все зеркала полностью не смогли отдать поток.
-	if allowSoundCloudFallback {
-		if scRes, scErr := fallbackYouTubeToSoundCloud(videoID, titleHint, artistHint); scErr == nil && scRes != "" {
-			c.val = scRes
-			return scRes, nil
-		} else if scErr != nil {
-			log.Printf("[Stream] SoundCloud fallback для %s не удался: %v", videoID, scErr)
+		for !ytdlpFinished || !mirrorFinished || (scStarted && !scFinished) {
+			if ytdlpFinished && mirrorFinished && !scStarted {
+				startStrictSoundCloud()
+			}
+			select {
+			case res := <-ytdlpDoneCh:
+				ytdlpFinished = true
+				ytdlpErr = res.err
+				if res.url != "" {
+					mirrorCancel()
+					c.val = res.url
+					return res.url, nil
+				}
+			case res := <-mirrorReadyCh:
+				mirrorFinished = true
+				if res.url != "" {
+					ytdlpCancel()
+					c.val = res.url
+					return res.url, nil
+				}
+				if res.err != nil {
+					log.Printf("[Stream] YouTube mirror fallback для %s не удался: %v", videoID, res.err)
+				}
+			case <-scHedgeTimer.C:
+				startStrictSoundCloud()
+			case res := <-scDoneCh:
+				scFinished = true
+				if res.url != "" {
+					ytdlpCancel()
+					mirrorCancel()
+					c.val = res.url
+					return res.url, nil
+				}
+				if res.err != nil {
+					log.Printf("[Stream] SoundCloud fallback для %s не удался: %v", videoID, res.err)
+				}
+			}
 		}
 	}
 

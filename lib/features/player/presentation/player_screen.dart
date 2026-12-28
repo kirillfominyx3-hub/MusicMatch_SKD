@@ -23,6 +23,7 @@ import 'player_provider.dart';
 import 'player_queue_sheet.dart';
 import 'track_actions_sheet.dart';
 import 'vinyl_disc_widget.dart';
+import 'widgets/transport_bounce_button.dart';
 
 class PlayerScreen extends ConsumerStatefulWidget {
   const PlayerScreen({super.key});
@@ -460,12 +461,11 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
               onPressed: () =>
                   ref.read(playerProvider.notifier).toggleShuffle(),
             ),
-            IconButton(
-              icon: const Icon(
-                Icons.skip_previous_rounded,
-                color: Colors.white,
-                size: 38,
-              ),
+            TransportBounceButton(
+              icon: Icons.skip_previous_rounded,
+              size: 38,
+              buttonSize: 52,
+              color: Colors.white,
               tooltip: 'Предыдущий',
               onPressed: () => ref.read(playerProvider.notifier).skipPrevious(),
             ),
@@ -514,12 +514,11 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
                 ),
               ),
             ),
-            IconButton(
-              icon: const Icon(
-                Icons.skip_next_rounded,
-                color: Colors.white,
-                size: 38,
-              ),
+            TransportBounceButton(
+              icon: Icons.skip_next_rounded,
+              size: 38,
+              buttonSize: 52,
+              color: Colors.white,
               tooltip: 'Следующий',
               onPressed: () => ref.read(playerProvider.notifier).skipNext(),
             ),
