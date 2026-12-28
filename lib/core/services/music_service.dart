@@ -28,8 +28,8 @@ class MusicService {
   MusicService({String? backendUrl}) : backendUrl = backendUrl ?? ApiConfig.resolveBaseUrl() {
     _dio = Dio(BaseOptions(
       baseUrl: this.backendUrl,
-      connectTimeout: const Duration(seconds: 15),
-      receiveTimeout: const Duration(seconds: 35),
+      connectTimeout: const Duration(seconds: 8),
+      receiveTimeout: const Duration(seconds: 12),
     ));
   }
 

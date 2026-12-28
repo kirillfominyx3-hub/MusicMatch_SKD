@@ -39,10 +39,12 @@ Future<void> main() async {
   // Инициализируем Hive для локального хранения (работает на Web, Android, iOS, Desktop)
   await Hive.initFlutter();
 
-  // Открываем боксы для хранения данных
-  await Hive.openBox('user_prefs');
-  await Hive.openBox('crypto_keys'); // Приватные ключи E2E
-  await Hive.openBox('chat_messages'); // Локальная история сообщений
+  // Открываем боксы для хранения данных параллельно для более быстрого старта
+  await Future.wait([
+    Hive.openBox('user_prefs'),
+    Hive.openBox('crypto_keys'), // Приватные ключи E2E
+    Hive.openBox('chat_messages'), // Локальная история сообщений
+  ]);
 
   // Загружаем актуальный URL бэкенда до построения провайдеров
   await ApiConfig.initRemoteConfig();
