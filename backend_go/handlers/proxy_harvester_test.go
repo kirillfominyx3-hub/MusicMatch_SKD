@@ -81,7 +81,7 @@ func TestProbeYouTubeWatchPageThroughProxy_LargeHTMLAndBotCheck(t *testing.T) {
 	defer largeOK.Close()
 
 	p1, _ := url.Parse(largeOK.URL)
-	if err := probeYouTubeWatchPageThroughProxy(context.Background(), "http://"+p1.Host); err != nil {
+	if _, err := probeYouTubeWatchPageThroughProxy(context.Background(), "http://"+p1.Host); err != nil {
 		t.Fatalf("expected large valid watch page to pass, got %v", err)
 	}
 
@@ -93,7 +93,7 @@ func TestProbeYouTubeWatchPageThroughProxy_LargeHTMLAndBotCheck(t *testing.T) {
 	defer botPage.Close()
 
 	p2, _ := url.Parse(botPage.URL)
-	if err := probeYouTubeWatchPageThroughProxy(context.Background(), "http://"+p2.Host); err == nil {
+	if _, err := probeYouTubeWatchPageThroughProxy(context.Background(), "http://"+p2.Host); err == nil {
 		t.Fatalf("expected bot-check watch page to be rejected")
 	}
 }
