@@ -302,7 +302,7 @@ class _MiniPlayerBarState extends ConsumerState<MiniPlayerBar> {
                                   overlayRadius: 11,
                                 ),
                                 thumbColor: Colors.white,
-                                activeTrackColor: const Colors.white,
+                                activeTrackColor: const Color(0xFF00E5FF),
                                 inactiveTrackColor:
                                     Colors.white.withValues(alpha: 0.14),
                               ),
@@ -559,7 +559,7 @@ class _MiniPlayerBarState extends ConsumerState<MiniPlayerBar> {
                                     ? Icons.repeat_one_rounded
                                     : Icons.repeat_rounded,
                                 color: playerState.loopMode != LoopMode.off
-                                    ? const Colors.white
+                                    ? const Color(0xFF00E5FF)
                                     : Colors.white54,
                               ),
                               onPressed: () => ref
@@ -640,7 +640,7 @@ class _MiniPlayerBarState extends ConsumerState<MiniPlayerBar> {
                                 overlayRadius: 11,
                               ),
                               thumbColor: Colors.white,
-                              activeTrackColor: const Colors.white,
+                              activeTrackColor: const Color(0xFF00E5FF),
                               inactiveTrackColor:
                                   Colors.white.withValues(alpha: 0.15),
                             ),
@@ -715,7 +715,7 @@ class _MiniPlayerBarState extends ConsumerState<MiniPlayerBar> {
                     Text(
                       '${(state.volume * 100).round()}%',
                       style: const TextStyle(
-                        color: Colors.white,
+                        color: Color(0xFF00E5FF),
                         fontSize: 13,
                         fontWeight: FontWeight.bold,
                         fontFeatures: [FontFeature.tabularFigures()],
@@ -735,7 +735,7 @@ class _MiniPlayerBarState extends ConsumerState<MiniPlayerBar> {
                                 : Icons.volume_up_rounded,
                         color: state.volume == 0
                             ? Colors.white38
-                            : const Colors.white,
+                            : const Color(0xFF00E5FF),
                       ),
                       onPressed: () =>
                           ref.read(playerProvider.notifier).toggleMute(),
@@ -747,7 +747,7 @@ class _MiniPlayerBarState extends ConsumerState<MiniPlayerBar> {
                           thumbShape:
                               RoundSliderThumbShape(enabledThumbRadius: 7),
                           thumbColor: Colors.white,
-                          activeTrackColor: Colors.white,
+                          activeTrackColor: Color(0xFF00E5FF),
                           inactiveTrackColor: Colors.white12,
                         ),
                         child: Slider(

@@ -550,7 +550,7 @@ class _PlayerLyricsPanelState extends ConsumerState<PlayerLyricsPanel> {
                         ? null
                         : () => _openSubmitLyricsDialog(track),
                     style: OutlinedButton.styleFrom(
-                      foregroundcolor: Colors.white70,
+                      foregroundColor: const Color(0xFF00E5FF),
                       side: BorderSide(
                         color: Colors.white70.withValues(alpha: 0.45),
                       ),

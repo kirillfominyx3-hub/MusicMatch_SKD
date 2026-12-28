@@ -488,7 +488,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
                       spreadRadius: 1,
                     ),
                     BoxShadow(
-                      color: Colors.white.withValues(alpha: 0.35),
+                      color: const Color(0xFF7C4DFF).withValues(alpha: 0.35),
                       blurRadius: 28,
                       offset: const Offset(0, 6),
                     ),
@@ -744,7 +744,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
               Icon(
                 icon,
                 size: 16,
-                color: selected ? const Colors.white : Colors.white54,
+                color: selected ? const Color(0xFF00E5FF) : Colors.white54,
               ),
               const SizedBox(width: 6),
               Text(
@@ -828,13 +828,13 @@ class _PlayerAnimatedBackdropState extends State<_PlayerAnimatedBackdrop>
   static final Widget _orbViolet = RepaintBoundary(
     child: _StaticGlowOrb(
       size: 620,
-      color: Colors.white.withValues(alpha: 0.28),
+      color: const Color(0xFF7C4DFF).withValues(alpha: 0.28),
     ),
   );
   static final Widget _orbCyan = RepaintBoundary(
     child: _StaticGlowOrb(
       size: 560,
-      color: const Colors.white.withValues(alpha: 0.20),
+      color: Colors.white70.withValues(alpha: 0.20),
     ),
   );
   static final Widget _orbMagenta = RepaintBoundary(
@@ -1147,7 +1147,7 @@ class _ToggleControlIcon extends StatelessWidget {
         IconButton(
           icon: Icon(
             icon,
-            color: isActive ? const Colors.white : Colors.white54,
+            color: isActive ? const Color(0xFF00E5FF) : Colors.white54,
             size: 22,
           ),
           tooltip: tooltip,
@@ -1158,7 +1158,7 @@ class _ToggleControlIcon extends StatelessWidget {
           width: isActive ? 4 : 0,
           height: isActive ? 4 : 0,
           decoration: const BoxDecoration(
-            color: Colors.white,
+            color: Color(0xFF00E5FF),
             shape: BoxShape.circle,
           ),
         ),
@@ -1197,7 +1197,7 @@ class _PrimaryPlayerTabPill extends StatelessWidget {
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(icon, size: 18, color: const Colors.white),
+              Icon(icon, size: 18, color: Colors.white70),
               const SizedBox(width: 8),
               Text(
                 label,

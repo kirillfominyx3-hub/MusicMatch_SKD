@@ -1155,7 +1155,7 @@ class _LoginForm extends StatelessWidget {
           child: TextButton(
             onPressed: loading ? null : onForgotPassword,
             style: TextButton.styleFrom(
-              foregroundcolor: Colors.white70,
+              foregroundColor: const Color(0xFF00E5FF),
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
               tapTargetSize: MaterialTapTargetSize.shrinkWrap,
             ),

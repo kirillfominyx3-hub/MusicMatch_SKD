@@ -286,7 +286,7 @@ class _CustomPlaylistDetailSheet extends ConsumerWidget {
                 ),
                 OutlinedButton.icon(
                   style: OutlinedButton.styleFrom(
-                    foregroundcolor: Colors.white70,
+                    foregroundColor: const Color(0xFF00E5FF),
                     side: const BorderSide(color: Color(0xFF00E5FF)),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                   ),
