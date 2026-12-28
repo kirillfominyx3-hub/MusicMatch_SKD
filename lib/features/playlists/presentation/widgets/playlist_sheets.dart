@@ -1,14 +1,22 @@
 part of '../playlists_screen.dart';
 
 const _playlistColorPalette = [
-  '#7C4DFF',
-  '#00E5FF',
-  '#FF4081',
-  '#00E676',
-  '#FF9100',
-  '#E040FB',
-  '#2979FF',
-  '#FF5252',
+  '#5E5CE6',
+  '#30B0C7',
+  '#FF4D6D',
+  '#34D399',
+  '#F59E0B',
+  '#A78BFA',
+  '#60A5FA',
+  '#52525B',
+];
+
+const _playlistQuickTemplates = <(String label, String desc, String hex)>[
+  ('Ночная поездка', 'Атмосферные треки для дороги ночью', '#5E5CE6'),
+  ('Тренировка', 'Максимум энергии и ритма для зала', '#FF4D6D'),
+  ('Фокус', 'Спокойный фон для работы и учёбы', '#30B0C7'),
+  ('Релакс', 'Тёплая музыка для отдыха вечером', '#34D399'),
+  ('В дорогу', 'Любимые треки в любое путешествие', '#F59E0B'),
 ];
 
 Future<void> showAddToPlaylistSheet(
@@ -78,10 +86,10 @@ Future<void> showAddToPlaylistSheet(
                           }
                         }
                       },
-                      icon: const Icon(Icons.add, size: 18, color: Color(0xFF00E5FF)),
+                      icon: const Icon(Icons.add, size: 18, color: Colors.white),
                       label: const Text(
                         'Новый',
-                        style: TextStyle(color: Color(0xFF00E5FF)),
+                        style: TextStyle(color: Colors.white),
                       ),
                     ),
                   ],
@@ -126,8 +134,8 @@ Future<void> showAddToPlaylistSheet(
                             style: const TextStyle(color: Colors.white54, fontSize: 12),
                           ),
                           trailing: alreadyIn
-                              ? const Icon(Icons.check_circle, color: Color(0xFF00E676))
-                              : const Icon(Icons.add_circle_outline, color: Color(0xFF00E5FF)),
+                              ? const Icon(Icons.check_circle, color: Color(0xFF34D399))
+                              : const Icon(Icons.add_circle_outline, color: Colors.white70),
                           onTap: () async {
                             final ok = await cRef
                                 .read(playlistsProvider.notifier)
@@ -166,132 +174,499 @@ Future<Playlist?> showPlaylistEditorDialog(
   final nameCtrl = TextEditingController(text: existing?.name ?? '');
   final descCtrl = TextEditingController(text: existing?.description ?? '');
   String selectedColor = existing?.coverColor ?? _playlistColorPalette.first;
+  String? nameError;
+  bool saving = false;
+
+  Color parseHex(String hex) {
+    try {
+      final cleaned = hex.replaceFirst('#', '');
+      return Color(int.parse('FF$cleaned', radix: 16));
+    } catch (_) {
+      return const Color(0xFF5E5CE6);
+    }
+  }
 
   return showDialog<Playlist?>(
     context: context,
+    barrierColor: Colors.black.withValues(alpha: 0.72),
     builder: (ctx) => StatefulBuilder(
-      builder: (ctx, setDialogState) => AlertDialog(
-        backgroundColor: const Color(0xFF18162A),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(22),
-          side: BorderSide(color: Colors.white.withValues(alpha: 0.14)),
-        ),
-        title: Text(
-          existing == null ? 'Новый плейлист' : 'Редактировать плейлист',
-          style: const TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.bold),
-        ),
-        content: ConstrainedBox(
-          constraints: const BoxConstraints(minWidth: 300, maxWidth: 400),
-          child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                TextField(
-                  controller: nameCtrl,
-                  autofocus: true,
-                  style: const TextStyle(color: Colors.white, fontSize: 14),
-                  decoration: const InputDecoration(
-                    labelText: 'Название плейлиста',
-                    hintText: 'Например: Ночная дорога',
-                    labelStyle: TextStyle(color: Colors.white60),
-                    hintStyle: TextStyle(color: Colors.white30),
+      builder: (ctx, setDialogState) {
+        final accent = parseHex(selectedColor);
+        final previewTitle = nameCtrl.text.trim().isEmpty
+            ? 'Без названия'
+            : nameCtrl.text.trim();
+        final previewDesc = descCtrl.text.trim();
+
+        return Dialog(
+          backgroundColor: Colors.transparent,
+          insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 460),
+            child: Container(
+              decoration: BoxDecoration(
+                color: const Color(0xFF111116),
+                borderRadius: BorderRadius.circular(22),
+                border: Border.all(
+                  color: Colors.white.withValues(alpha: 0.09),
+                ),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.55),
+                    blurRadius: 32,
+                    offset: const Offset(0, 14),
                   ),
-                ),
-                const SizedBox(height: 12),
-                TextField(
-                  controller: descCtrl,
-                  maxLines: 2,
-                  style: const TextStyle(color: Colors.white, fontSize: 13),
-                  decoration: const InputDecoration(
-                    labelText: 'Описание (необязательно)',
-                    labelStyle: TextStyle(color: Colors.white60),
-                  ),
-                ),
-                const SizedBox(height: 14),
-                const Text(
-                  'Цвет обложки',
-                  style: TextStyle(color: Colors.white60, fontSize: 12),
-                ),
-                const SizedBox(height: 8),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: _playlistColorPalette.map((hex) {
-                    final color = Color(int.parse('FF${hex.substring(1)}', radix: 16));
-                    final isSelected = selectedColor.toUpperCase() == hex.toUpperCase();
-                    return GestureDetector(
-                      onTap: () => setDialogState(() => selectedColor = hex),
-                      child: Container(
-                        width: 26,
-                        height: 26,
-                        decoration: BoxDecoration(
-                          color: color,
-                          shape: BoxShape.circle,
-                          border: isSelected
-                              ? Border.all(color: Colors.white, width: 2.5)
-                              : null,
+                ],
+              ),
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(22, 18, 22, 20),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    // Заголовок + кнопка закрытия
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                existing == null
+                                    ? 'Новый плейлист'
+                                    : 'Редактировать плейлист',
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.w700,
+                                  letterSpacing: -0.3,
+                                ),
+                              ),
+                              const SizedBox(height: 3),
+                              Text(
+                                existing == null
+                                    ? 'Соберите свою коллекцию треков'
+                                    : 'Обновите название, описание и оформление',
+                                style: TextStyle(
+                                  color: Colors.white.withValues(alpha: 0.50),
+                                  fontSize: 12.5,
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
-                        child: isSelected
-                            ? const Icon(Icons.check, size: 16, color: Colors.white)
-                            : null,
+                        IconButton(
+                          tooltip: 'Закрыть',
+                          onPressed: saving ? null : () => Navigator.pop(ctx, null),
+                          icon: const Icon(
+                            Icons.close_rounded,
+                            color: Colors.white54,
+                            size: 20,
+                          ),
+                          visualDensity: VisualDensity.compact,
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 16),
+
+                    // Живое превью карточки плейлиста
+                    AnimatedContainer(
+                      duration: const Duration(milliseconds: 220),
+                      curve: Curves.easeOutCubic,
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF17171D),
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(
+                          color: Colors.white.withValues(alpha: 0.07),
+                        ),
                       ),
-                    );
-                  }).toList(),
+                      child: Row(
+                        children: [
+                          AnimatedContainer(
+                            duration: const Duration(milliseconds: 220),
+                            width: 60,
+                            height: 60,
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(12),
+                              gradient: LinearGradient(
+                                begin: Alignment.topLeft,
+                                end: Alignment.bottomRight,
+                                colors: [
+                                  accent,
+                                  Color.lerp(accent, const Color(0xFF0A0A0D), 0.45)!,
+                                ],
+                              ),
+                            ),
+                            child: const Icon(
+                              Icons.queue_music_rounded,
+                              color: Colors.white,
+                              size: 28,
+                            ),
+                          ),
+                          const SizedBox(width: 14),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  existing == null
+                                      ? 'ПРЕВЬЮ ОБЛОЖКИ'
+                                      : '${existing.trackCount} ТРЕКОВ',
+                                  style: TextStyle(
+                                    color: Colors.white.withValues(alpha: 0.42),
+                                    fontSize: 9.5,
+                                    fontWeight: FontWeight.w700,
+                                    letterSpacing: 1.0,
+                                  ),
+                                ),
+                                const SizedBox(height: 3),
+                                Text(
+                                  previewTitle,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    color: nameCtrl.text.trim().isEmpty
+                                        ? Colors.white54
+                                        : Colors.white,
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w700,
+                                    letterSpacing: -0.2,
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  previewDesc.isEmpty
+                                      ? 'Добавьте описание по желанию'
+                                      : previewDesc,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    color: Colors.white.withValues(alpha: 0.48),
+                                    fontSize: 12,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+
+                    // Название
+                    Text(
+                      'Название',
+                      style: TextStyle(
+                        color: Colors.white.withValues(alpha: 0.70),
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    TextField(
+                      controller: nameCtrl,
+                      autofocus: true,
+                      maxLength: 48,
+                      enabled: !saving,
+                      style: const TextStyle(color: Colors.white, fontSize: 14),
+                      onChanged: (_) => setDialogState(() {
+                        if (nameError != null && nameCtrl.text.trim().isNotEmpty) {
+                          nameError = null;
+                        }
+                      }),
+                      decoration: InputDecoration(
+                        hintText: 'Например: Ночная дорога',
+                        hintStyle: const TextStyle(color: Colors.white30),
+                        errorText: nameError,
+                        counterStyle: TextStyle(
+                          color: Colors.white.withValues(alpha: 0.35),
+                          fontSize: 10.5,
+                        ),
+                        filled: true,
+                        fillColor: const Color(0xFF0B0B0F),
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 13,
+                          vertical: 12,
+                        ),
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          borderSide: BorderSide(
+                            color: Colors.white.withValues(alpha: 0.10),
+                          ),
+                        ),
+                        focusedBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          borderSide: BorderSide(
+                            color: Colors.white.withValues(alpha: 0.42),
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+
+                    // Описание
+                    Text(
+                      'Описание (необязательно)',
+                      style: TextStyle(
+                        color: Colors.white.withValues(alpha: 0.70),
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    TextField(
+                      controller: descCtrl,
+                      maxLines: 2,
+                      maxLength: 140,
+                      enabled: !saving,
+                      style: const TextStyle(color: Colors.white, fontSize: 13),
+                      onChanged: (_) => setDialogState(() {}),
+                      decoration: InputDecoration(
+                        hintText: 'О чём этот плейлист или под какое настроение...',
+                        hintStyle: const TextStyle(color: Colors.white30),
+                        counterStyle: TextStyle(
+                          color: Colors.white.withValues(alpha: 0.35),
+                          fontSize: 10.5,
+                        ),
+                        filled: true,
+                        fillColor: const Color(0xFF0B0B0F),
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 13,
+                          vertical: 11,
+                        ),
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          borderSide: BorderSide(
+                            color: Colors.white.withValues(alpha: 0.10),
+                          ),
+                        ),
+                        focusedBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          borderSide: BorderSide(
+                            color: Colors.white.withValues(alpha: 0.42),
+                          ),
+                        ),
+                      ),
+                    ),
+
+                    if (existing == null) ...[
+                      const SizedBox(height: 10),
+                      Text(
+                        'Быстрые идеи',
+                        style: TextStyle(
+                          color: Colors.white.withValues(alpha: 0.70),
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      const SizedBox(height: 7),
+                      Wrap(
+                        spacing: 7,
+                        runSpacing: 7,
+                        children: [
+                          for (final tpl in _playlistQuickTemplates)
+                            InkWell(
+                              borderRadius: BorderRadius.circular(9),
+                              onTap: saving
+                                  ? null
+                                  : () => setDialogState(() {
+                                        nameCtrl.text = tpl.$1;
+                                        descCtrl.text = tpl.$2;
+                                        selectedColor = tpl.$3;
+                                        nameError = null;
+                                      }),
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 6,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFF18181F),
+                                  borderRadius: BorderRadius.circular(9),
+                                  border: Border.all(
+                                    color: Colors.white.withValues(alpha: 0.08),
+                                  ),
+                                ),
+                                child: Text(
+                                  tpl.$1,
+                                  style: TextStyle(
+                                    color: Colors.white.withValues(alpha: 0.80),
+                                    fontSize: 11.5,
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ],
+
+                    const SizedBox(height: 16),
+                    Text(
+                      'Цвет обложки',
+                      style: TextStyle(
+                        color: Colors.white.withValues(alpha: 0.70),
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(height: 9),
+                    Wrap(
+                      spacing: 10,
+                      runSpacing: 10,
+                      children: _playlistColorPalette.map((hex) {
+                        final color = parseHex(hex);
+                        final isSelected =
+                            selectedColor.toUpperCase() == hex.toUpperCase();
+                        return GestureDetector(
+                          onTap: saving
+                              ? null
+                              : () => setDialogState(() => selectedColor = hex),
+                          child: AnimatedContainer(
+                            duration: const Duration(milliseconds: 160),
+                            width: 30,
+                            height: 30,
+                            decoration: BoxDecoration(
+                              color: color,
+                              shape: BoxShape.circle,
+                              border: Border.all(
+                                color: isSelected
+                                    ? Colors.white
+                                    : Colors.white.withValues(alpha: 0.14),
+                                width: isSelected ? 2.5 : 1,
+                              ),
+                            ),
+                            child: isSelected
+                                ? const Icon(
+                                    Icons.check_rounded,
+                                    size: 16,
+                                    color: Colors.white,
+                                  )
+                                : null,
+                          ),
+                        );
+                      }).toList(),
+                    ),
+                    const SizedBox(height: 20),
+
+                    // Кнопки действий
+                    Row(
+                      children: [
+                        Expanded(
+                          child: SizedBox(
+                            height: 44,
+                            child: OutlinedButton(
+                              onPressed: saving
+                                  ? null
+                                  : () => Navigator.pop(ctx, null),
+                              style: OutlinedButton.styleFrom(
+                                foregroundColor: Colors.white70,
+                                side: BorderSide(
+                                  color: Colors.white.withValues(alpha: 0.14),
+                                ),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                              ),
+                              child: const Text(
+                                'Отмена',
+                                style: TextStyle(fontWeight: FontWeight.w600),
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          flex: 2,
+                          child: SizedBox(
+                            height: 44,
+                            child: ElevatedButton(
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: Colors.white,
+                                foregroundColor: const Color(0xFF0A0A0D),
+                                disabledBackgroundColor: Colors.white24,
+                                elevation: 0,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                              ),
+                              onPressed: saving
+                                  ? null
+                                  : () async {
+                                      final name = nameCtrl.text.trim();
+                                      if (name.isEmpty) {
+                                        setDialogState(() {
+                                          nameError =
+                                              'Введите название плейлиста';
+                                        });
+                                        return;
+                                      }
+                                      setDialogState(() => saving = true);
+                                      if (existing == null) {
+                                        final created = await ref
+                                            .read(playlistsProvider.notifier)
+                                            .createPlaylist(
+                                              name: name,
+                                              description: descCtrl.text.trim(),
+                                              coverColor: selectedColor,
+                                            );
+                                        if (ctx.mounted) {
+                                          Navigator.pop(ctx, created);
+                                        }
+                                      } else {
+                                        final ok = await ref
+                                            .read(playlistsProvider.notifier)
+                                            .updatePlaylist(
+                                              playlistId: existing.id,
+                                              name: name,
+                                              description: descCtrl.text.trim(),
+                                              coverColor: selectedColor,
+                                            );
+                                        if (ctx.mounted) {
+                                          Navigator.pop(
+                                            ctx,
+                                            ok
+                                                ? existing.copyWith(
+                                                    name: name,
+                                                    description:
+                                                        descCtrl.text.trim(),
+                                                    coverColor: selectedColor,
+                                                  )
+                                                : null,
+                                          );
+                                        }
+                                      }
+                                    },
+                              child: saving
+                                  ? const SizedBox(
+                                      width: 18,
+                                      height: 18,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                        color: Color(0xFF0A0A0D),
+                                      ),
+                                    )
+                                  : Text(
+                                      existing == null
+                                          ? 'Создать плейлист'
+                                          : 'Сохранить',
+                                      style: const TextStyle(
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
                 ),
-              ],
+              ),
             ),
           ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, null),
-            child: const Text('Отмена', style: TextStyle(color: Colors.white54)),
-          ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFF7C4DFF),
-              foregroundColor: Colors.white,
-            ),
-            onPressed: () async {
-              final name = nameCtrl.text.trim();
-              if (name.isEmpty) return;
-              if (existing == null) {
-                final created = await ref
-                    .read(playlistsProvider.notifier)
-                    .createPlaylist(
-                      name: name,
-                      description: descCtrl.text.trim(),
-                      coverColor: selectedColor,
-                    );
-                if (ctx.mounted) Navigator.pop(ctx, created);
-              } else {
-                final ok = await ref
-                    .read(playlistsProvider.notifier)
-                    .updatePlaylist(
-                      playlistId: existing.id,
-                      name: name,
-                      description: descCtrl.text.trim(),
-                      coverColor: selectedColor,
-                    );
-                if (ctx.mounted) {
-                  Navigator.pop(
-                    ctx,
-                    ok
-                        ? existing.copyWith(
-                            name: name,
-                            description: descCtrl.text.trim(),
-                            coverColor: selectedColor,
-                          )
-                        : null,
-                  );
-                }
-              }
-            },
-            child: Text(existing == null ? 'Создать' : 'Сохранить'),
-          ),
-        ],
-      ),
+        );
+      },
     ),
   );
 }
