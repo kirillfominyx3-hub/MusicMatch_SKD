@@ -1,7 +1,7 @@
 part of '../home_screen.dart';
 
 // -----------------------------------------------------------
-// Фирменный бейдж стриминг-платформы (Spotify, SoundCloud, YouTube Music)
+// Тихий бейдж платформы (точка цвета источника + название без рамок)
 // -----------------------------------------------------------
 class _PlatformBadge extends StatelessWidget {
   final String source;
@@ -9,70 +9,68 @@ class _PlatformBadge extends StatelessWidget {
 
   const _PlatformBadge({required this.source, this.isMini = false});
 
+  static Color _sourceColor(String source) {
+    switch (source) {
+      case 'vk':
+        return const Color(0xFF4C9BFF);
+      case 'soundcloud':
+        return const Color(0xFFFF7A33);
+      case 'spotify':
+        return const Color(0xFF1ED760);
+      default:
+        return const Color(0xFFFF5A5A);
+    }
+  }
+
+  static String _sourceLabel(String source) {
+    switch (source) {
+      case 'vk':
+        return 'VK';
+      case 'soundcloud':
+        return 'SoundCloud';
+      case 'spotify':
+        return 'Spotify';
+      default:
+        return 'YouTube';
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    Color color;
-    String label;
-
-    if (source == 'vk') {
-      color = const Color(0xFF0077FF);
-      label = 'VK Музыка';
-    } else if (source == 'soundcloud') {
-      color = const Color(0xFFFF5500);
-      label = 'SoundCloud';
-    } else if (source == 'spotify') {
-      color = const Color(0xFF1ED760);
-      label = 'Spotify';
-    } else {
-      color = const Color(0xFFFF4444);
-      label = 'YouTube';
-    }
+    final color = _sourceColor(source);
+    final label = _sourceLabel(source);
 
     if (isMini) {
       return Container(
-        padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
+        width: 7,
+        height: 7,
         decoration: BoxDecoration(
-          color: Colors.black.withValues(alpha: 0.72),
-          borderRadius: BorderRadius.circular(6),
-          border: Border.all(color: color.withValues(alpha: 0.8), width: 0.8),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            StreamingLogo(source: source, size: 10),
-            const SizedBox(width: 4),
-            Text(
-              label,
-              style: TextStyle(
-                color: color,
-                fontSize: 8.5,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-          ],
+          color: color,
+          shape: BoxShape.circle,
         ),
       );
     }
 
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
-      margin: const EdgeInsets.only(right: 6),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.18),
-        borderRadius: BorderRadius.circular(4),
-        border: Border.all(color: color.withValues(alpha: 0.55), width: 0.8),
-      ),
+    return Padding(
+      padding: const EdgeInsets.only(right: 6),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          StreamingLogo(source: source, size: 10),
+          Container(
+            width: 5,
+            height: 5,
+            decoration: BoxDecoration(
+              color: color,
+              shape: BoxShape.circle,
+            ),
+          ),
           const SizedBox(width: 4),
           Text(
             label,
             style: TextStyle(
-              color: color,
-              fontSize: 9.5,
-              fontWeight: FontWeight.w600,
+              color: Colors.white.withValues(alpha: 0.45),
+              fontSize: 10.5,
+              fontWeight: FontWeight.w500,
             ),
           ),
         ],
@@ -82,7 +80,7 @@ class _PlatformBadge extends StatelessWidget {
 }
 
 // -----------------------------------------------------------
-// Селектор стримингов (Все стриминги, Spotify, SoundCloud, YouTube Music)
+// Минималистичные фильтры-чипы источников (editorial dark)
 // -----------------------------------------------------------
 class _StreamingSourceSelector extends StatelessWidget {
   final String selectedSource;
@@ -94,77 +92,64 @@ class _StreamingSourceSelector extends StatelessWidget {
   });
 
   static const _sources = [
-    ('Все стриминги (Микс)', 'all'),
+    ('Все', 'all'),
     ('Любимые', 'liked'),
     ('VK Музыка', 'vk'),
-    ('Spotify Hits', 'spotify'),
+    ('Spotify', 'spotify'),
     ('SoundCloud', 'soundcloud'),
-    ('YouTube Music', 'youtube'),
+    ('YouTube', 'youtube'),
   ];
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(top: 2, bottom: 10),
-      child: SizedBox(
-        height: 42,
-        child: _HorizontalScrollControls(
-          arrowTop: 7,
-          arrowSize: 28,
-          builder: (controller) => ListView.builder(
-            controller: controller,
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            itemCount: _sources.length,
-            itemBuilder: (context, index) {
-              final item = _sources[index];
-              final isSelected = selectedSource == item.$2;
+    return SizedBox(
+      height: 36,
+      child: _HorizontalScrollControls(
+        arrowTop: 4,
+        arrowSize: 28,
+        builder: (controller) => ListView.builder(
+          controller: controller,
+          scrollDirection: Axis.horizontal,
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          itemCount: _sources.length,
+          itemBuilder: (context, index) {
+            final item = _sources[index];
+            final isSelected = selectedSource == item.$2;
 
-              return GestureDetector(
-                onTap: () => onSourceChanged(item.$2),
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 180),
-                  margin: const EdgeInsets.only(right: 8),
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                  decoration: BoxDecoration(
-                    color: isSelected
-                        ? const Color(0xFF7C4DFF).withValues(alpha: 0.32)
-                        : Colors.white.withValues(alpha: 0.06),
-                    borderRadius: BorderRadius.circular(22),
-                    border: Border.all(
-                      color: isSelected
-                          ? const Color(0xFF00E5FF)
-                          : Colors.white.withValues(alpha: 0.12),
-                      width: isSelected ? 1.5 : 1.0,
+            return Padding(
+              padding: const EdgeInsets.only(right: 8),
+              child: Material(
+                color: isSelected
+                    ? Colors.white
+                    : Colors.white.withValues(alpha: 0.07),
+                borderRadius: BorderRadius.circular(999),
+                child: InkWell(
+                  onTap: () => onSourceChanged(item.$2),
+                  borderRadius: BorderRadius.circular(999),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 15,
+                      vertical: 8,
                     ),
-                    boxShadow: isSelected
-                        ? [
-                            BoxShadow(
-                              color: const Color(0xFF7C4DFF).withValues(alpha: 0.35),
-                              blurRadius: 10,
-                              offset: const Offset(0, 2),
-                            )
-                          ]
-                        : null,
-                  ),
-                  child: Row(
-                    children: [
-                      StreamingLogo(source: item.$2, size: 17),
-                      const SizedBox(width: 8),
-                      Text(
+                    child: Center(
+                      child: Text(
                         item.$1,
                         style: TextStyle(
-                          color: isSelected ? Colors.white : Colors.white70,
+                          color: isSelected
+                              ? const Color(0xFF0A0A0D)
+                              : Colors.white.withValues(alpha: 0.85),
                           fontSize: 12.5,
-                          fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
+                          fontWeight:
+                              isSelected ? FontWeight.w700 : FontWeight.w500,
+                          letterSpacing: -0.1,
                         ),
                       ),
-                    ],
+                    ),
                   ),
                 ),
-              );
-            },
-          ),
+              ),
+            );
+          },
         ),
       ),
     );

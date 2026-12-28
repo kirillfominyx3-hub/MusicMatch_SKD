@@ -1,14 +1,49 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:palette_generator/palette_generator.dart';
 
-import '../../../../core/services/auth_service.dart';
 import '../../../playlists/presentation/playlists_provider.dart';
 import '../../../playlists/presentation/widgets/ai_playlist_sheet.dart';
 import '../player_provider.dart';
 
-/// Флагманский Hero-блок «Моя Волна» + сетка быстрого доступа 2×3 в стиле
-/// Obsidian Wave (Apple Music + Spotify + Яндекс Музыка).
+/// Дефолтный спокойный акцент, когда трек не играет или обложка недоступна.
+const Color kDefaultEditorialAccent = Color(0xFF9EA4B8);
+
+/// Извлекает и кэширует акцентный цвет обложки текущего трека.
+final currentTrackAccentProvider = FutureProvider<Color>((ref) async {
+  final thumb = ref.watch(
+    playerProvider.select((s) => s.currentTrack?.thumbnailUrl),
+  );
+  if (thumb == null ||
+      (!thumb.startsWith('https://') && !thumb.startsWith('http://'))) {
+    return kDefaultEditorialAccent;
+  }
+  try {
+    final palette = await PaletteGenerator.fromImageProvider(
+      CachedNetworkImageProvider(thumb, maxWidth: 96, maxHeight: 96),
+      size: const Size(64, 64),
+      maximumColorCount: 8,
+    ).timeout(const Duration(seconds: 3));
+    final raw = palette.vibrantColor?.color ??
+        palette.lightVibrantColor?.color ??
+        palette.dominantColor?.color ??
+        kDefaultEditorialAccent;
+    final hsl = HSLColor.fromColor(raw);
+    // Нормализуем яркость и насыщенность, чтобы цвет всегда гармонировал с тёмным фоном
+    return hsl
+        .withSaturation(hsl.saturation.clamp(0.18, 0.58))
+        .withLightness(hsl.lightness.clamp(0.42, 0.62))
+        .toColor();
+  } catch (_) {
+    return kDefaultEditorialAccent;
+  }
+});
+
+/// Editorial dark Hero-блок «Моя Волна» + компактная сетка быстрого доступа.
+/// Без неоновых рамок и лишнего визуального шума — фокус на типографике,
+/// обложке/акценте текущего трека и быстром запуске.
 class HomeWaveHeroSection extends ConsumerWidget {
   final VoidCallback onStartWave;
   final ValueChanged<String> onMoodTap;
@@ -23,206 +58,183 @@ class HomeWaveHeroSection extends ConsumerWidget {
     required this.onOpenTastes,
   });
 
-  String _greeting() {
-    final hour = DateTime.now().hour;
-    if (hour >= 5 && hour < 12) return 'Доброе утро';
-    if (hour >= 12 && hour < 18) return 'Добрый день';
-    if (hour >= 18 && hour < 23) return 'Добрый вечер';
-    return 'Ночной эфир';
-  }
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final user = ref.watch(authUserProvider);
     final playlists = ref.watch(playlistsProvider.select((s) => s.playlists));
     final isPlaying = ref.watch(playerProvider.select((s) => s.isPlaying));
+    final currentTrack = ref.watch(playerProvider.select((s) => s.currentTrack));
+    final accent =
+        ref.watch(currentTrackAccentProvider).valueOrNull ??
+            kDefaultEditorialAccent;
     final isWide = MediaQuery.sizeOf(context).width >= 720;
-
-    final name = user?.effectiveName ?? '';
-    final greetingText = name.isNotEmpty ? '${_greeting()}, $name' : _greeting();
 
     return RepaintBoundary(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // 1. Hero-карточка «Моя Волна» (без тяжёлых размытых теней при скролле)
-          Container(
+          // 1. Editorial Hero-карточка «Моя Волна»
+          AnimatedContainer(
+            duration: const Duration(milliseconds: 520),
+            curve: Curves.easeOutCubic,
             width: double.infinity,
-            padding: EdgeInsets.all(isWide ? 22 : 16),
+            padding: EdgeInsets.all(isWide ? 24 : 18),
             decoration: BoxDecoration(
-              gradient: const LinearGradient(
+              borderRadius: BorderRadius.circular(20),
+              gradient: LinearGradient(
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
                 colors: [
-                  Color(0xFF17142B),
-                  Color(0xFF11121B),
-                  Color(0xFF0E1420),
+                  Color.alphaBlend(
+                    accent.withValues(alpha: 0.22),
+                    const Color(0xFF17171D),
+                  ),
+                  const Color(0xFF131318),
+                  const Color(0xFF101014),
                 ],
               ),
-              borderRadius: BorderRadius.circular(22),
               border: Border.all(
-                color: Colors.white.withValues(alpha: 0.09),
+                color: Colors.white.withValues(alpha: 0.06),
                 width: 1,
               ),
             ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            Container(
-                              width: 8,
-                              height: 8,
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                color: isPlaying
-                                    ? const Color(0xFF1ED760)
-                                    : const Color(0xFF00E5FF),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: (isPlaying
-                                            ? const Color(0xFF1ED760)
-                                            : const Color(0xFF00E5FF))
-                                        .withValues(alpha: 0.6),
-                                    blurRadius: 8,
-                                  ),
-                                ],
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              AnimatedContainer(
+                                duration: const Duration(milliseconds: 350),
+                                width: 6,
+                                height: 6,
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  color: isPlaying
+                                      ? const Color(0xFF1ED760)
+                                      : accent,
+                                ),
                               ),
-                            ),
-                            const SizedBox(width: 7),
-                            Text(
-                              'ПЕРСОНАЛЬНЫЙ ПОТОК',
-                              style: TextStyle(
-                                color: Colors.white.withValues(alpha: 0.55),
-                                fontSize: 10.5,
-                                fontWeight: FontWeight.w700,
-                                letterSpacing: 1.2,
+                              const SizedBox(width: 7),
+                              Text(
+                                isPlaying ? 'СЕЙЧАС В ЭФИРЕ' : 'ПЕРСОНАЛЬНЫЙ МИКС',
+                                style: TextStyle(
+                                  color: Colors.white.withValues(alpha: 0.52),
+                                  fontSize: 10.5,
+                                  fontWeight: FontWeight.w600,
+                                  letterSpacing: 1.1,
+                                ),
                               ),
+                            ],
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            'Моя Волна',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: isWide ? 28 : 23,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: -0.7,
+                              height: 1.1,
                             ),
-                          ],
-                        ),
-                        const SizedBox(height: 6),
-                        Text(
-                          greetingText,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: isWide ? 24 : 20,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: -0.5,
                           ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          'Бесконечная волна треков под твоё настроение и вкусы',
-                          style: TextStyle(
-                            color: Colors.white.withValues(alpha: 0.62),
-                            fontSize: 12.5,
+                          const SizedBox(height: 6),
+                          Text(
+                            currentTrack != null && isPlaying
+                                ? '${currentTrack.title} · ${currentTrack.artist}'
+                                : 'Непрерывный поток треков под ваше настроение',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              color: Colors.white.withValues(alpha: 0.58),
+                              fontSize: 13,
+                              fontWeight: FontWeight.w400,
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: 12),
-                  _WavePlayButton(onTap: onStartWave),
-                ],
-              ),
-              const SizedBox(height: 14),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  _MoodChip(
-                    emoji: '🔥',
-                    label: 'Бодрое',
-                    onTap: () => onMoodTap('энергичная музыка драйв'),
-                  ),
-                  _MoodChip(
-                    emoji: '🌙',
-                    label: 'Ночной вайб',
-                    onTap: () => onMoodTap('ночной синтвейв атмосфера'),
-                  ),
-                  _MoodChip(
-                    emoji: '🎧',
-                    label: 'Фокус',
-                    onTap: () => onMoodTap('lo-fi chill beats'),
-                  ),
-                  _MoodChip(
-                    emoji: '✨',
-                    label: 'Собрать с ИИ',
-                    accent: true,
-                    onTap: () => showAiPlaylistGeneratorSheet(context),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
-
-        const SizedBox(height: 14),
-
-        // 2. Сетка быстрого доступа 2×3 (Spotify-style)
-        LayoutBuilder(
-          builder: (context, constraints) {
-            final cols = constraints.maxWidth >= 680 ? 3 : 2;
-            const spacing = 8.0;
-            final tileWidth =
-                (constraints.maxWidth - spacing * (cols - 1)) / cols;
-
-            final tiles = <Widget>[
-              _QuickAccessTile(
-                width: tileWidth,
-                title: 'ИИ-плейлист',
-                subtitle: 'Под настроение',
-                icon: Icons.auto_awesome_rounded,
-                gradient: const [Color(0xFF7C4DFF), Color(0xFF00E5FF)],
-                onTap: () => showAiPlaylistGeneratorSheet(context),
-              ),
-              if (playlists.isNotEmpty)
-                for (final pl in playlists.take(cols == 3 ? 5 : 3))
-                  _QuickAccessTile(
-                    width: tileWidth,
-                    title: pl.name,
-                    subtitle: '${pl.tracks.length} треков',
-                    icon: Icons.queue_music_rounded,
-                    gradient: const [Color(0xFF1F2438), Color(0xFF2B234A)],
-                    onTap: () {
-                      if (pl.tracks.isNotEmpty) {
-                        ref
-                            .read(playerProvider.notifier)
-                            .play(pl.tracks.first, queue: pl.tracks);
-                      } else {
-                        context.go('/playlists');
-                      }
-                    },
-                  )
-              else
-                _QuickAccessTile(
-                  width: tileWidth,
-                  title: 'Плейлисты',
-                  subtitle: 'Создать или VK',
-                  icon: Icons.library_music_rounded,
-                  gradient: const [Color(0xFF3B82F6), Color(0xFF7C4DFF)],
-                  onTap: () => context.go('/playlists'),
+                    const SizedBox(width: 14),
+                    _WavePlayButton(
+                      onTap: onStartWave,
+                      accent: accent,
+                    ),
+                  ],
                 ),
-            ];
+                const SizedBox(height: 18),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    _MoodChip(
+                      label: 'Бодрое',
+                      onTap: () => onMoodTap('энергичная музыка драйв'),
+                    ),
+                    _MoodChip(
+                      label: 'Ночной вайб',
+                      onTap: () => onMoodTap('ночной синтвейв атмосфера'),
+                    ),
+                    _MoodChip(
+                      label: 'Фокус',
+                      onTap: () => onMoodTap('lo-fi chill beats'),
+                    ),
+                    _MoodChip(
+                      label: 'Собрать с ИИ',
+                      icon: Icons.auto_awesome_rounded,
+                      onTap: () => showAiPlaylistGeneratorSheet(context),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
 
-            return Wrap(
-              spacing: spacing,
-              runSpacing: spacing,
-              children: tiles,
-            );
-          },
-        ),
-      ],
+          if (playlists.isNotEmpty) ...[
+            const SizedBox(height: 14),
+            // 2. Компактная сетка быстрого доступа к плейлистам (Spotify editorial style)
+            LayoutBuilder(
+              builder: (context, constraints) {
+                final cols = constraints.maxWidth >= 680 ? 3 : 2;
+                const spacing = 8.0;
+                final tileWidth =
+                    (constraints.maxWidth - spacing * (cols - 1)) / cols;
+                final shown = playlists.take(cols == 3 ? 6 : 4).toList();
+
+                return Wrap(
+                  spacing: spacing,
+                  runSpacing: spacing,
+                  children: [
+                    for (final pl in shown)
+                      _QuickAccessTile(
+                        width: tileWidth,
+                        title: pl.name,
+                        subtitle: '${pl.tracks.length} треков',
+                        coverUrl: pl.tracks.isNotEmpty
+                            ? pl.tracks.first.thumbnailUrl
+                            : null,
+                        onTap: () {
+                          if (pl.tracks.isNotEmpty) {
+                            ref
+                                .read(playerProvider.notifier)
+                                .play(pl.tracks.first, queue: pl.tracks);
+                          } else {
+                            context.go('/playlists');
+                          }
+                        },
+                      ),
+                  ],
+                );
+              },
+            ),
+          ],
+        ],
       ),
     );
   }
@@ -230,8 +242,9 @@ class HomeWaveHeroSection extends ConsumerWidget {
 
 class _WavePlayButton extends StatefulWidget {
   final VoidCallback onTap;
+  final Color accent;
 
-  const _WavePlayButton({required this.onTap});
+  const _WavePlayButton({required this.onTap, required this.accent});
 
   @override
   State<_WavePlayButton> createState() => _WavePlayButtonState();
@@ -253,31 +266,32 @@ class _WavePlayButtonState extends State<_WavePlayButton> {
         onTapCancel: () => setState(() => _pressed = false),
         onTap: widget.onTap,
         child: AnimatedScale(
-          scale: _pressed ? 0.93 : (_hovered ? 1.04 : 1.0),
+          scale: _pressed ? 0.94 : (_hovered ? 1.05 : 1.0),
           duration: const Duration(milliseconds: 140),
           curve: Curves.easeOutCubic,
           child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            height: 48,
+            padding: const EdgeInsets.symmetric(horizontal: 20),
             decoration: BoxDecoration(
-              gradient: const LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [Color(0xFF7C4DFF), Color(0xFF00D4FF)],
-              ),
+              color: Colors.white,
               borderRadius: BorderRadius.circular(999),
             ),
             child: const Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(Icons.play_arrow_rounded, color: Colors.white, size: 22),
+                Icon(
+                  Icons.play_arrow_rounded,
+                  color: Color(0xFF0A0A0D),
+                  size: 22,
+                ),
                 SizedBox(width: 4),
                 Text(
-                  'Волна',
+                  'Слушать',
                   style: TextStyle(
-                    color: Colors.white,
+                    color: Color(0xFF0A0A0D),
                     fontSize: 13.5,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: -0.1,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: -0.2,
                   ),
                 ),
               ],
@@ -290,15 +304,13 @@ class _WavePlayButtonState extends State<_WavePlayButton> {
 }
 
 class _MoodChip extends StatelessWidget {
-  final String emoji;
   final String label;
-  final bool accent;
+  final IconData? icon;
   final VoidCallback onTap;
 
   const _MoodChip({
-    required this.emoji,
     required this.label,
-    this.accent = false,
+    this.icon,
     required this.onTap,
   });
 
@@ -311,29 +323,24 @@ class _MoodChip extends StatelessWidget {
         onTap: onTap,
         borderRadius: BorderRadius.circular(999),
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
+          padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 7),
           decoration: BoxDecoration(
-            color: accent
-                ? const Color(0xFF00E5FF).withValues(alpha: 0.14)
-                : Colors.white.withValues(alpha: 0.06),
+            color: Colors.white.withValues(alpha: 0.08),
             borderRadius: BorderRadius.circular(999),
-            border: Border.all(
-              color: accent
-                  ? const Color(0xFF00E5FF).withValues(alpha: 0.38)
-                  : Colors.white.withValues(alpha: 0.09),
-            ),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(emoji, style: const TextStyle(fontSize: 12.5)),
-              const SizedBox(width: 5),
+              if (icon != null) ...[
+                Icon(icon, size: 13, color: Colors.white.withValues(alpha: 0.85)),
+                const SizedBox(width: 5),
+              ],
               Text(
                 label,
                 style: TextStyle(
-                  color: accent ? const Color(0xFF8EF4FF) : Colors.white.withValues(alpha: 0.88),
+                  color: Colors.white.withValues(alpha: 0.9),
                   fontSize: 12,
-                  fontWeight: accent ? FontWeight.w700 : FontWeight.w500,
+                  fontWeight: FontWeight.w500,
                 ),
               ),
             ],
@@ -348,16 +355,14 @@ class _QuickAccessTile extends StatefulWidget {
   final double width;
   final String title;
   final String subtitle;
-  final IconData icon;
-  final List<Color> gradient;
+  final String? coverUrl;
   final VoidCallback onTap;
 
   const _QuickAccessTile({
     required this.width,
     required this.title,
     required this.subtitle,
-    required this.icon,
-    required this.gradient,
+    this.coverUrl,
     required this.onTap,
   });
 
@@ -370,9 +375,13 @@ class _QuickAccessTileState extends State<_QuickAccessTile> {
 
   @override
   Widget build(BuildContext context) {
+    final hasCover = widget.coverUrl != null &&
+        (widget.coverUrl!.startsWith('https://') ||
+            widget.coverUrl!.startsWith('http://'));
+
     return SizedBox(
       width: widget.width,
-      height: 58,
+      height: 54,
       child: MouseRegion(
         cursor: SystemMouseCursors.click,
         onEnter: (_) => setState(() => _hovered = true),
@@ -380,34 +389,30 @@ class _QuickAccessTileState extends State<_QuickAccessTile> {
         child: GestureDetector(
           onTap: widget.onTap,
           child: AnimatedContainer(
-            duration: const Duration(milliseconds: 160),
+            duration: const Duration(milliseconds: 150),
             decoration: BoxDecoration(
               color: _hovered
-                  ? const Color(0xFF1A1C28)
-                  : const Color(0xFF11121A),
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(
-                color: Colors.white.withValues(alpha: _hovered ? 0.14 : 0.07),
-              ),
+                  ? const Color(0xFF1F1F26)
+                  : const Color(0xFF15151A),
+              borderRadius: BorderRadius.circular(10),
             ),
+            clipBehavior: Clip.antiAlias,
             child: Row(
               children: [
-                Container(
-                  width: 56,
-                  height: 58,
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: widget.gradient,
-                    ),
-                    borderRadius: const BorderRadius.horizontal(
-                      left: Radius.circular(13),
-                    ),
-                  ),
-                  child: Icon(widget.icon, color: Colors.white, size: 22),
+                SizedBox(
+                  width: 54,
+                  height: 54,
+                  child: hasCover
+                      ? CachedNetworkImage(
+                          imageUrl: widget.coverUrl!,
+                          fit: BoxFit.cover,
+                          memCacheWidth: 108,
+                          memCacheHeight: 108,
+                          errorWidget: (_, __, ___) => _tilePlaceholder(),
+                        )
+                      : _tilePlaceholder(),
                 ),
-                const SizedBox(width: 10),
+                const SizedBox(width: 12),
                 Expanded(
                   child: Padding(
                     padding: const EdgeInsets.only(right: 10),
@@ -422,7 +427,7 @@ class _QuickAccessTileState extends State<_QuickAccessTile> {
                           style: const TextStyle(
                             color: Colors.white,
                             fontSize: 13,
-                            fontWeight: FontWeight.w700,
+                            fontWeight: FontWeight.w600,
                           ),
                         ),
                         const SizedBox(height: 1),
@@ -431,7 +436,7 @@ class _QuickAccessTileState extends State<_QuickAccessTile> {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
-                            color: Colors.white.withValues(alpha: 0.48),
+                            color: Colors.white.withValues(alpha: 0.44),
                             fontSize: 11,
                           ),
                         ),
@@ -443,6 +448,17 @@ class _QuickAccessTileState extends State<_QuickAccessTile> {
             ),
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _tilePlaceholder() {
+    return Container(
+      color: const Color(0xFF202028),
+      child: Icon(
+        Icons.queue_music_rounded,
+        color: Colors.white.withValues(alpha: 0.45),
+        size: 20,
       ),
     );
   }

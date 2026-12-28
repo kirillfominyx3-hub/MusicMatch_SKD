@@ -144,42 +144,42 @@ class LiquidBackground extends StatelessWidget {
                         begin: Alignment.topCenter,
                         end: Alignment.bottomCenter,
                         colors: [
-                          Color(0xFF0C0D14),
-                          Color(0xFF09090D),
-                          Color(0xFF07070A),
+                          Color(0xFF0E0E12),
+                          Color(0xFF0A0A0D),
+                          Color(0xFF070709),
                         ],
                       ),
                     ),
                   ),
                 ),
 
-                // 2. Деликатное верхнее свечение Obsidian Velvet
+                // 2. Едва заметное верхнее атмосферное свечение (editorial dark)
                 Positioned(
-                  top: -130,
-                  right: -110,
+                  top: -160,
+                  right: -120,
                   child: IgnorePointer(
                     child: Container(
-                      width: 440,
-                      height: 440,
+                      width: 480,
+                      height: 480,
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
                         gradient: RadialGradient(
                           colors: [
-                            const Color(0xFF7C4DFF).withValues(alpha: 0.11),
-                            const Color(0xFF4F46E5).withValues(alpha: 0.04),
+                            Colors.white.withValues(alpha: 0.035),
+                            const Color(0xFF6366F1).withValues(alpha: 0.025),
                             Colors.transparent,
                           ],
-                          stops: const [0.0, 0.48, 1.0],
+                          stops: const [0.0, 0.5, 1.0],
                         ),
                       ),
                     ),
                   ),
                 ),
 
-                // 3. Мягкий нижний циановый блик
+                // 3. Деликатная глубина внизу
                 Positioned(
-                  bottom: 30,
-                  left: -130,
+                  bottom: 0,
+                  left: -140,
                   child: IgnorePointer(
                     child: Container(
                       width: 420,
@@ -188,11 +188,10 @@ class LiquidBackground extends StatelessWidget {
                         shape: BoxShape.circle,
                         gradient: RadialGradient(
                           colors: [
-                            const Color(0xFF00E5FF).withValues(alpha: 0.065),
-                            const Color(0xFF0EA5E9).withValues(alpha: 0.025),
+                            const Color(0xFF38BDF8).withValues(alpha: 0.018),
                             Colors.transparent,
                           ],
-                          stops: const [0.0, 0.52, 1.0],
+                          stops: const [0.0, 0.65],
                         ),
                       ),
                     ),

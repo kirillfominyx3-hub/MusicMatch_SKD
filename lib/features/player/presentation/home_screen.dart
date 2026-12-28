@@ -1,5 +1,5 @@
 // ============================================================
-// ЭКРАН ГЛАВНОЙ СТРАНИЦЫ (КОМПАКТНЫЙ РЕЖИМ)
+// ЭКРАН ГЛАВНОЙ СТРАНИЦЫ (EDITORIAL DARK)
 // ============================================================
 
 import 'package:flutter/material.dart';
@@ -12,7 +12,6 @@ import '../../../core/domain/track.dart';
 import '../../../core/presentation/app_toast.dart';
 import '../../../core/presentation/home_launch_gate.dart';
 import '../../../core/presentation/music_animations.dart';
-import '../../../core/presentation/streaming_logos.dart';
 import '../../../core/services/music_service.dart';
 import '../../../core/services/music_preferences_service.dart';
 import '../../../core/services/auth_service.dart';
@@ -76,6 +75,14 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
   bool get _isSearchMode =>
       _searchLoading || _searchResults != null || _searchError != null;
+
+  String _greeting() {
+    final hour = DateTime.now().hour;
+    if (hour >= 5 && hour < 12) return 'Доброе утро';
+    if (hour >= 12 && hour < 18) return 'Добрый день';
+    if (hour >= 18 && hour < 23) return 'Добрый вечер';
+    return 'Ночной эфир';
+  }
 
   Future<void> _runSearch(String query) async {
     if (query.trim().isEmpty && _filters.activeCount == 0) {
@@ -272,6 +279,325 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     });
   }
 
+  Widget _buildAccountMenu() {
+    return Consumer(builder: (context, ref, _) {
+      final user = ref.watch(authUserProvider);
+      final display = (user?.displayName.isNotEmpty == true)
+          ? user!.displayName
+          : (user?.username ?? 'Пользователь');
+      final initial = display.isNotEmpty ? display[0].toUpperCase() : '?';
+
+      return PopupMenuButton<String>(
+        tooltip: 'Аккаунт',
+        offset: const Offset(0, 44),
+        color: const Color(0xFF18181F),
+        elevation: 16,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(14),
+          side: BorderSide(color: Colors.white.withValues(alpha: 0.08)),
+        ),
+        icon: Container(
+          width: 34,
+          height: 34,
+          decoration: BoxDecoration(
+            color: Colors.white.withValues(alpha: 0.1),
+            shape: BoxShape.circle,
+            border: Border.all(
+              color: Colors.white.withValues(alpha: 0.14),
+              width: 1,
+            ),
+          ),
+          alignment: Alignment.center,
+          child: Text(
+            initial,
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 13,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ),
+        itemBuilder: (_) => <PopupMenuEntry<String>>[
+          PopupMenuItem<String>(
+            enabled: false,
+            height: 48,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Text(
+                  display,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w700,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                if (user?.email.isNotEmpty == true)
+                  Text(
+                    user!.email,
+                    style: const TextStyle(
+                      color: Colors.white54,
+                      fontSize: 11,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+              ],
+            ),
+          ),
+          const PopupMenuDivider(height: 8),
+          const PopupMenuItem<String>(
+            value: 'profile',
+            child: Row(
+              children: [
+                Icon(Icons.person_outline_rounded, size: 18, color: Colors.white70),
+                SizedBox(width: 10),
+                Text('Профиль', style: TextStyle(color: Colors.white, fontSize: 13)),
+              ],
+            ),
+          ),
+          const PopupMenuItem<String>(
+            value: 'tastes',
+            child: Row(
+              children: [
+                Icon(Icons.tune_rounded, size: 18, color: Colors.white70),
+                SizedBox(width: 10),
+                Text('Музыкальные вкусы', style: TextStyle(color: Colors.white, fontSize: 13)),
+              ],
+            ),
+          ),
+          const PopupMenuItem<String>(
+            value: 'settings',
+            child: Row(
+              children: [
+                Icon(Icons.settings_outlined, size: 18, color: Colors.white70),
+                SizedBox(width: 10),
+                Text('Настройки', style: TextStyle(color: Colors.white, fontSize: 13)),
+              ],
+            ),
+          ),
+          const PopupMenuDivider(height: 8),
+          const PopupMenuItem<String>(
+            value: 'logout',
+            child: Row(
+              children: [
+                Icon(Icons.logout_rounded, size: 18, color: Colors.redAccent),
+                SizedBox(width: 10),
+                Text('Выйти', style: TextStyle(color: Colors.redAccent, fontSize: 13)),
+              ],
+            ),
+          ),
+        ],
+        onSelected: (v) {
+          if (v == 'profile') {
+            context.go('/profile');
+          } else if (v == 'tastes') {
+            _openPreferencesEditor();
+          } else if (v == 'settings') {
+            Navigator.of(context, rootNavigator: true).push(
+              MaterialPageRoute(builder: (_) => const ProfileSettingsPage()),
+            );
+          } else if (v == 'logout') {
+            ref.read(authServiceProvider).logout();
+            ref.read(needsTasteOnboardingProvider.notifier).state = false;
+            ref.read(authUserProvider.notifier).state = null;
+            context.go('/login');
+          }
+        },
+      );
+    });
+  }
+
+  Widget _buildSearchField() {
+    return Row(
+      children: [
+        Expanded(
+          child: SizedBox(
+            height: 42,
+            child: TextField(
+              controller: _searchCtrl,
+              style: const TextStyle(color: Colors.white, fontSize: 13.5),
+              textInputAction: TextInputAction.search,
+              onSubmitted: _runSearch,
+              onChanged: (_) => setState(() {}),
+              decoration: InputDecoration(
+                hintText: 'Треки, артисты или ссылка VK',
+                hintStyle: TextStyle(
+                  color: Colors.white.withValues(alpha: 0.38),
+                  fontSize: 13,
+                ),
+                prefixIcon: Icon(
+                  Icons.search_rounded,
+                  size: 19,
+                  color: Colors.white.withValues(alpha: 0.5),
+                ),
+                suffixIcon: _searchLoading
+                    ? const Padding(
+                        padding: EdgeInsets.all(11),
+                        child: SizedBox(
+                          width: 15,
+                          height: 15,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: Colors.white70,
+                          ),
+                        ),
+                      )
+                    : (_searchCtrl.text.isNotEmpty || _isSearchMode)
+                        ? IconButton(
+                            icon: Icon(
+                              Icons.close_rounded,
+                              size: 18,
+                              color: Colors.white.withValues(alpha: 0.55),
+                            ),
+                            tooltip: 'Очистить поиск',
+                            onPressed: _clearSearch,
+                          )
+                        : null,
+                filled: true,
+                isDense: true,
+                fillColor: Colors.white.withValues(alpha: 0.07),
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 10,
+                ),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(999),
+                  borderSide: BorderSide.none,
+                ),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(999),
+                  borderSide: BorderSide.none,
+                ),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(999),
+                  borderSide: BorderSide(
+                    color: Colors.white.withValues(alpha: 0.22),
+                    width: 1,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(width: 8),
+        Stack(
+          clipBehavior: Clip.none,
+          children: [
+            Material(
+              color: _filters.activeCount > 0
+                  ? Colors.white
+                  : Colors.white.withValues(alpha: 0.07),
+              shape: const CircleBorder(),
+              child: InkWell(
+                onTap: _openSearchFilterSheet,
+                customBorder: const CircleBorder(),
+                child: SizedBox(
+                  width: 42,
+                  height: 42,
+                  child: Icon(
+                    Icons.tune_rounded,
+                    size: 19,
+                    color: _filters.activeCount > 0
+                        ? const Color(0xFF0A0A0D)
+                        : Colors.white.withValues(alpha: 0.78),
+                  ),
+                ),
+              ),
+            ),
+            if (_filters.activeCount > 0)
+              Positioned(
+                right: 0,
+                top: 0,
+                child: Container(
+                  padding: const EdgeInsets.all(4),
+                  decoration: const BoxDecoration(
+                    color: Color(0xFF1ED760),
+                    shape: BoxShape.circle,
+                  ),
+                  child: Text(
+                    '${_filters.activeCount}',
+                    style: const TextStyle(
+                      fontSize: 9,
+                      color: Color(0xFF0A0A0D),
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _buildSectionHeader({
+    required String title,
+    String? actionLabel,
+    VoidCallback? onAction,
+    String? meta,
+  }) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 26, 16, 12),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.baseline,
+        textBaseline: TextBaseline.alphabetic,
+        children: [
+          Expanded(
+            child: Row(
+              children: [
+                Flexible(
+                  child: Text(
+                    title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 19,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: -0.4,
+                    ),
+                  ),
+                ),
+                if (meta != null) ...[
+                  const SizedBox(width: 8),
+                  Text(
+                    meta,
+                    style: TextStyle(
+                      color: Colors.white.withValues(alpha: 0.4),
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          if (actionLabel != null && onAction != null)
+            TextButton(
+              onPressed: onAction,
+              style: TextButton.styleFrom(
+                foregroundColor: Colors.white.withValues(alpha: 0.58),
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                minimumSize: Size.zero,
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              ),
+              child: Text(
+                actionLabel,
+                style: const TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     ref.listen<bool>(needsTasteOnboardingProvider, (prev, next) {
@@ -288,830 +614,509 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         });
       }
     });
-    final searchHistory = ref.watch(searchHistoryProvider);
-    return Scaffold(
-      appBar: AppBar(
-        toolbarHeight: 46,
-        title: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 24,
-              height: 24,
-              decoration: const BoxDecoration(
-                gradient: LinearGradient(
-                  colors: [Color(0xFF7C4DFF), Color(0xFF03DAC6)],
-                ),
-                shape: BoxShape.circle,
-              ),
-              child: const Icon(Icons.music_note, size: 14, color: Colors.white),
-            ),
-            const SizedBox(width: 8),
-            const Text('MusicMatch', style: TextStyle(fontSize: 16)),
-          ],
-        ),
-        actions: [
-          Consumer(builder: (context, ref, _) {
-            final user = ref.watch(authUserProvider);
-            final display = (user?.displayName.isNotEmpty == true)
-                ? user!.displayName
-                : (user?.username ?? 'Пользователь');
-            final initial =
-                display.isNotEmpty ? display[0].toUpperCase() : '?';
 
-            return PopupMenuButton<String>(
-              tooltip: 'Аккаунт',
-              offset: const Offset(0, 44),
-              color: const Color(0xFF171529),
-              elevation: 14,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16),
-                side: BorderSide(
-                  color: Colors.white.withValues(alpha: 0.12),
-                ),
-              ),
-              icon: CircleAvatar(
-                radius: 15,
-                backgroundColor: const Color(0xFF7C4DFF),
-                child: Text(
-                  initial,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ),
-              itemBuilder: (_) => <PopupMenuEntry<String>>[
-                PopupMenuItem<String>(
-                  enabled: false,
-                  height: 52,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Text(
-                        display,
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 14,
-                          fontWeight: FontWeight.w700,
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      if (user?.email.isNotEmpty == true)
-                        Text(
-                          user!.email,
-                          style: const TextStyle(
-                            color: Colors.white54,
-                            fontSize: 11,
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                    ],
-                  ),
-                ),
-                const PopupMenuDivider(height: 8),
-                const PopupMenuItem<String>(
-                  value: 'profile',
-                  child: Row(
-                    children: [
-                      Icon(Icons.person_outline_rounded,
-                          size: 18, color: Colors.white70),
-                      SizedBox(width: 10),
-                      Text('Мой профиль',
-                          style: TextStyle(color: Colors.white, fontSize: 13)),
-                    ],
-                  ),
-                ),
-                const PopupMenuItem<String>(
-                  value: 'settings',
-                  child: Row(
-                    children: [
-                      Icon(Icons.settings_outlined,
-                          size: 18, color: Colors.white70),
-                      SizedBox(width: 10),
-                      Text('Настройки',
-                          style: TextStyle(color: Colors.white, fontSize: 13)),
-                    ],
-                  ),
-                ),
-                const PopupMenuDivider(height: 8),
-                const PopupMenuItem<String>(
-                  value: 'logout',
-                  child: Row(
-                    children: [
-                      Icon(Icons.logout_rounded,
-                          size: 18, color: Colors.redAccent),
-                      SizedBox(width: 10),
-                      Text('Выйти',
-                          style:
-                              TextStyle(color: Colors.redAccent, fontSize: 13)),
-                    ],
-                  ),
-                ),
-              ],
-              onSelected: (v) {
-                if (v == 'profile') {
-                  context.go('/profile');
-                } else if (v == 'liked') {
-                  _onSourceChanged('liked');
-                } else if (v == 'tastes') {
-                  _openPreferencesEditor();
-                } else if (v == 'settings') {
-                  Navigator.of(context, rootNavigator: true).push(
-                    MaterialPageRoute(
-                      builder: (_) => const ProfileSettingsPage(),
+    final user = ref.watch(authUserProvider);
+    final searchHistory = ref.watch(searchHistoryProvider);
+    final accent =
+        ref.watch(currentTrackAccentProvider).valueOrNull ??
+            kDefaultEditorialAccent;
+    final isWide = MediaQuery.sizeOf(context).width >= 720;
+    final name = user?.effectiveName ?? '';
+    final greetingText = name.isNotEmpty ? '${_greeting()}, $name' : _greeting();
+
+    return Scaffold(
+      backgroundColor: Colors.transparent,
+      body: AnimatedContainer(
+        duration: const Duration(milliseconds: 650),
+        curve: Curves.easeOutCubic,
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            stops: const [0.0, 0.28, 1.0],
+            colors: [
+              accent.withValues(alpha: 0.14),
+              accent.withValues(alpha: 0.03),
+              Colors.transparent,
+            ],
+          ),
+        ),
+        child: SafeArea(
+          bottom: false,
+          child: RefreshIndicator(
+            color: Colors.white,
+            backgroundColor: const Color(0xFF18181F),
+            onRefresh: () async {
+              setState(_loadData);
+            },
+            child: CustomScrollView(
+              slivers: [
+                // Единый editorial header: приветствие + поиск + аккаунт
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: EdgeInsets.fromLTRB(
+                      16,
+                      isWide ? 18 : 12,
+                      16,
+                      isWide ? 16 : 12,
                     ),
-                  );
-                } else if (v == 'logout') {
-                  ref.read(authServiceProvider).logout();
-                  ref.read(needsTasteOnboardingProvider.notifier).state = false;
-                  ref.read(authUserProvider.notifier).state = null;
-                  context.go('/login');
-                }
-              },
-            );
-          }),
-        ],
-      ),
-      body: RefreshIndicator(
-        onRefresh: () async {
-          setState(_loadData);
-        },
-        child: CustomScrollView(
-          slivers: [
-            // Заголовок и встроенная строка поиска музыки
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Expanded(
-                          child: SizedBox(
-                            height: 46,
-                            child: TextField(
-                              controller: _searchCtrl,
-                              style: const TextStyle(color: Colors.white, fontSize: 13.5),
-                              textInputAction: TextInputAction.search,
-                              onSubmitted: _runSearch,
-                              onChanged: (_) => setState(() {}),
-                              decoration: InputDecoration(
-                                hintText: 'Поиск треков, артистов или ссылки VK...',
-                                hintStyle: const TextStyle(color: Colors.white38, fontSize: 13),
-                                prefixIcon: const Icon(Icons.search_rounded, size: 19, color: Colors.white54),
-                                suffixIcon: _searchLoading
-                                    ? const Padding(
-                                        padding: EdgeInsets.all(11),
-                                        child: SizedBox(
-                                          width: 16,
-                                          height: 16,
-                                          child: CircularProgressIndicator(strokeWidth: 2),
-                                        ),
-                                      )
-                                    : (_searchCtrl.text.isNotEmpty || _isSearchMode)
-                                        ? IconButton(
-                                            icon: const Icon(Icons.clear, size: 18, color: Colors.white54),
-                                            tooltip: 'Очистить поиск',
-                                            onPressed: _clearSearch,
-                                          )
-                                        : null,
-                                filled: true,
-                                isDense: true,
-                                fillColor: const Color(0xFF11121A),
-                                contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                                border: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(14),
-                                  borderSide: BorderSide(color: Colors.white.withValues(alpha: 0.08)),
-                                ),
-                                enabledBorder: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(14),
-                                  borderSide: BorderSide(color: Colors.white.withValues(alpha: 0.08)),
-                                ),
-                                focusedBorder: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(14),
-                                  borderSide: const BorderSide(color: Color(0xFF00E5FF), width: 1.2),
+                        if (isWide)
+                          Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  greetingText,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 26,
+                                    fontWeight: FontWeight.w800,
+                                    letterSpacing: -0.7,
+                                  ),
                                 ),
                               ),
+                              const SizedBox(width: 20),
+                              ConstrainedBox(
+                                constraints: const BoxConstraints(maxWidth: 360),
+                                child: _buildSearchField(),
+                              ),
+                              const SizedBox(width: 10),
+                              _buildAccountMenu(),
+                            ],
+                          )
+                        else ...[
+                          Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  greetingText,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 22,
+                                    fontWeight: FontWeight.w800,
+                                    letterSpacing: -0.6,
+                                  ),
+                                ),
+                              ),
+                              _buildAccountMenu(),
+                            ],
+                          ),
+                          const SizedBox(height: 12),
+                          _buildSearchField(),
+                        ],
+                        if (!_isSearchMode && searchHistory.isNotEmpty)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 6),
+                            child: SearchHistorySection(
+                              history: searchHistory,
+                              compact: true,
+                              initiallyExpanded: false,
+                              onSelect: (q) {
+                                _searchCtrl.text = q;
+                                _runSearch(q);
+                              },
+                              onRemove: (q) => ref
+                                  .read(searchHistoryProvider.notifier)
+                                  .removeQuery(q),
+                              onClearAll: () {
+                                ref
+                                    .read(searchHistoryProvider.notifier)
+                                    .clearAll();
+                                AppToast.show(context, 'История поиска очищена');
+                              },
                             ),
                           ),
-                        ),
-                        const SizedBox(width: 8),
-                        Stack(
-                          clipBehavior: Clip.none,
-                          children: [
-                            Container(
-                              height: 46,
-                              width: 46,
-                              decoration: BoxDecoration(
-                                color: _filters.activeCount > 0
-                                    ? const Color(0xFF7C4DFF).withValues(alpha: 0.25)
-                                    : const Color(0xFF11121A),
-                                borderRadius: BorderRadius.circular(14),
-                                border: Border.all(
-                                  color: _filters.activeCount > 0
-                                      ? const Color(0xFF00E5FF)
-                                      : Colors.white.withValues(alpha: 0.08),
+                      ],
+                    ),
+                  ),
+                ),
+
+                if (_isSearchMode) ...[
+                  SliverToBoxAdapter(
+                    child: _buildSectionHeader(
+                      title: _searchLoading ? 'Поиск...' : 'Результаты',
+                      meta: _searchLoading
+                          ? null
+                          : '${_searchResults?.length ?? 0}',
+                      actionLabel: 'К ленте',
+                      onAction: _clearSearch,
+                    ),
+                  ),
+                  if (_searchLoading)
+                    const SliverToBoxAdapter(
+                      child: Padding(
+                        padding: EdgeInsets.symmetric(vertical: 8),
+                        child: HomeVerticalFeedSkeleton(count: 6),
+                      ),
+                    )
+                  else if (_searchError != null)
+                    SliverToBoxAdapter(
+                      child: Padding(
+                        padding: const EdgeInsets.all(24),
+                        child: Center(
+                          child: Column(
+                            children: [
+                              Text(
+                                _searchError!,
+                                textAlign: TextAlign.center,
+                                style: const TextStyle(
+                                  color: Colors.redAccent,
+                                  fontSize: 13,
                                 ),
                               ),
-                              child: IconButton(
-                                icon: Icon(
-                                  Icons.tune,
-                                  size: 19,
-                                  color: _filters.activeCount > 0
-                                      ? const Color(0xFF00E5FF)
-                                      : Colors.white70,
+                              const SizedBox(height: 12),
+                              TextButton(
+                                onPressed: () => _runSearch(_searchCtrl.text),
+                                style: TextButton.styleFrom(
+                                  foregroundColor: const Color(0xFF0A0A0D),
+                                  backgroundColor: Colors.white,
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 20,
+                                    vertical: 10,
+                                  ),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(999),
+                                  ),
                                 ),
-                                tooltip: 'Фильтр поиска',
-                                onPressed: _openSearchFilterSheet,
+                                child: const Text(
+                                  'Повторить',
+                                  style: TextStyle(fontWeight: FontWeight.w600),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    )
+                  else if (_searchResults != null && _searchResults!.isEmpty)
+                    const SliverToBoxAdapter(
+                      child: Padding(
+                        padding:
+                            EdgeInsets.symmetric(vertical: 48, horizontal: 24),
+                        child: Center(
+                          child: Text(
+                            'Ничего не найдено. Попробуйте другой запрос или сбросьте фильтры.',
+                            textAlign: TextAlign.center,
+                            style:
+                                TextStyle(color: Colors.white54, fontSize: 13),
+                          ),
+                        ),
+                      ),
+                    )
+                  else if (_searchResults != null)
+                    SliverFixedExtentList(
+                      itemExtent: 64.0,
+                      delegate: SliverChildBuilderDelegate(
+                        (context, index) => _TrackTile(
+                          track: _searchResults![index],
+                          queue: _searchResults!,
+                        ),
+                        childCount: _searchResults!.length,
+                      ),
+                    ),
+                ] else ...[
+                  // Чистые фильтры-чипы источников
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: const EdgeInsets.only(bottom: 16),
+                      child: _StreamingSourceSelector(
+                        selectedSource: _selectedSource,
+                        onSourceChanged: _onSourceChanged,
+                      ),
+                    ),
+                  ),
+
+                  // Hero «Моя Волна» + быстрые плейлисты (только на вкладке «Все»)
+                  if (_selectedSource == 'all')
+                    SliverToBoxAdapter(
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
+                        child: HomeWaveHeroSection(
+                          onStartWave: _startWave,
+                          onMoodTap: (q) {
+                            _searchCtrl.text = q;
+                            _runSearch(q);
+                          },
+                          onOpenLiked: () => _onSourceChanged('liked'),
+                          onOpenTastes: _openPreferencesEditor,
+                        ),
+                      ),
+                    ),
+
+                  if (_selectedSource == 'liked') ...[
+                    SliverToBoxAdapter(
+                      child: Consumer(
+                        builder: (ctx, cRef, _) {
+                          final likedState = cRef.watch(likedTracksProvider);
+                          return _buildSectionHeader(
+                            title: 'Любимые треки',
+                            meta: '${likedState.tracks.length}',
+                          );
+                        },
+                      ),
+                    ),
+                    Consumer(
+                      builder: (ctx, cRef, _) {
+                        final likedTracks =
+                            cRef.watch(likedTracksProvider).tracks;
+                        if (likedTracks.isEmpty) {
+                          return const SliverToBoxAdapter(
+                            child: Padding(
+                              padding: EdgeInsets.symmetric(
+                                horizontal: 24,
+                                vertical: 56,
+                              ),
+                              child: Column(
+                                children: [
+                                  Icon(
+                                    Icons.favorite_border_rounded,
+                                    color: Colors.white24,
+                                    size: 44,
+                                  ),
+                                  SizedBox(height: 12),
+                                  Text(
+                                    'Пока нет любимых треков',
+                                    style: TextStyle(
+                                      color: Colors.white70,
+                                      fontSize: 15,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                  SizedBox(height: 6),
+                                  Text(
+                                    'Отметьте сердечком любой трек в ленте или плеере',
+                                    textAlign: TextAlign.center,
+                                    style: TextStyle(
+                                      color: Colors.white38,
+                                      fontSize: 13,
+                                    ),
+                                  ),
+                                ],
                               ),
                             ),
-                            if (_filters.activeCount > 0)
-                              Positioned(
-                                right: -3,
-                                top: -3,
-                                child: Container(
-                                  padding: const EdgeInsets.all(4),
-                                  decoration: const BoxDecoration(
-                                    color: Color(0xFF7C4DFF),
-                                    shape: BoxShape.circle,
+                          );
+                        }
+                        return SliverFixedExtentList(
+                          itemExtent: 64.0,
+                          delegate: SliverChildBuilderDelegate(
+                            (context, index) => _TrackTile(
+                              track: likedTracks[index],
+                              queue: likedTracks,
+                            ),
+                            childCount: likedTracks.length,
+                          ),
+                        );
+                      },
+                    ),
+                  ] else ...[
+                    if (_selectedSource == 'all') ...[
+                      SliverToBoxAdapter(
+                        child: _buildSectionHeader(
+                          title: 'Для вас',
+                          actionLabel: _userPrefs.isEmpty
+                              ? 'Настроить вкусы'
+                              : 'Изменить вкусы',
+                          onAction: _openPreferencesEditor,
+                        ),
+                      ),
+                      SliverToBoxAdapter(
+                        child: FutureBuilder<List<Track>>(
+                          future: _forYouFuture,
+                          builder: (context, snap) {
+                            if (snap.connectionState ==
+                                ConnectionState.waiting) {
+                              return const HomeHorizontalFeedSkeleton();
+                            }
+                            if (snap.hasData && snap.data!.isNotEmpty) {
+                              return _HorizontalTrackList(tracks: snap.data!);
+                            }
+                            if (snap.hasError) {
+                              return const SizedBox.shrink();
+                            }
+                            return const HomeHorizontalFeedSkeleton();
+                          },
+                        ),
+                      ),
+                    ],
+
+                    // Тренды
+                    SliverToBoxAdapter(
+                      child: _buildSectionHeader(
+                        title: 'В тренде',
+                        meta: _selectedSource == 'all'
+                            ? null
+                            : _selectedSource == 'vk'
+                                ? 'VK Музыка'
+                                : _selectedSource == 'spotify'
+                                    ? 'Spotify'
+                                    : _selectedSource == 'soundcloud'
+                                        ? 'SoundCloud'
+                                        : 'YouTube Music',
+                      ),
+                    ),
+                    SliverToBoxAdapter(
+                      child: FutureBuilder<List<Track>>(
+                        future: _trendingFuture,
+                        builder: (context, snap) {
+                          if (snap.hasData && snap.data!.isNotEmpty) {
+                            return _HorizontalTrackList(tracks: snap.data!);
+                          }
+                          if (snap.hasError ||
+                              (snap.hasData && snap.data!.isEmpty)) {
+                            return _RetryTracksWidget(
+                              onRetry: () => setState(_loadData),
+                            );
+                          }
+                          return const HomeHorizontalFeedSkeleton();
+                        },
+                      ),
+                    ),
+
+                    if (_selectedSource == 'all') ...[
+                      SliverToBoxAdapter(
+                        child: _buildSectionHeader(
+                          title: 'VK Музыка',
+                          meta: 'Чарт и новинки',
+                        ),
+                      ),
+                      SliverToBoxAdapter(
+                        child: FutureBuilder<List<Track>>(
+                          future: _vkHitsFuture,
+                          builder: (context, snap) {
+                            if (snap.hasData && snap.data!.isNotEmpty) {
+                              return _HorizontalTrackList(tracks: snap.data!);
+                            }
+                            return const SizedBox.shrink();
+                          },
+                        ),
+                      ),
+                      SliverToBoxAdapter(
+                        child: _buildSectionHeader(
+                          title: 'SoundCloud',
+                          meta: 'Phonk & Underground',
+                        ),
+                      ),
+                      SliverToBoxAdapter(
+                        child: FutureBuilder<List<Track>>(
+                          future: _soundCloudViralFuture,
+                          builder: (context, snap) {
+                            if (snap.hasData && snap.data!.isNotEmpty) {
+                              return _HorizontalTrackList(tracks: snap.data!);
+                            }
+                            return const SizedBox.shrink();
+                          },
+                        ),
+                      ),
+                    ],
+
+                    // Вертикальная лента рекомендаций
+                    SliverToBoxAdapter(
+                      child: _buildSectionHeader(
+                        title: _selectedSource == 'all'
+                            ? 'Подборка треков'
+                            : _selectedSource == 'vk'
+                                ? 'Топ чарт'
+                                : _selectedSource == 'spotify'
+                                    ? 'Топ чарты'
+                                    : _selectedSource == 'soundcloud'
+                                        ? 'Трендовое'
+                                        : 'Хиты',
+                        meta: _selectedSource == 'all' ? 'Микс платформ' : null,
+                      ),
+                    ),
+                    FutureBuilder<List<Track>>(
+                      future: _recommendedFuture,
+                      builder: (context, snap) {
+                        if (snap.hasData && snap.data!.isNotEmpty) {
+                          final allTracks = snap.data!;
+                          final visibleCount =
+                              allTracks.length < _visibleFeedCount
+                                  ? allTracks.length
+                                  : _visibleFeedCount;
+                          final remaining = allTracks.length - visibleCount;
+
+                          return SliverMainAxisGroup(
+                            slivers: [
+                              SliverFixedExtentList(
+                                itemExtent: 64.0,
+                                delegate: SliverChildBuilderDelegate(
+                                  (context, index) => RepaintBoundary(
+                                    child: _TrackTile(
+                                      track: allTracks[index],
+                                      queue: allTracks,
+                                    ),
                                   ),
-                                  child: Text(
-                                    '${_filters.activeCount}',
-                                    style: const TextStyle(
-                                      fontSize: 9,
-                                      color: Colors.white,
-                                      fontWeight: FontWeight.bold,
+                                  childCount: visibleCount,
+                                ),
+                              ),
+                              if (remaining > 0)
+                                SliverToBoxAdapter(
+                                  child: Padding(
+                                    padding: const EdgeInsets.fromLTRB(
+                                        16, 16, 16, 8),
+                                    child: Center(
+                                      child: TextButton(
+                                        onPressed: () {
+                                          setState(() {
+                                            _visibleFeedCount += _feedPageSize;
+                                          });
+                                        },
+                                        style: TextButton.styleFrom(
+                                          foregroundColor: Colors.white,
+                                          backgroundColor: Colors.white
+                                              .withValues(alpha: 0.08),
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 24,
+                                            vertical: 12,
+                                          ),
+                                          shape: RoundedRectangleBorder(
+                                            borderRadius:
+                                                BorderRadius.circular(999),
+                                          ),
+                                        ),
+                                        child: Text(
+                                          'Показать ещё ($remaining)',
+                                          style: const TextStyle(
+                                            fontSize: 13,
+                                            fontWeight: FontWeight.w600,
+                                          ),
+                                        ),
+                                      ),
                                     ),
                                   ),
                                 ),
-                              ),
-                          ],
-                        ),
-                      ],
-                    ),
-                    if (!_isSearchMode && searchHistory.isNotEmpty)
-                      SearchHistorySection(
-                        history: searchHistory,
-                        compact: true,
-                        initiallyExpanded: false,
-                        onSelect: (q) {
-                          _searchCtrl.text = q;
-                          _runSearch(q);
-                        },
-                        onRemove: (q) =>
-                            ref.read(searchHistoryProvider.notifier).removeQuery(q),
-                        onClearAll: () {
-                          ref.read(searchHistoryProvider.notifier).clearAll();
-                          AppToast.show(context, 'История поиска очищена');
-                        },
-                      ),
-                    if (!_isSearchMode) ...[
-                      const SizedBox(height: 14),
-                      HomeWaveHeroSection(
-                        onStartWave: _startWave,
-                        onMoodTap: (q) {
-                          _searchCtrl.text = q;
-                          _runSearch(q);
-                        },
-                        onOpenLiked: () => _onSourceChanged('liked'),
-                        onOpenTastes: _openPreferencesEditor,
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-            ),
-
-            if (_isSearchMode) ...[
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(
-                        _searchLoading
-                            ? 'Ищем треки...'
-                            : 'Результаты поиска (${_searchResults?.length ?? 0})',
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 15,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      TextButton.icon(
-                        onPressed: _clearSearch,
-                        icon: const Icon(Icons.arrow_back, size: 15, color: Color(0xFF00E5FF)),
-                        label: const Text(
-                          'К ленте',
-                          style: TextStyle(color: Color(0xFF00E5FF), fontSize: 12),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              if (_searchLoading)
-                const SliverToBoxAdapter(
-                  child: Padding(
-                    padding: EdgeInsets.symmetric(vertical: 8),
-                    child: HomeVerticalFeedSkeleton(count: 6),
-                  ),
-                )
-              else if (_searchError != null)
-                SliverToBoxAdapter(
-                  child: Padding(
-                    padding: const EdgeInsets.all(24),
-                    child: Center(
-                      child: Column(
-                        children: [
-                          Text(
-                            _searchError!,
-                            textAlign: TextAlign.center,
-                            style: const TextStyle(color: Colors.redAccent, fontSize: 13),
-                          ),
-                          const SizedBox(height: 10),
-                          ElevatedButton(
-                            onPressed: () => _runSearch(_searchCtrl.text),
-                            child: const Text('Повторить'),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                )
-              else if (_searchResults != null && _searchResults!.isEmpty)
-                const SliverToBoxAdapter(
-                  child: Padding(
-                    padding: EdgeInsets.symmetric(vertical: 44, horizontal: 24),
-                    child: Center(
-                      child: Text(
-                        'Ничего не найдено. Попробуйте другой запрос или сбросьте фильтры.',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(color: Colors.white54, fontSize: 13),
-                      ),
-                    ),
-                  ),
-                )
-              else if (_searchResults != null)
-                SliverList(
-                  delegate: SliverChildBuilderDelegate(
-                    (context, index) => _TrackTile(
-                      track: _searchResults![index],
-                      queue: _searchResults!,
-                    ),
-                    childCount: _searchResults!.length,
-                  ),
-                ),
-            ] else ...[
-            // Селектор стримингов (Все стриминги, Любимые, Spotify, SoundCloud, YouTube Music)
-            SliverToBoxAdapter(
-              child: _StreamingSourceSelector(
-                selectedSource: _selectedSource,
-                onSourceChanged: _onSourceChanged,
-              ),
-            ),
-
-            if (_selectedSource == 'liked') ...[
-              SliverToBoxAdapter(
-                child: Consumer(
-                  builder: (ctx, cRef, _) {
-                    final likedState = cRef.watch(likedTracksProvider);
-                    return Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 18, 16, 8),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Text(
-                            '❤️ Любимые треки (${likedState.tracks.length})',
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 16,
-                              fontWeight: FontWeight.bold,
+                            ],
+                          );
+                        }
+                        if (snap.hasError ||
+                            (snap.hasData && snap.data!.isEmpty)) {
+                          return SliverToBoxAdapter(
+                            child: _RetryTracksWidget(
+                              onRetry: () => setState(_loadData),
                             ),
-                          ),
-                          if (likedState.isLoading)
-                            const SizedBox(
-                              width: 16,
-                              height: 16,
-                              child: CircularProgressIndicator(strokeWidth: 2),
-                            ),
-                        ],
-                      ),
-                    );
-                  },
-                ),
-              ),
-              Consumer(
-                builder: (ctx, cRef, _) {
-                  final likedTracks = cRef.watch(likedTracksProvider).tracks;
-                  if (likedTracks.isEmpty) {
-                    return SliverToBoxAdapter(
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 48),
-                        child: Column(
-                          children: const [
-                            Icon(Icons.favorite_border, color: Colors.white30, size: 48),
-                            SizedBox(height: 12),
-                            Text(
-                              'Пока нет любимых треков',
-                              style: TextStyle(color: Colors.white70, fontSize: 15, fontWeight: FontWeight.w600),
-                            ),
-                            SizedBox(height: 6),
-                            Text(
-                              'Нажмите ❤️ на любом треке в ленте, поиске или плеере',
-                              textAlign: TextAlign.center,
-                              style: TextStyle(color: Colors.white38, fontSize: 13),
-                            ),
-                          ],
-                        ),
-                      ),
-                    );
-                  }
-                  return SliverList(
-                    delegate: SliverChildBuilderDelegate(
-                      (context, index) => _TrackTile(
-                        track: likedTracks[index],
-                        queue: likedTracks,
-                      ),
-                      childCount: likedTracks.length,
-                    ),
-                  );
-                },
-              ),
-            ] else ...[
-            if (_selectedSource == 'all') ...[
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 6),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      const Row(
-                        children: [
-                          Icon(Icons.auto_awesome, color: Color(0xFF00E5FF), size: 17),
-                          SizedBox(width: 6),
-                          Text(
-                            'Рекомендации для вас',
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 15,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                        ],
-                      ),
-                      TextButton.icon(
-                        onPressed: _openPreferencesEditor,
-                        style: TextButton.styleFrom(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                          minimumSize: Size.zero,
-                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                        ),
-                        icon: const Icon(Icons.tune, size: 14, color: Color(0xFF00E5FF)),
-                        label: Text(
-                          _userPrefs.isEmpty ? 'Выбрать вкусы' : 'Мои вкусы',
-                          style: const TextStyle(color: Color(0xFF00E5FF), fontSize: 12),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              if (_userPrefs.isNotEmpty)
-                SliverToBoxAdapter(
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-                    child: Wrap(
-                      spacing: 6,
-                      runSpacing: 4,
-                      children: [
-                        for (final tag in [
-                          ..._userPrefs.artists,
-                          ..._userPrefs.genres,
-                        ].take(5))
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFF7C4DFF).withValues(alpha: 0.22),
-                              borderRadius: BorderRadius.circular(12),
-                              border: Border.all(
-                                color: const Color(0xFF00E5FF).withValues(alpha: 0.35),
-                              ),
-                            ),
-                            child: Text(
-                              tag,
-                              style: const TextStyle(color: Colors.white70, fontSize: 11),
-                            ),
-                          ),
-                      ],
-                    ),
-                  ),
-                )
-              else
-                SliverToBoxAdapter(
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
-                    child: InkWell(
-                      onTap: _openPreferencesEditor,
-                      borderRadius: BorderRadius.circular(14),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFF7C4DFF).withValues(alpha: 0.16),
-                          borderRadius: BorderRadius.circular(14),
-                          border: Border.all(
-                            color: const Color(0xFF00E5FF).withValues(alpha: 0.3),
-                          ),
-                        ),
-                        child: const Row(
-                          children: [
-                            Icon(Icons.music_note, color: Color(0xFF00E5FF), size: 18),
-                            SizedBox(width: 8),
-                            Expanded(
-                              child: Text(
-                                'Укажите любимые жанры и артистов для точных рекомендаций',
-                                style: TextStyle(color: Colors.white70, fontSize: 12),
-                              ),
-                            ),
-                            Icon(Icons.chevron_right, color: Colors.white54, size: 18),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              SliverToBoxAdapter(
-                child: FutureBuilder<List<Track>>(
-                  future: _forYouFuture,
-                  builder: (context, snap) {
-                    if (snap.connectionState == ConnectionState.waiting) {
-                      return const HomeHorizontalFeedSkeleton();
-                    }
-                    if (snap.hasData && snap.data!.isNotEmpty) {
-                      return _HorizontalTrackList(tracks: snap.data!);
-                    }
-                    if (snap.hasError) {
-                      return const SizedBox.shrink();
-                    }
-                    return const HomeHorizontalFeedSkeleton();
-                  },
-                ),
-              ),
-            ],
-            // Тренды
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-                child: Row(
-                  children: [
-                    const Text(
-                      '🔥 В тренде',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 15,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.08),
-                        borderRadius: BorderRadius.circular(6),
-                      ),
-                      child: Text(
-                        _selectedSource == 'all'
-                            ? 'Микс стримингов'
-                            : _selectedSource == 'vk'
-                                    ? 'VK Музыка'
-                                    : _selectedSource == 'spotify'
-                                        ? 'Spotify Top'
-                                        : _selectedSource == 'soundcloud'
-                                            ? 'SoundCloud Viral'
-                                            : 'YouTube Music',
-                        style: const TextStyle(color: Colors.white70, fontSize: 10),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            SliverToBoxAdapter(
-              child: FutureBuilder<List<Track>>(
-                future: _trendingFuture,
-                builder: (context, snap) {
-                  if (snap.hasData && snap.data!.isNotEmpty) {
-                    return _HorizontalTrackList(tracks: snap.data!);
-                  }
-                  if (snap.hasError || (snap.hasData && snap.data!.isEmpty)) {
-                    return _RetryTracksWidget(onRetry: () => setState(_loadData));
-                  }
-                  return const HomeHorizontalFeedSkeleton();
-                },
-              ),
-            ),
-
-            // VK Музыка (при выборе "Все стриминги")
-            if (_selectedSource == 'all') ...[
-              const SliverToBoxAdapter(
-                child: Padding(
-                  padding: EdgeInsets.fromLTRB(16, 16, 16, 8),
-                  child: Row(
-                    children: [
-                      StreamingLogo(source: 'vk', size: 18),
-                      SizedBox(width: 8),
-                      Text(
-                        'VK Музыка: Чарт и новинки',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 15,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              SliverToBoxAdapter(
-                child: FutureBuilder<List<Track>>(
-                  future: _vkHitsFuture,
-                  builder: (context, snap) {
-                    if (snap.hasData && snap.data!.isNotEmpty) {
-                      return _HorizontalTrackList(tracks: snap.data!);
-                    }
-                    return const SizedBox.shrink();
-                  },
-                ),
-              ),
-            ],
-
-            // SoundCloud эксклюзивы и фонк (при выборе "Все стриминги")
-            if (_selectedSource == 'all') ...[
-              const SliverToBoxAdapter(
-                child: Padding(
-                  padding: EdgeInsets.fromLTRB(16, 16, 16, 8),
-                  child: Row(
-                    children: [
-                      StreamingLogo(source: 'soundcloud', size: 18),
-                      SizedBox(width: 8),
-                      Text(
-                        'SoundCloud: Phonk & Underground',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 15,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              SliverToBoxAdapter(
-                child: FutureBuilder<List<Track>>(
-                  future: _soundCloudViralFuture,
-                  builder: (context, snap) {
-                    if (snap.hasData && snap.data!.isNotEmpty) {
-                      return _HorizontalTrackList(tracks: snap.data!);
-                    }
-                    return const SizedBox.shrink();
-                  },
-                ),
-              ),
-            ],
-
-            // Смешанные рекомендации
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 16, 16, 6),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        StreamingLogo(source: _selectedSource, size: 18),
-                        const SizedBox(width: 8),
-                        Text(
-                          _selectedSource == 'all'
-                              ? 'Смешанные рекомендации'
-                              : _selectedSource == 'vk'
-                                      ? 'VK Музыка: Топ чарт'
-                                      : _selectedSource == 'spotify'
-                                          ? 'Spotify: Топ чарты'
-                                          : _selectedSource == 'soundcloud'
-                                              ? 'SoundCloud: Трендовое'
-                                              : 'YouTube Music: Хиты',
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 15,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ],
-                    ),
-                    const Text(
-                      'Все треки',
-                      style: TextStyle(color: Colors.white38, fontSize: 11),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            FutureBuilder<List<Track>>(
-              future: _recommendedFuture,
-              builder: (context, snap) {
-                if (snap.hasData && snap.data!.isNotEmpty) {
-                  final allTracks = snap.data!;
-                  final visibleCount = allTracks.length < _visibleFeedCount
-                      ? allTracks.length
-                      : _visibleFeedCount;
-                  final remaining = allTracks.length - visibleCount;
-
-                  return SliverMainAxisGroup(
-                    slivers: [
-                      SliverFixedExtentList(
-                        itemExtent: 74.0,
-                        delegate: SliverChildBuilderDelegate(
-                          (context, index) => RepaintBoundary(
-                            child: _TrackTile(
-                              track: allTracks[index],
-                              queue: allTracks,
-                            ),
-                          ),
-                          childCount: visibleCount,
-                        ),
-                      ),
-                      if (remaining > 0)
-                        SliverToBoxAdapter(
+                          );
+                        }
+                        return const SliverToBoxAdapter(
                           child: Padding(
-                            padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
-                            child: Center(
-                              child: OutlinedButton.icon(
-                                onPressed: () {
-                                  setState(() {
-                                    _visibleFeedCount += _feedPageSize;
-                                  });
-                                },
-                                style: OutlinedButton.styleFrom(
-                                  foregroundColor: Colors.white,
-                                  backgroundColor:
-                                      Colors.white.withValues(alpha: 0.06),
-                                  side: BorderSide(
-                                    color: const Color(0xFF7C4DFF)
-                                        .withValues(alpha: 0.55),
-                                  ),
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 22,
-                                    vertical: 12,
-                                  ),
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(14),
-                                  ),
-                                ),
-                                icon: const Icon(
-                                  Icons.expand_more_rounded,
-                                  color: Color(0xFF00E5FF),
-                                  size: 20,
-                                ),
-                                label: Text(
-                                  'Загрузить ещё (осталось $remaining)',
-                                  style: const TextStyle(
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                              ),
-                            ),
+                            padding: EdgeInsets.symmetric(vertical: 8),
+                            child: HomeVerticalFeedSkeleton(count: 6),
                           ),
-                        ),
-                    ],
-                  );
-                }
-                if (snap.hasError || (snap.hasData && snap.data!.isEmpty)) {
-                  return SliverToBoxAdapter(
-                    child: _RetryTracksWidget(onRetry: () => setState(_loadData)),
-                  );
-                }
-                return const SliverToBoxAdapter(
-                  child: Padding(
-                    padding: EdgeInsets.symmetric(vertical: 8),
-                    child: HomeVerticalFeedSkeleton(count: 6),
-                  ),
-                );
-              },
-            ),
-            ],
-            ],
+                        );
+                      },
+                    ),
+                  ],
+                ],
 
-            const SliverToBoxAdapter(child: SizedBox(height: 60)),
-          ],
+                const SliverToBoxAdapter(child: SizedBox(height: 64)),
+              ],
+            ),
+          ),
         ),
       ),
     );

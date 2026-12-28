@@ -1,7 +1,7 @@
 part of '../home_screen.dart';
 
 // -----------------------------------------------------------
-// Обёртка для горизонтальных списков: добавляет кнопки < и > при переполнении
+// Обёртка для горизонтальных списков: кнопки < и > при переполнении
 // -----------------------------------------------------------
 class _HorizontalScrollControls extends StatefulWidget {
   final Widget Function(ScrollController controller) builder;
@@ -57,7 +57,7 @@ class _HorizontalScrollControlsState extends State<_HorizontalScrollControls> {
     final target = (pos.pixels + delta).clamp(0.0, pos.maxScrollExtent);
     _controller.animateTo(
       target,
-      duration: const Duration(milliseconds: 320),
+      duration: const Duration(milliseconds: 300),
       curve: Curves.easeOutCubic,
     );
   }
@@ -79,7 +79,7 @@ class _HorizontalScrollControlsState extends State<_HorizontalScrollControls> {
               child: _ScrollArrowButton(
                 icon: Icons.chevron_left_rounded,
                 size: widget.arrowSize,
-                onTap: () => _scrollBy(-260),
+                onTap: () => _scrollBy(-300),
               ),
             ),
           if (_canScrollRight)
@@ -89,7 +89,7 @@ class _HorizontalScrollControlsState extends State<_HorizontalScrollControls> {
               child: _ScrollArrowButton(
                 icon: Icons.chevron_right_rounded,
                 size: widget.arrowSize,
-                onTap: () => _scrollBy(260),
+                onTap: () => _scrollBy(300),
               ),
             ),
         ],
@@ -112,32 +112,25 @@ class _ScrollArrowButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: Colors.transparent,
+      color: const Color(0xE6141418),
+      shape: const CircleBorder(),
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(size),
+        customBorder: const CircleBorder(),
         child: Container(
           width: size,
           height: size,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            color: const Color(0xD916142A),
             border: Border.all(
-              color: Colors.white.withValues(alpha: 0.22),
+              color: Colors.white.withValues(alpha: 0.14),
               width: 1,
             ),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.45),
-                blurRadius: 8,
-                offset: const Offset(0, 2),
-              ),
-            ],
           ),
           child: Icon(
             icon,
             color: Colors.white,
-            size: size * 0.68,
+            size: size * 0.65,
           ),
         ),
       ),
@@ -146,7 +139,7 @@ class _ScrollArrowButton extends StatelessWidget {
 }
 
 // -----------------------------------------------------------
-// Компактный горизонтальный список треков
+// Чистый горизонтальный список обложек (Apple Music / Spotify style)
 // -----------------------------------------------------------
 class _HorizontalTrackList extends ConsumerWidget {
   final List<Track> tracks;
@@ -156,22 +149,19 @@ class _HorizontalTrackList extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return SizedBox(
-      height: 192,
+      height: 204,
       child: _HorizontalScrollControls(
-        arrowTop: 52,
+        arrowTop: 60,
         arrowSize: 32,
         builder: (controller) => ListView.builder(
           controller: controller,
           scrollDirection: Axis.horizontal,
           padding: const EdgeInsets.symmetric(horizontal: 16),
           itemCount: tracks.length,
-        itemBuilder: (context, index) {
-          final track = tracks[index];
-          return _HoverTrackCard(
-            track: track,
+          itemBuilder: (context, index) => _HoverTrackCard(
+            track: tracks[index],
             queue: tracks,
-          );
-        },
+          ),
         ),
       ),
     );
@@ -200,7 +190,12 @@ class _HoverTrackCardState extends ConsumerState<_HoverTrackCard> {
     final isCurrent = ref.watch(
       playerProvider.select((s) => s.currentTrack?.id == track.id),
     );
-    final showPlayPill = _hovered || isCurrent;
+    final isPlayingCurrent = isCurrent &&
+        ref.watch(playerProvider.select((s) => s.isPlaying));
+    final showPlay = _hovered || isCurrent;
+    final hasArt = track.thumbnailUrl != null &&
+        (track.thumbnailUrl!.startsWith('https://') ||
+            track.thumbnailUrl!.startsWith('http://'));
 
     return RepaintBoundary(
       child: MouseRegion(
@@ -212,189 +207,144 @@ class _HoverTrackCardState extends ConsumerState<_HoverTrackCard> {
               .read(playerProvider.notifier)
               .play(track, queue: widget.queue),
           onLongPress: () => showTrackOptionsSheet(context, ref, track),
-          child: Container(
-            width: 136,
-            margin: const EdgeInsets.only(right: 12),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                DecoratedBox(
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(13),
-                    border: Border.all(
-                      color: isCurrent
-                          ? const Color(0xFF00E5FF).withValues(alpha: 0.65)
-                          : Colors.white.withValues(
-                              alpha: _hovered ? 0.22 : 0.06,
-                            ),
-                      width: isCurrent ? 1.3 : 1,
-                    ),
-                  ),
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(12),
+          child: SizedBox(
+            width: 148,
+            child: Padding(
+              padding: const EdgeInsets.only(right: 14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(10),
                     child: Stack(
                       children: [
-                        (track.thumbnailUrl != null &&
-                                (track.thumbnailUrl!.startsWith('https://') ||
-                                    track.thumbnailUrl!.startsWith('http://')))
+                        hasArt
                             ? CachedNetworkImage(
                                 imageUrl: track.thumbnailUrl!,
-                                width: 136,
-                                height: 136,
-                                memCacheWidth: 272,
-                                memCacheHeight: 272,
+                                width: 134,
+                                height: 134,
+                                memCacheWidth: 268,
+                                memCacheHeight: 268,
                                 fit: BoxFit.cover,
-                                errorWidget: (_, __, ___) => Container(
-                                  width: 136,
-                                  height: 136,
-                                  color: const Color(0xFF1A1B26),
-                                  child: const Icon(
-                                    Icons.music_note,
-                                    color: Colors.white38,
-                                    size: 28,
-                                  ),
-                                ),
+                                errorWidget: (_, __, ___) => _artFallback(),
                               )
-                            : Container(
-                                width: 136,
-                                height: 136,
-                                color: const Color(0xFF1A1B26),
-                                child: const Icon(
-                                  Icons.music_note,
-                                  color: Colors.white38,
-                                  size: 28,
-                                ),
-                              ),
+                            : _artFallback(),
                         if (track.isPreview)
                           Positioned(
-                            left: 5,
-                            bottom: 5,
+                            left: 6,
+                            bottom: 6,
                             child: Container(
                               padding: const EdgeInsets.symmetric(
-                                horizontal: 5,
+                                horizontal: 6,
                                 vertical: 2,
                               ),
                               decoration: BoxDecoration(
-                                color: Colors.black.withValues(alpha: 0.78),
-                                borderRadius: BorderRadius.circular(5),
-                                border: Border.all(
-                                  color: const Color(0xFFFFB74D)
-                                      .withValues(alpha: 0.7),
-                                  width: 0.7,
-                                ),
+                                color: Colors.black.withValues(alpha: 0.72),
+                                borderRadius: BorderRadius.circular(4),
                               ),
                               child: const Text(
-                                '30с превью',
+                                '30с',
                                 style: TextStyle(
-                                  color: Color(0xFFFFCA6A),
-                                  fontSize: 8.5,
-                                  fontWeight: FontWeight.w700,
+                                  color: Colors.white70,
+                                  fontSize: 9,
+                                  fontWeight: FontWeight.w600,
                                 ),
                               ),
                             ),
                           ),
+                        // Кнопка Play появляется только по наведению или на текущем треке
                         Positioned(
-                          top: 5,
-                          left: 5,
-                          child: _PlatformBadge(
-                            source: track.source,
-                            isMini: true,
-                          ),
-                        ),
-                        Positioned(
-                          top: 5,
-                          right: 5,
-                          child: Consumer(
-                            builder: (ctx, cRef, _) {
-                              final isLiked = cRef.watch(
-                                likedTracksProvider
-                                    .select((s) => s.isTrackLiked(track)),
-                              );
-                              return GestureDetector(
-                                onTap: () => cRef
-                                    .read(likedTracksProvider.notifier)
-                                    .toggleLike(track),
-                                child: Container(
-                                  padding: const EdgeInsets.all(4),
-                                  decoration: BoxDecoration(
-                                    color: Colors.black.withValues(alpha: 0.55),
-                                    shape: BoxShape.circle,
-                                  ),
-                                  child: Icon(
-                                    isLiked
-                                        ? Icons.favorite
-                                        : Icons.favorite_border,
-                                    size: 14,
-                                    color: isLiked
-                                        ? Colors.pinkAccent
-                                        : Colors.white70,
-                                  ),
-                                ),
-                              );
-                            },
-                          ),
-                        ),
-                        if (showPlayPill)
-                          Positioned(
-                            right: 7,
-                            bottom: 7,
-                            child: Container(
-                              width: 32,
-                              height: 32,
-                              decoration: const BoxDecoration(
-                                shape: BoxShape.circle,
-                                gradient: LinearGradient(
-                                  begin: Alignment.topLeft,
-                                  end: Alignment.bottomRight,
-                                  colors: [
-                                    Color(0xFF7C4DFF),
-                                    Color(0xFF00D4FF),
+                          right: 8,
+                          bottom: 8,
+                          child: AnimatedOpacity(
+                            opacity: showPlay ? 1.0 : 0.0,
+                            duration: const Duration(milliseconds: 160),
+                            child: AnimatedScale(
+                              scale: showPlay ? 1.0 : 0.85,
+                              duration: const Duration(milliseconds: 160),
+                              child: Container(
+                                width: 34,
+                                height: 34,
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  color: Colors.white,
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: Colors.black.withValues(alpha: 0.35),
+                                      blurRadius: 8,
+                                      offset: const Offset(0, 2),
+                                    ),
                                   ],
                                 ),
-                              ),
-                              child: const Icon(
-                                Icons.play_arrow_rounded,
-                                color: Colors.white,
-                                size: 20,
+                                child: Icon(
+                                  isPlayingCurrent
+                                      ? Icons.pause_rounded
+                                      : Icons.play_arrow_rounded,
+                                  color: const Color(0xFF0A0A0D),
+                                  size: 20,
+                                ),
                               ),
                             ),
                           ),
+                        ),
                       ],
                     ),
                   ),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  track.title,
-                  style: TextStyle(
-                    color: isCurrent ? const Color(0xFF00E5FF) : Colors.white,
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
+                  const SizedBox(height: 9),
+                  Text(
+                    track.title,
+                    style: TextStyle(
+                      color: isCurrent ? Colors.white : Colors.white.withValues(alpha: 0.94),
+                      fontSize: 13,
+                      fontWeight: isCurrent ? FontWeight.w700 : FontWeight.w600,
+                      letterSpacing: -0.1,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                   ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  track.artist,
-                  style: const TextStyle(
-                    color: Colors.white54,
-                    fontSize: 11.5,
+                  const SizedBox(height: 3),
+                  Row(
+                    children: [
+                      _PlatformBadge(source: track.source, isMini: true),
+                      const SizedBox(width: 5),
+                      Expanded(
+                        child: Text(
+                          track.artist,
+                          style: TextStyle(
+                            color: Colors.white.withValues(alpha: 0.5),
+                            fontSize: 11.5,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ],
                   ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),
       ),
     );
   }
+
+  Widget _artFallback() {
+    return Container(
+      width: 134,
+      height: 134,
+      color: const Color(0xFF18181F),
+      child: Icon(
+        Icons.music_note_rounded,
+        color: Colors.white.withValues(alpha: 0.28),
+        size: 30,
+      ),
+    );
+  }
 }
 
 // -----------------------------------------------------------
-// Компактная строка трека в списке
+// Чистая строка трека в вертикальной ленте
 // -----------------------------------------------------------
 class _TrackTile extends ConsumerWidget {
   final Track track;
@@ -409,112 +359,129 @@ class _TrackTile extends ConsumerWidget {
     );
     final isPlayingCurrent = isCurrentTrack &&
         ref.watch(playerProvider.select((s) => s.isPlaying));
+    final hasArt = track.thumbnailUrl != null &&
+        (track.thumbnailUrl!.startsWith('https://') ||
+            track.thumbnailUrl!.startsWith('http://'));
 
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
-      child: ListTile(
-        contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-        hoverColor: Colors.white.withValues(alpha: 0.05),
-        tileColor: isCurrentTrack
-            ? const Color(0xFF7C4DFF).withValues(alpha: 0.14)
-            : Colors.transparent,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(14),
-          side: isCurrentTrack
-              ? BorderSide(color: const Color(0xFF7C4DFF).withValues(alpha: 0.36))
-              : BorderSide.none,
-        ),
-        leading: ClipRRect(
-          borderRadius: BorderRadius.circular(10),
-          child: (track.thumbnailUrl != null &&
-                  (track.thumbnailUrl!.startsWith('https://') ||
-                      track.thumbnailUrl!.startsWith('http://')))
-              ? CachedNetworkImage(
-                  imageUrl: track.thumbnailUrl!,
-                  width: 48,
-                  height: 48,
-                  memCacheWidth: 96,
-                  memCacheHeight: 96,
-                  fit: BoxFit.cover,
-                  errorWidget: (_, __, ___) => Container(
-                    width: 48,
-                    height: 48,
-                    color: Colors.white.withValues(alpha: 0.08),
-                    child: const Icon(Icons.music_note, color: Colors.white38, size: 20),
-                  ),
-                )
-              : Container(
-                  width: 48,
-                  height: 48,
-                  color: Colors.white.withValues(alpha: 0.08),
-                  child: const Icon(Icons.music_note, color: Colors.white38, size: 20),
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: () => ref.read(playerProvider.notifier).play(track, queue: queue),
+        onLongPress: () => showTrackOptionsSheet(context, ref, track),
+        hoverColor: Colors.white.withValues(alpha: 0.045),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+          color: isCurrentTrack
+              ? Colors.white.withValues(alpha: 0.05)
+              : Colors.transparent,
+          child: Row(
+            children: [
+              ClipRRect(
+                borderRadius: BorderRadius.circular(8),
+                child: hasArt
+                    ? CachedNetworkImage(
+                        imageUrl: track.thumbnailUrl!,
+                        width: 46,
+                        height: 46,
+                        memCacheWidth: 92,
+                        memCacheHeight: 92,
+                        fit: BoxFit.cover,
+                        errorWidget: (_, __, ___) => _rowFallback(),
+                      )
+                    : _rowFallback(),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      track.title,
+                      style: TextStyle(
+                        color: isCurrentTrack
+                            ? Colors.white
+                            : Colors.white.withValues(alpha: 0.92),
+                        fontWeight:
+                            isCurrentTrack ? FontWeight.w700 : FontWeight.w500,
+                        fontSize: 13.5,
+                        letterSpacing: -0.1,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    const SizedBox(height: 3),
+                    Row(
+                      children: [
+                        _PlatformBadge(source: track.source),
+                        Expanded(
+                          child: Text(
+                            track.artist,
+                            style: TextStyle(
+                              color: Colors.white.withValues(alpha: 0.48),
+                              fontSize: 11.5,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
                 ),
-        ),
-      title: Text(
-        track.title,
-        style: TextStyle(
-          color: isCurrentTrack ? const Color(0xFF00E5FF) : Colors.white,
-          fontWeight: isCurrentTrack ? FontWeight.bold : FontWeight.w500,
-          fontSize: 13,
-        ),
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-      ),
-      subtitle: Row(
-        children: [
-          _PlatformBadge(source: track.source),
-          Expanded(
-            child: Text(
-              track.artist,
-              style: const TextStyle(color: Colors.white54, fontSize: 11),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-          ),
-        ],
-      ),
-      trailing: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (isCurrentTrack)
-            MiniEqualizerBars(isPlaying: isPlayingCurrent, size: 15),
-          const SizedBox(width: 6),
-          Text(
-            _formatDuration(track.duration),
-            style: const TextStyle(color: Colors.white38, fontSize: 11),
-          ),
-          Consumer(
-            builder: (ctx, cRef, _) {
-              final isLiked = cRef.watch(
-                likedTracksProvider.select((s) => s.isTrackLiked(track)),
-              );
-              return AnimatedLikeButton(
-                isLiked: isLiked,
+              ),
+              if (isCurrentTrack) ...[
+                MiniEqualizerBars(isPlaying: isPlayingCurrent, size: 14),
+                const SizedBox(width: 10),
+              ],
+              Text(
+                _formatDuration(track.duration),
+                style: TextStyle(
+                  color: Colors.white.withValues(alpha: 0.36),
+                  fontSize: 11.5,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
+              ),
+              const SizedBox(width: 4),
+              Consumer(
+                builder: (ctx, cRef, _) {
+                  final isLiked = cRef.watch(
+                    likedTracksProvider.select((s) => s.isTrackLiked(track)),
+                  );
+                  return AnimatedLikeButton(
+                    isLiked: isLiked,
+                    iconSize: 18,
+                    onPressed: () =>
+                        cRef.read(likedTracksProvider.notifier).toggleLike(track),
+                  );
+                },
+              ),
+              IconButton(
                 iconSize: 18,
-                onPressed: () =>
-                    cRef.read(likedTracksProvider.notifier).toggleLike(track),
-              );
-            },
+                padding: EdgeInsets.zero,
+                constraints: const BoxConstraints(minWidth: 30, minHeight: 30),
+                icon: Icon(
+                  Icons.more_horiz_rounded,
+                  color: Colors.white.withValues(alpha: 0.45),
+                ),
+                onPressed: () => showTrackOptionsSheet(context, ref, track),
+              ),
+            ],
           ),
-          IconButton(
-            iconSize: 17,
-            padding: const EdgeInsets.symmetric(horizontal: 2),
-            constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
-            tooltip: 'Поделиться',
-            icon: const Icon(Icons.send_rounded, color: Color(0xFF00E5FF)),
-            onPressed: () => showShareTrackSheet(context, ref, track),
-          ),
-          IconButton(
-            iconSize: 18,
-            padding: EdgeInsets.zero,
-            constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
-            icon: const Icon(Icons.more_vert, color: Colors.white54),
-            onPressed: () => showTrackOptionsSheet(context, ref, track),
-          ),
-        ],
+        ),
       ),
-      onLongPress: () => showTrackOptionsSheet(context, ref, track),
-      onTap: () => ref.read(playerProvider.notifier).play(track, queue: queue),
+    );
+  }
+
+  Widget _rowFallback() {
+    return Container(
+      width: 46,
+      height: 46,
+      color: const Color(0xFF18181F),
+      child: Icon(
+        Icons.music_note_rounded,
+        color: Colors.white.withValues(alpha: 0.28),
+        size: 20,
       ),
     );
   }
@@ -553,17 +520,23 @@ class _RetryTracksWidgetState extends State<_RetryTracksWidget> {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 18, horizontal: 16),
+      padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 16),
       child: Center(
-        child: OutlinedButton.icon(
+        child: TextButton.icon(
           onPressed: widget.onRetry,
-          style: OutlinedButton.styleFrom(
+          style: TextButton.styleFrom(
             foregroundColor: Colors.white70,
-            side: BorderSide(color: Colors.white.withValues(alpha: 0.16)),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+            backgroundColor: Colors.white.withValues(alpha: 0.06),
+            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(999),
+            ),
           ),
-          icon: const Icon(Icons.refresh, size: 16, color: Color(0xFF00E5FF)),
-          label: const Text('Подключение к каталогу… Обновить', style: TextStyle(fontSize: 12)),
+          icon: const Icon(Icons.refresh_rounded, size: 16),
+          label: const Text(
+            'Подключение к каталогу… Обновить',
+            style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w500),
+          ),
         ),
       ),
     );
