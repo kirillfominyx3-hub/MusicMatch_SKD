@@ -347,6 +347,20 @@ export class MusicMatchBridge {
     });
   }
 
+  async createActivityToken(discordUserId) {
+    const data = await this._request('/discord/internal/activity-token', {
+      method: 'POST',
+      body: {
+        discord_user_id: String(discordUserId || '').trim(),
+      },
+    });
+    return {
+      token: String(data?.token || ''),
+      username: String(data?.username || ''),
+      expiresIn: Number(data?.expires_in || 300),
+    };
+  }
+
   triggerImmediateHeartbeat() {
     if (!this.running || !this.isConfigured) {
       return;

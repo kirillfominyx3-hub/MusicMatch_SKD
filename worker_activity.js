@@ -683,7 +683,34 @@ async function addTrackToActive(t) {
   } catch (err) { toast('Ошибка: ' + err.message); }
 }
 
-if (token) showApp(); else showLogin();
+async function bootstrapAuth() {
+  const hash = location.hash || '';
+  const match = hash.match(/[#&]auth=([^&]+)/);
+  if (match && match[1]) {
+    const oneTime = decodeURIComponent(match[1]);
+    // Сразу очищаем одноразовый токен из адресной строки
+    history.replaceState(null, '', location.pathname + location.search);
+    try {
+      const res = await api('/discord/activity-exchange', {
+        method: 'POST',
+        body: JSON.stringify({ token: oneTime }),
+      });
+      if (res?.token) {
+        token = res.token;
+        username = res.user?.username || 'MusicMatch';
+        localStorage.setItem('mm_act_token', token);
+        localStorage.setItem('mm_act_user', username);
+        showApp();
+        toast('Вы вошли как @' + username);
+        return;
+      }
+    } catch (err) {
+      toast(err.message || 'Ссылка устарела');
+    }
+  }
+  if (token) showApp(); else showLogin();
+}
+bootstrapAuth();
 </script>
 </body>
 </html>`;

@@ -1249,3 +1249,123 @@ func DiscordInternalDeletePlaylistHandler(w http.ResponseWriter, r *http.Request
 	_, _ = db.DB.Exec(`DELETE FROM playlists WHERE id = ? AND user_id = ?`, playlistID, userID)
 	writeDiscordJSON(w, http.StatusOK, map[string]interface{}{"ok": true})
 }
+
+type discordActivityToken struct {
+	UserID    string
+	ExpiresAt time.Time
+}
+
+var (
+	activityTokensMu sync.Mutex
+	activityTokens   = make(map[string]discordActivityToken)
+)
+
+const activityTokenTTL = 5 * time.Minute
+
+func pruneActivityTokensLocked(now time.Time) {
+	for k, v := range activityTokens {
+		if now.After(v.ExpiresAt) {
+			delete(activityTokens, k)
+		}
+	}
+}
+
+// POST /discord/internal/activity-token
+// Выдаёт одноразовый 5-минутный токен для авто-входа в /activity под привязанным пользователем.
+func DiscordInternalActivityTokenHandler(w http.ResponseWriter, r *http.Request) {
+	if !verifyDiscordInternalSecret(r) {
+		writeDiscordError(w, http.StatusUnauthorized, "unauthorized")
+		return
+	}
+	if r.Method != http.MethodPost {
+		writeDiscordError(w, http.StatusMethodNotAllowed, "Метод не поддерживается")
+		return
+	}
+	var req struct {
+		DiscordUserID string `json:"discord_user_id"`
+	}
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 16<<10)).Decode(&req); err != nil {
+		writeDiscordError(w, http.StatusBadRequest, "Некорректный JSON")
+		return
+	}
+	userID, _, linked := db.GetDiscordLinkByDiscordID(strings.TrimSpace(req.DiscordUserID))
+	if !linked {
+		writeDiscordError(w, http.StatusNotFound, "Аккаунт MusicMatch не привязан")
+		return
+	}
+	raw := make([]byte, 24)
+	if _, err := rand.Read(raw); err != nil {
+		writeDiscordError(w, http.StatusInternalServerError, "Ошибка генерации токена")
+		return
+	}
+	tok := fmt.Sprintf("%x", raw)
+	now := time.Now()
+	activityTokensMu.Lock()
+	pruneActivityTokensLocked(now)
+	activityTokens[tok] = discordActivityToken{
+		UserID:    userID,
+		ExpiresAt: now.Add(activityTokenTTL),
+	}
+	activityTokensMu.Unlock()
+
+	writeDiscordJSON(w, http.StatusOK, map[string]interface{}{
+		"token":      tok,
+		"username":   db.GetUsernameByID(userID),
+		"expires_in": int(activityTokenTTL.Seconds()),
+	})
+}
+
+// POST /discord/activity-exchange
+// Одноразово обменивает токен из ссылки /activity#auth=... на полноценный JWT.
+func DiscordActivityExchangeHandler(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		writeDiscordError(w, http.StatusMethodNotAllowed, "Метод не поддерживается")
+		return
+	}
+	var req struct {
+		Token string `json:"token"`
+	}
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 16<<10)).Decode(&req); err != nil {
+		writeDiscordError(w, http.StatusBadRequest, "Некорректный JSON")
+		return
+	}
+	tok := strings.TrimSpace(req.Token)
+	if tok == "" {
+		writeDiscordError(w, http.StatusBadRequest, "Токен не указан")
+		return
+	}
+	now := time.Now()
+	activityTokensMu.Lock()
+	pruneActivityTokensLocked(now)
+	entry, ok := activityTokens[tok]
+	if ok {
+		delete(activityTokens, tok)
+	}
+	activityTokensMu.Unlock()
+
+	if !ok || now.After(entry.ExpiresAt) {
+		writeDiscordError(w, http.StatusUnauthorized, "Ссылка устарела или уже использована. Вызовите /menu снова.")
+		return
+	}
+
+	var email, username string
+	if db.DB != nil {
+		_ = db.DB.QueryRow(`SELECT COALESCE(email, ''), COALESCE(username, '') FROM users WHERE id = ?`, entry.UserID).Scan(&email, &username)
+	}
+	if username == "" {
+		username = db.GetUsernameByID(entry.UserID)
+	}
+	jwtStr, err := createToken(entry.UserID, email)
+	if err != nil {
+		writeDiscordError(w, http.StatusInternalServerError, "Ошибка выпуска сессии")
+		return
+	}
+	writeDiscordJSON(w, http.StatusOK, map[string]interface{}{
+		"token": jwtStr,
+		"user": map[string]interface{}{
+			"id":       entry.UserID,
+			"username": username,
+			"email":    email,
+		},
+	})
+}

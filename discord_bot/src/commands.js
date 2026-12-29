@@ -404,17 +404,28 @@ export class InteractionRouter {
     if (name === 'menu') {
       const queue = interaction.guildId ? this.voiceEngine.getQueue(interaction.guildId) : null;
       let linkedUsername = '';
+      let activityUrl = '';
       if (this.bridge?.isConfigured) {
         try {
-          const likes = await this.bridge.getUserLikes(interaction.user.id);
-          if (likes?.linked) linkedUsername = likes.username || '';
+          const act = await this.bridge.createActivityToken(interaction.user.id);
+          if (act?.token) {
+            linkedUsername = act.username || '';
+            const base = String(this.appUrl || 'https://musicmatch.bond').replace(/\/+$/, '');
+            activityUrl = `${base}/activity#auth=${encodeURIComponent(act.token)}`;
+          }
         } catch {
-          // ignore silent link check failure
+          try {
+            const likes = await this.bridge.getUserLikes(interaction.user.id);
+            if (likes?.linked) linkedUsername = likes.username || '';
+          } catch {
+            // ignore silent link check failure
+          }
         }
       }
       const payload = buildMenuHomePayload(queue, {
         ...this._embedOptions(interaction.guildId),
         linkedUsername,
+        activityUrl,
         appUrl: this.appUrl,
       });
       await interaction.reply({ ...payload, flags: MessageFlags.Ephemeral });
@@ -1265,18 +1276,29 @@ export class InteractionRouter {
 
     if (id === 'mm:menu:home') {
       let linkedUsername = '';
+      let activityUrl = '';
       if (this.bridge?.isConfigured) {
         try {
-          const likes = await this.bridge.getUserLikes(interaction.user.id);
-          if (likes?.linked) linkedUsername = likes.username || '';
+          const act = await this.bridge.createActivityToken(interaction.user.id);
+          if (act?.token) {
+            linkedUsername = act.username || '';
+            const base = String(this.appUrl || 'https://musicmatch.bond').replace(/\/+$/, '');
+            activityUrl = `${base}/activity#auth=${encodeURIComponent(act.token)}`;
+          }
         } catch {
-          // silent
+          try {
+            const likes = await this.bridge.getUserLikes(interaction.user.id);
+            if (likes?.linked) linkedUsername = likes.username || '';
+          } catch {
+            // silent
+          }
         }
       }
       await interaction.update(
         buildMenuHomePayload(queue, {
           ...this._embedOptions(guildId),
           linkedUsername,
+          activityUrl,
           appUrl: this.appUrl,
         })
       );

@@ -493,7 +493,10 @@ export function buildMenuHomePayload(guildQueue, options = {}) {
     embed.setThumbnail(current.thumbnailUrl);
   }
 
-  const activityUrl = `${String(appUrl || 'https://musicmatch.bond').replace(/\/+$/, '')}/activity`;
+  const activityUrl =
+    options?.activityUrl && isHttpUrl(options.activityUrl)
+      ? options.activityUrl
+      : `${String(appUrl || 'https://musicmatch.bond').replace(/\/+$/, '')}/activity`;
 
   const row1 = new ActionRowBuilder().addComponents(
     new ButtonBuilder()
