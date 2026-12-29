@@ -158,6 +158,7 @@ class MusicService {
       if (title != null && title.trim().isNotEmpty) 'title': title.trim(),
       if (artist != null && artist.trim().isNotEmpty) 'artist': artist.trim(),
       if (exact) 'exact': '1',
+      'v': '2',
     };
     return params.isEmpty ? uri.toString() : uri.replace(queryParameters: params).toString();
   }
