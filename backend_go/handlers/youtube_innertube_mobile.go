@@ -101,6 +101,7 @@ func resolveYouTubeIOSDirectAudio(videoID string) (string, error) {
 	}
 
 	bestURL := ""
+	bestContentLen := ""
 	bestBitrate := -1
 	bestIsMP4 := false
 	bestIs140 := false
@@ -124,6 +125,7 @@ func resolveYouTubeIOSDirectAudio(videoID string) (string, error) {
 		}
 		if better {
 			bestURL = f.URL
+			bestContentLen = f.ContentLength
 			bestBitrate = f.Bitrate
 			bestIsMP4 = isMP4
 			bestIs140 = is140
@@ -134,11 +136,18 @@ func resolveYouTubeIOSDirectAudio(videoID string) (string, error) {
 		return "", fmt.Errorf("ios innertube: no direct audio format")
 	}
 
-	dlReq, err := http.NewRequestWithContext(ctx, http.MethodGet, bestURL, nil)
+	dlURL := bestURL
+	if cl := strings.TrimSpace(bestContentLen); cl != "" && !strings.Contains(dlURL, "&range=") {
+		dlURL = dlURL + "&range=0-" + cl
+	}
+	dlReq, err := http.NewRequestWithContext(ctx, http.MethodGet, dlURL, nil)
 	if err != nil {
 		return "", err
 	}
 	dlReq.Header.Set("User-Agent", ytIOSUserAgent)
+	dlReq.Header.Set("Origin", "https://www.youtube.com")
+	dlReq.Header.Set("Referer", "https://www.youtube.com/")
+	dlReq.Header.Set("Range", "bytes=0-")
 
 	dlClient := &http.Client{Timeout: 20 * time.Second}
 	dlResp, err := dlClient.Do(dlReq)
