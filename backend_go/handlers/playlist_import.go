@@ -490,10 +490,8 @@ func PlaylistImportHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	limit := req.MaxTracks
-	if limit <= 0 || limit > 1000 {
-		limit = 1000
-	}
+	// Всегда используем серверный лимит 1000, чтобы старые сборки клиента (которые слали max_tracks=35) не резали плейлист
+	limit := 1000
 
 	platform, parsedURL, err := detectPlaylistPlatform(req.URL)
 	if err != nil {
