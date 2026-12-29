@@ -400,8 +400,8 @@ func InitStreamCache() {
 		db.SetAdminSetting("AUDIO_CACHE_PURGE_DJZD_V1", "1")
 		log.Printf("[Music Cache] Удалён устаревший ошибочный кэш dJZd8tcIZv0")
 	}
-	// Одноразовая полная очистка старого audio_cache/stream_urls и устаревшего youtube_cookies.txt (v4)
-	if db.GetAdminSetting("AUDIO_CACHE_PURGE_EXACT_V4") != "1" {
+	// Одноразовая полная очистка audio_cache/stream_urls (v5) по запросу пользователя
+	if db.GetAdminSetting("AUDIO_CACHE_PURGE_EXACT_V5") != "1" {
 		removedFiles := 0
 		if entries, err := os.ReadDir(cacheDir); err == nil {
 			for _, e := range entries {
@@ -426,13 +426,8 @@ func InitStreamCache() {
 			db.MarkTrackLocalCached(id, false)
 			removedRows++
 		}
-		// Сбрасываем старые протухшие куки из SQLite и с диска, чтобы подхватились свежие YOUTUBE_COOKIES из Railway
-		if strings.TrimSpace(os.Getenv("YOUTUBE_COOKIES")) != "" {
-			_ = db.SetAdminSetting("YOUTUBE_COOKIES", "")
-		}
-		_ = os.Remove(getYouTubeCookiesPath())
-		db.SetAdminSetting("AUDIO_CACHE_PURGE_EXACT_V4", "1")
-		log.Printf("[Music Cache] Одноразовая очистка exact v4: удалено файлов=%d, записей stream_urls=%d, cookies сброшены", removedFiles, removedRows)
+		db.SetAdminSetting("AUDIO_CACHE_PURGE_EXACT_V5", "1")
+		log.Printf("[Music Cache] Одноразовая очистка exact v5: удалено файлов=%d, записей stream_urls=%d", removedFiles, removedRows)
 	}
 	now := time.Now().Unix()
 	dbItems := db.LoadValidStreamCache(now)
