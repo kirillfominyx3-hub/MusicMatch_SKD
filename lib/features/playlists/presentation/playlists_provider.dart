@@ -34,6 +34,8 @@ class PlaylistsState {
   }
 }
 
+final selectedPlaylistIdProvider = StateProvider<String?>((ref) => null);
+
 final playlistsProvider =
     StateNotifierProvider<PlaylistsNotifier, PlaylistsState>((ref) {
   final baseUrl = ref.watch(apiBaseUrlProvider);

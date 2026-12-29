@@ -25,7 +25,10 @@ class MainScaffold extends ConsumerWidget {
     return 0;
   }
 
-  void _onNavigate(BuildContext context, int index) {
+  void _onNavigate(BuildContext context, WidgetRef ref, int index) {
+    if (index == 1) {
+      ref.read(selectedPlaylistIdProvider.notifier).state = null;
+    }
     switch (index) {
       case 0:
         context.go('/home');
@@ -99,7 +102,14 @@ class MainScaffold extends ConsumerWidget {
                                         _DesktopSidebar(
                                           currentIndex: currentIndex,
                                           onNavigate: (i) =>
-                                              _onNavigate(context, i),
+                                              _onNavigate(context, ref, i),
+                                          onOpenPlaylist: (id) {
+                                            ref
+                                                .read(selectedPlaylistIdProvider
+                                                    .notifier)
+                                                .state = id;
+                                            context.go('/playlists');
+                                          },
                                         ),
                                         Expanded(child: child),
                                       ],
@@ -152,8 +162,8 @@ class MainScaffold extends ConsumerWidget {
                                                   selectedIcon: Icons.home,
                                                   label: 'Главная',
                                                   isSelected: currentIndex == 0,
-                                                  onTap: () =>
-                                                      _onNavigate(context, 0),
+                                                  onTap: () => _onNavigate(
+                                                      context, ref, 0),
                                                 ),
                                                 _NavItem(
                                                   icon: Icons
@@ -162,8 +172,8 @@ class MainScaffold extends ConsumerWidget {
                                                       Icons.library_music,
                                                   label: 'Плейлисты',
                                                   isSelected: currentIndex == 1,
-                                                  onTap: () =>
-                                                      _onNavigate(context, 1),
+                                                  onTap: () => _onNavigate(
+                                                      context, ref, 1),
                                                 ),
                                                 _NavItem(
                                                   icon: Icons
@@ -172,16 +182,16 @@ class MainScaffold extends ConsumerWidget {
                                                       Icons.leaderboard_rounded,
                                                   label: 'Рейтинг',
                                                   isSelected: currentIndex == 2,
-                                                  onTap: () =>
-                                                      _onNavigate(context, 2),
+                                                  onTap: () => _onNavigate(
+                                                      context, ref, 2),
                                                 ),
                                                 _NavItem(
                                                   icon: Icons.person_outline,
                                                   selectedIcon: Icons.person,
                                                   label: 'Профиль',
                                                   isSelected: currentIndex == 3,
-                                                  onTap: () =>
-                                                      _onNavigate(context, 3),
+                                                  onTap: () => _onNavigate(
+                                                      context, ref, 3),
                                                 ),
                                               ],
                                             ),
@@ -223,15 +233,18 @@ class MainScaffold extends ConsumerWidget {
 class _DesktopSidebar extends ConsumerWidget {
   final int currentIndex;
   final ValueChanged<int> onNavigate;
+  final ValueChanged<String> onOpenPlaylist;
 
   const _DesktopSidebar({
     required this.currentIndex,
     required this.onNavigate,
+    required this.onOpenPlaylist,
   });
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final playlists = ref.watch(playlistsProvider.select((s) => s.playlists));
+    final selectedPlaylistId = ref.watch(selectedPlaylistIdProvider);
     return Container(
       width: 240,
       decoration: BoxDecoration(
@@ -323,7 +336,7 @@ class _DesktopSidebar extends ConsumerWidget {
                 icon: Icons.library_music_outlined,
                 selectedIcon: Icons.library_music_rounded,
                 label: 'Плейлисты',
-                isSelected: currentIndex == 1,
+                isSelected: currentIndex == 1 && selectedPlaylistId == null,
                 onTap: () => onNavigate(1),
               ),
               const SizedBox(height: 4),
@@ -406,42 +419,73 @@ class _DesktopSidebar extends ConsumerWidget {
                 Expanded(
                   child: ListView.builder(
                     padding: EdgeInsets.zero,
-                    itemCount: playlists.length > 8 ? 8 : playlists.length,
+                    itemCount: playlists.length,
                     itemBuilder: (ctx, i) {
                       final pl = playlists[i];
-                      return InkWell(
-                        onTap: () => onNavigate(1),
-                        borderRadius: BorderRadius.circular(10),
-                        hoverColor: Colors.white.withValues(alpha: 0.05),
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 7,
-                          ),
-                          child: Row(
-                            children: [
-                              Container(
-                                width: 5,
-                                height: 5,
-                                decoration: BoxDecoration(
-                                  shape: BoxShape.circle,
-                                  color: Colors.white.withValues(alpha: 0.32),
-                                ),
+                      final isActive =
+                          currentIndex == 1 && selectedPlaylistId == pl.id;
+                      return Padding(
+                        padding: const EdgeInsets.only(bottom: 2),
+                        child: Material(
+                          color: isActive
+                              ? Colors.white.withValues(alpha: 0.08)
+                              : Colors.transparent,
+                          borderRadius: BorderRadius.circular(10),
+                          child: InkWell(
+                            onTap: () => onOpenPlaylist(pl.id),
+                            borderRadius: BorderRadius.circular(10),
+                            hoverColor: Colors.white.withValues(alpha: 0.05),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 8,
                               ),
-                              const SizedBox(width: 9),
-                              Expanded(
-                                child: Text(
-                                  pl.name,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
-                                    color: Colors.white70,
-                                    fontSize: 12.5,
-                                    fontWeight: FontWeight.w500,
+                              child: Row(
+                                children: [
+                                  Container(
+                                    width: isActive ? 7 : 6,
+                                    height: isActive ? 7 : 6,
+                                    decoration: BoxDecoration(
+                                      shape: BoxShape.circle,
+                                      color: isActive
+                                          ? pl.colorValue
+                                          : pl.colorValue
+                                              .withValues(alpha: 0.65),
+                                    ),
                                   ),
-                                ),
+                                  const SizedBox(width: 10),
+                                  Expanded(
+                                    child: Text(
+                                      pl.name,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        color: isActive
+                                            ? Colors.white
+                                            : Colors.white70,
+                                        fontSize: 12.5,
+                                        fontWeight: isActive
+                                            ? FontWeight.w600
+                                            : FontWeight.w500,
+                                      ),
+                                    ),
+                                  ),
+                                  if (pl.trackCount > 0) ...[
+                                    const SizedBox(width: 6),
+                                    Text(
+                                      '${pl.trackCount}',
+                                      style: TextStyle(
+                                        color: isActive
+                                            ? Colors.white60
+                                            : Colors.white30,
+                                        fontSize: 10.5,
+                                        fontWeight: FontWeight.w500,
+                                      ),
+                                    ),
+                                  ],
+                                ],
                               ),
-                            ],
+                            ),
                           ),
                         ),
                       );

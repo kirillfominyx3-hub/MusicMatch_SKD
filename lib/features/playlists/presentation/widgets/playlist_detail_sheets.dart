@@ -1,191 +1,20 @@
 part of '../playlists_screen.dart';
 
-class _LikedPlaylistDetailSheet extends ConsumerWidget {
-  const _LikedPlaylistDetailSheet();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final likedTracks = ref.watch(likedTracksProvider).tracks;
-    return DraggableScrollableSheet(
-      initialChildSize: 0.8,
-      minChildSize: 0.5,
-      maxChildSize: 0.94,
-      expand: false,
-      builder: (_, scrollCtrl) => Column(
-        children: [
-          const SizedBox(height: 10),
-          Container(
-            width: 40,
-            height: 4,
-            decoration: BoxDecoration(
-              color: Colors.white24,
-              borderRadius: BorderRadius.circular(2),
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 14, 16, 10),
-            child: Row(
-              children: [
-                const Icon(Icons.favorite, color: Colors.pinkAccent, size: 24),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    'Любимые треки (${likedTracks.length})',
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ),
-                if (likedTracks.isNotEmpty) ...[
-                  IconButton(
-                    icon: const Icon(Icons.telegram, color: Color(0xFF29B6F6)),
-                    tooltip: 'Отправить в Telegram (до 10 треков)',
-                    onPressed: () => ref
-                        .read(telegramServiceProvider)
-                        .sendPlaylistToTelegram(
-                          context,
-                          ref,
-                          name: 'Любимые треки',
-                          tracks: likedTracks,
-                        ),
-                  ),
-                  Builder(
-                    builder: (_) {
-                      final key = DiscordService.playlistKey('Любимые треки');
-                      final isSending =
-                          ref.watch(discordSendingIdsProvider).contains(key);
-                      final isSent =
-                          ref.watch(discordSentIdsProvider).contains(key);
-                      return IconButton(
-                        icon: isSending
-                            ? const SizedBox(
-                                width: 18,
-                                height: 18,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                  color: kDiscordBlurple,
-                                ),
-                              )
-                            : Icon(
-                                isSent
-                                    ? Icons.check_circle_rounded
-                                    : Icons.headset_mic_rounded,
-                                color: isSent
-                                    ? const Color(0xFF10B981)
-                                    : kDiscordBlurple,
-                              ),
-                        tooltip: 'Включить в Discord (до 25 треков)',
-                        onPressed: isSending
-                            ? null
-                            : () => ref
-                                .read(discordServiceProvider)
-                                .playPlaylistWithUi(
-                                  context,
-                                  ref,
-                                  'Любимые треки',
-                                  likedTracks,
-                                ),
-                      );
-                    },
-                  ),
-                  IconButton(
-                    icon: const Icon(Icons.download_rounded, color: Color(0xFF34D399)),
-                    tooltip: 'Скачать весь плейлист (ZIP)',
-                    onPressed: () => _downloadPlaylistAsZip(
-                      context,
-                      ref,
-                      playlistId: 'liked',
-                      playlistName: 'Любимые треки',
-                    ),
-                  ),
-                  IconButton(
-                    icon: const Icon(Icons.shuffle, color: Color(0xFF00E5FF)),
-                    tooltip: 'Перемешать',
-                    onPressed: () => ref
-                        .read(playerProvider.notifier)
-                        .playShuffled(likedTracks),
-                  ),
-                  IconButton(
-                    icon: const Icon(Icons.play_circle_filled,
-                        color: Color(0xFF7C4DFF), size: 32),
-                    tooltip: 'Слушать всё',
-                    onPressed: () => ref
-                        .read(playerProvider.notifier)
-                        .play(likedTracks.first, queue: likedTracks),
-                  ),
-                ],
-              ],
-            ),
-          ),
-          const Divider(color: Colors.white12, height: 1),
-          Expanded(
-            child: likedTracks.isEmpty
-                ? const Center(
-                    child: Text(
-                      'Нажмите ❤️ у любого трека, чтобы добавить его сюда',
-                      style: TextStyle(color: Colors.white54),
-                    ),
-                  )
-                : ListView.builder(
-                    controller: scrollCtrl,
-                    itemCount: likedTracks.length,
-                    itemBuilder: (_, i) {
-                      final track = likedTracks[i];
-                      return ListTile(
-                        leading: _trackArt(track),
-                        title: Text(
-                          track.title,
-                          style: const TextStyle(color: Colors.white, fontSize: 14),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        subtitle: Text(
-                          track.artist,
-                          style: const TextStyle(color: Colors.white54, fontSize: 12),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        trailing: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            IconButton(
-                              icon: const Icon(Icons.favorite,
-                                  color: Colors.pinkAccent, size: 18),
-                              onPressed: () => ref
-                                  .read(likedTracksProvider.notifier)
-                                  .toggleLike(track),
-                            ),
-                            IconButton(
-                              icon: const Icon(Icons.more_vert,
-                                  color: Colors.white54, size: 18),
-                              onPressed: () =>
-                                  showTrackOptionsSheet(context, ref, track),
-                            ),
-                          ],
-                        ),
-                        onTap: () => ref
-                            .read(playerProvider.notifier)
-                            .play(track, queue: likedTracks),
-                      );
-                    },
-                  ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _CustomPlaylistDetailSheet extends ConsumerWidget {
+class _PlaylistDetailPage extends ConsumerWidget {
   final String playlistId;
+  final VoidCallback onBack;
 
-  const _CustomPlaylistDetailSheet({required this.playlistId});
+  const _PlaylistDetailPage({
+    required this.playlistId,
+    required this.onBack,
+  });
 
-  void _openAddTracksPicker(BuildContext context, WidgetRef ref, Playlist pl) {
+  bool get _isLiked => playlistId == 'liked';
+
+  void _openAddTracksPicker(BuildContext context, Playlist pl) {
     showModalBottomSheet(
       context: context,
+      useRootNavigator: true,
       backgroundColor: const Color(0xFF0E0E14),
       isScrollControlled: true,
       shape: const RoundedRectangleBorder(
@@ -195,342 +24,1089 @@ class _CustomPlaylistDetailSheet extends ConsumerWidget {
     );
   }
 
+  Future<void> _confirmDelete(
+    BuildContext context,
+    WidgetRef ref,
+    Playlist pl,
+  ) async {
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: const Color(0xFF14141A),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(18),
+          side: BorderSide(color: Colors.white.withValues(alpha: 0.12)),
+        ),
+        title: const Text(
+          'Удалить плейлист?',
+          style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700),
+        ),
+        content: Text(
+          'Плейлист «${pl.name}» будет удалён без возможности восстановления.',
+          style: const TextStyle(color: Colors.white70),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Отмена', style: TextStyle(color: Colors.white54)),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.redAccent,
+              foregroundColor: Colors.white,
+            ),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Удалить'),
+          ),
+        ],
+      ),
+    );
+    if (confirm == true) {
+      await ref.read(playlistsProvider.notifier).deletePlaylist(pl.id);
+      onBack();
+    }
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final likedTracks = ref.watch(likedTracksProvider).tracks;
     final playlists = ref.watch(playlistsProvider).playlists;
-    final idx = playlists.indexWhere((p) => p.id == playlistId);
-    if (idx == -1) {
-      return const SizedBox(
-        height: 200,
-        child: Center(
-          child: Text('Плейлист удалён', style: TextStyle(color: Colors.white54)),
-        ),
-      );
-    }
-    final pl = playlists[idx];
+    final currentTrackId =
+        ref.watch(playerProvider.select((s) => s.currentTrack?.id));
 
-    return DraggableScrollableSheet(
-      initialChildSize: 0.84,
-      minChildSize: 0.5,
-      maxChildSize: 0.95,
-      expand: false,
-      builder: (_, __) => Column(
-        children: [
-          const SizedBox(height: 10),
-          Container(
-            width: 40,
-            height: 4,
-            decoration: BoxDecoration(
-              color: Colors.white24,
-              borderRadius: BorderRadius.circular(2),
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 14, 16, 8),
-            child: Row(
+    Playlist? pl;
+    if (!_isLiked) {
+      final idx = playlists.indexWhere((p) => p.id == playlistId);
+      if (idx == -1) {
+        return Scaffold(
+          backgroundColor: Colors.transparent,
+          body: Center(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
               children: [
-                Container(
-                  width: 52,
-                  height: 52,
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      colors: [pl.colorValue, pl.colorValue.withValues(alpha: 0.45)],
-                    ),
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                  child: const Icon(Icons.queue_music, color: Colors.white, size: 26),
+                const Text(
+                  'Плейлист не найден',
+                  style: TextStyle(color: Colors.white54, fontSize: 15),
                 ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        pl.name,
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 18,
-                          fontWeight: FontWeight.bold,
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      if (pl.description.isNotEmpty)
-                        Text(
-                          pl.description,
-                          style: const TextStyle(color: Colors.white60, fontSize: 12),
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                    ],
-                  ),
-                ),
-                IconButton(
-                  icon: const Icon(Icons.edit_outlined, color: Colors.white70, size: 20),
-                  tooltip: 'Редактировать',
-                  onPressed: () =>
-                      showPlaylistEditorDialog(context, ref, existing: pl),
+                const SizedBox(height: 12),
+                TextButton.icon(
+                  onPressed: onBack,
+                  icon: const Icon(Icons.arrow_back_rounded, size: 18),
+                  label: const Text('К плейлистам'),
                 ),
               ],
             ),
           ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 6, 16, 12),
-            child: Wrap(
-              spacing: 8,
-              runSpacing: 8,
+        );
+      }
+      pl = playlists[idx];
+    }
+
+    final title = _isLiked ? 'Любимые треки' : pl!.name;
+    final description =
+        _isLiked ? 'Треки, которые вы отметили лайком' : pl!.description;
+    final tracks = _isLiked ? likedTracks : pl!.tracks;
+    final totalDuration = tracks.fold<Duration>(
+      Duration.zero,
+      (acc, t) => acc + t.duration,
+    );
+    final accentColor = _isLiked ? const Color(0xFFFF4081) : pl!.colorValue;
+
+    final isWide = MediaQuery.sizeOf(context).width >= 820;
+
+    return Scaffold(
+      backgroundColor: Colors.transparent,
+      body: SafeArea(
+        bottom: false,
+        child: Stack(
+          children: [
+            // Мягкая верхняя подсветка в цвет плейлиста (лёгкая для FPS)
+            Positioned(
+              top: 0,
+              left: 0,
+              right: 0,
+              height: 280,
+              child: IgnorePointer(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [
+                        accentColor.withValues(alpha: 0.18),
+                        Colors.transparent,
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                // Верхняя полоса с кнопкой «Назад»
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+                  child: TextButton.icon(
+                    style: TextButton.styleFrom(
+                      foregroundColor: Colors.white70,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 6,
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                    ),
+                    onPressed: onBack,
+                    icon: const Icon(Icons.arrow_back_rounded, size: 18),
+                    label: const Text(
+                      'Плейлисты',
+                      style: TextStyle(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ),
+                ),
+                Expanded(
+                  child: isWide
+                      ? Padding(
+                          padding: const EdgeInsets.fromLTRB(28, 12, 28, 0),
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              SizedBox(
+                                width: 310,
+                                child: SingleChildScrollView(
+                                  padding: const EdgeInsets.only(bottom: 28),
+                                  child: _PlaylistHeroPanel(
+                                    isLiked: _isLiked,
+                                    playlist: pl,
+                                    title: title,
+                                    description: description,
+                                    tracks: tracks,
+                                    totalDuration: totalDuration,
+                                    accentColor: accentColor,
+                                    onAddTracks: pl == null
+                                        ? null
+                                        : () => _openAddTracksPicker(
+                                              context,
+                                              pl!,
+                                            ),
+                                    onDelete: pl == null
+                                        ? null
+                                        : () =>
+                                            _confirmDelete(context, ref, pl!),
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 40),
+                              Expanded(
+                                child: _PlaylistTrackListPanel(
+                                  isLiked: _isLiked,
+                                  playlist: pl,
+                                  tracks: tracks,
+                                  currentTrackId: currentTrackId,
+                                  onAddTracks: pl == null
+                                      ? null
+                                      : () =>
+                                          _openAddTracksPicker(context, pl!),
+                                ),
+                              ),
+                            ],
+                          ),
+                        )
+                      : Column(
+                          children: [
+                            Padding(
+                              padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
+                              child: _PlaylistHeroPanel(
+                                isLiked: _isLiked,
+                                playlist: pl,
+                                title: title,
+                                description: description,
+                                tracks: tracks,
+                                totalDuration: totalDuration,
+                                accentColor: accentColor,
+                                compact: true,
+                                onAddTracks: pl == null
+                                    ? null
+                                    : () => _openAddTracksPicker(context, pl!),
+                                onDelete: pl == null
+                                    ? null
+                                    : () => _confirmDelete(context, ref, pl!),
+                              ),
+                            ),
+                            Expanded(
+                              child: _PlaylistTrackListPanel(
+                                isLiked: _isLiked,
+                                playlist: pl,
+                                tracks: tracks,
+                                currentTrackId: currentTrackId,
+                                onAddTracks: pl == null
+                                    ? null
+                                    : () => _openAddTracksPicker(context, pl!),
+                              ),
+                            ),
+                          ],
+                        ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _PlaylistHeroPanel extends ConsumerWidget {
+  final bool isLiked;
+  final Playlist? playlist;
+  final String title;
+  final String description;
+  final List<Track> tracks;
+  final Duration totalDuration;
+  final Color accentColor;
+  final bool compact;
+  final VoidCallback? onAddTracks;
+  final VoidCallback? onDelete;
+
+  const _PlaylistHeroPanel({
+    required this.isLiked,
+    required this.playlist,
+    required this.title,
+    required this.description,
+    required this.tracks,
+    required this.totalDuration,
+    required this.accentColor,
+    this.compact = false,
+    this.onAddTracks,
+    this.onDelete,
+  });
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final coverSize = compact ? 156.0 : 228.0;
+    final metaLine = [
+      isLiked ? 'Коллекция' : 'Плейлист',
+      _pluralTracks(tracks.length),
+      if (totalDuration.inSeconds > 0) _formatTotalDuration(totalDuration),
+    ].join(' • ');
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        const SizedBox(height: 6),
+        _PlaylistCoverArt(
+          isLiked: isLiked,
+          accentColor: accentColor,
+          tracks: tracks,
+          size: coverSize,
+        ),
+        SizedBox(height: compact ? 14 : 22),
+        Text(
+          title,
+          textAlign: TextAlign.center,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(
+            color: Colors.white,
+            fontSize: compact ? 20 : 26,
+            fontWeight: FontWeight.w800,
+            letterSpacing: -0.4,
+            height: 1.15,
+          ),
+        ),
+        const SizedBox(height: 8),
+        Text(
+          metaLine,
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            color: Colors.white.withValues(alpha: 0.62),
+            fontSize: 13,
+            fontWeight: FontWeight.w500,
+          ),
+        ),
+        if (description.trim().isNotEmpty) ...[
+          const SizedBox(height: 8),
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 280),
+            child: Text(
+              description.trim(),
+              textAlign: TextAlign.center,
+              maxLines: 3,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                color: Colors.white.withValues(alpha: 0.48),
+                fontSize: 12.5,
+                height: 1.35,
+              ),
+            ),
+          ),
+        ],
+        SizedBox(height: compact ? 16 : 22),
+        // Ряд круглых кнопок в стиле YouTube Music
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            _CircleActionBtn(
+              icon: Icons.download_rounded,
+              tooltip: 'Скачать ZIP',
+              onTap: tracks.isEmpty
+                  ? null
+                  : () => _downloadPlaylistAsZip(
+                        context,
+                        ref,
+                        playlistId: isLiked ? 'liked' : playlist!.id,
+                        playlistName: title,
+                      ),
+            ),
+            const SizedBox(width: 10),
+            _CircleActionBtn(
+              icon: Icons.shuffle_rounded,
+              tooltip: 'Перемешать',
+              onTap: tracks.isEmpty
+                  ? null
+                  : () =>
+                      ref.read(playerProvider.notifier).playShuffled(tracks),
+            ),
+            const SizedBox(width: 12),
+            // Главная белая круглая кнопка Play
+            Tooltip(
+              message: 'Слушать',
+              child: Material(
+                color: tracks.isEmpty ? Colors.white24 : Colors.white,
+                shape: const CircleBorder(),
+                child: InkWell(
+                  customBorder: const CircleBorder(),
+                  onTap: tracks.isEmpty
+                      ? null
+                      : () => ref
+                          .read(playerProvider.notifier)
+                          .play(tracks.first, queue: tracks),
+                  child: SizedBox(
+                    width: compact ? 48 : 56,
+                    height: compact ? 48 : 56,
+                    child: Icon(
+                      Icons.play_arrow_rounded,
+                      color: tracks.isEmpty ? Colors.white38 : Colors.black,
+                      size: compact ? 28 : 34,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(width: 12),
+            if (!isLiked && playlist != null) ...[
+              _CircleActionBtn(
+                icon: Icons.edit_outlined,
+                tooltip: 'Редактировать',
+                onTap: () => showPlaylistEditorDialog(
+                  context,
+                  ref,
+                  existing: playlist!,
+                ),
+              ),
+              const SizedBox(width: 10),
+            ],
+            _PlaylistMoreButton(
+              isLiked: isLiked,
+              playlist: playlist,
+              title: title,
+              tracks: tracks,
+              onAddTracks: onAddTracks,
+              onDelete: onDelete,
+            ),
+          ],
+        ),
+        if (!compact && tracks.isNotEmpty) ...[
+          const SizedBox(height: 18),
+          Builder(
+            builder: (_) {
+              final key = DiscordService.playlistKey(title);
+              final isSending =
+                  ref.watch(discordSendingIdsProvider).contains(key);
+              final isSent = ref.watch(discordSentIdsProvider).contains(key);
+              return OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(
+                  backgroundColor: Colors.white.withValues(alpha: 0.05),
+                  foregroundColor:
+                      isSent ? const Color(0xFF34D399) : Colors.white70,
+                  side: BorderSide(
+                    color: isSent
+                        ? const Color(0xFF34D399).withValues(alpha: 0.45)
+                        : Colors.white.withValues(alpha: 0.12),
+                  ),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                ),
+                onPressed: isSending
+                    ? null
+                    : () => ref.read(discordServiceProvider).playPlaylistWithUi(
+                          context,
+                          ref,
+                          title,
+                          tracks,
+                        ),
+                icon: isSending
+                    ? const SizedBox(
+                        width: 14,
+                        height: 14,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: Colors.white70,
+                        ),
+                      )
+                    : Icon(
+                        isSent
+                            ? Icons.check_circle_rounded
+                            : Icons.headset_mic_rounded,
+                        size: 16,
+                      ),
+                label: Text(
+                  isSending
+                      ? 'Отправка...'
+                      : isSent
+                          ? 'Включено в Discord'
+                          : 'Включить в Discord',
+                  style: const TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              );
+            },
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+class _PlaylistCoverArt extends StatelessWidget {
+  final bool isLiked;
+  final Color accentColor;
+  final List<Track> tracks;
+  final double size;
+
+  const _PlaylistCoverArt({
+    required this.isLiked,
+    required this.accentColor,
+    required this.tracks,
+    required this.size,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final borderRadius = BorderRadius.circular(16);
+
+    Widget inner;
+    if (isLiked) {
+      inner = Container(
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            colors: [Color(0xFFFF4081), Color(0xFF7C4DFF)],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+          ),
+        ),
+        child: Icon(
+          Icons.favorite_rounded,
+          color: Colors.white,
+          size: size * 0.36,
+        ),
+      );
+    } else {
+      final thumbs = <String>[];
+      for (final t in tracks) {
+        final u = t.thumbnailUrl;
+        if (u != null &&
+            (u.startsWith('https://') || u.startsWith('http://')) &&
+            !thumbs.contains(u)) {
+          thumbs.add(u);
+          if (thumbs.length == 4) break;
+        }
+      }
+
+      if (thumbs.length >= 4) {
+        inner = Column(
+          children: [
+            Expanded(
+              child: Row(
+                children: [
+                  Expanded(child: _coverCell(thumbs[0])),
+                  Expanded(child: _coverCell(thumbs[1])),
+                ],
+              ),
+            ),
+            Expanded(
+              child: Row(
+                children: [
+                  Expanded(child: _coverCell(thumbs[2])),
+                  Expanded(child: _coverCell(thumbs[3])),
+                ],
+              ),
+            ),
+          ],
+        );
+      } else if (thumbs.isNotEmpty) {
+        inner = _coverCell(thumbs.first);
+      } else {
+        inner = Container(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              colors: [accentColor, accentColor.withValues(alpha: 0.42)],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ),
+          ),
+          child: Icon(
+            Icons.queue_music_rounded,
+            color: Colors.white,
+            size: size * 0.36,
+          ),
+        );
+      }
+    }
+
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        borderRadius: borderRadius,
+        border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.45),
+            blurRadius: 24,
+            offset: const Offset(0, 12),
+          ),
+        ],
+      ),
+      child: ClipRRect(
+        borderRadius: borderRadius,
+        child: inner,
+      ),
+    );
+  }
+
+  Widget _coverCell(String url) => CachedNetworkImage(
+        imageUrl: url,
+        fit: BoxFit.cover,
+        memCacheWidth: 256,
+        memCacheHeight: 256,
+        fadeInDuration: const Duration(milliseconds: 120),
+        errorWidget: (_, __, ___) => Container(
+          color: const Color(0xFF1A1A24),
+          child: const Icon(Icons.music_note, color: Colors.white24),
+        ),
+      );
+}
+
+class _CircleActionBtn extends StatelessWidget {
+  final IconData icon;
+  final String tooltip;
+  final VoidCallback? onTap;
+
+  const _CircleActionBtn({
+    required this.icon,
+    required this.tooltip,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final disabled = onTap == null;
+    return Tooltip(
+      message: tooltip,
+      child: Material(
+        color: Colors.white.withValues(alpha: disabled ? 0.04 : 0.09),
+        shape: const CircleBorder(),
+        child: InkWell(
+          customBorder: const CircleBorder(),
+          onTap: onTap,
+          child: SizedBox(
+            width: 40,
+            height: 40,
+            child: Icon(
+              icon,
+              color: disabled ? Colors.white24 : Colors.white,
+              size: 19,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _PlaylistMoreButton extends ConsumerWidget {
+  final bool isLiked;
+  final Playlist? playlist;
+  final String title;
+  final List<Track> tracks;
+  final VoidCallback? onAddTracks;
+  final VoidCallback? onDelete;
+
+  const _PlaylistMoreButton({
+    required this.isLiked,
+    required this.playlist,
+    required this.title,
+    required this.tracks,
+    this.onAddTracks,
+    this.onDelete,
+  });
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return Material(
+      color: Colors.white.withValues(alpha: 0.09),
+      shape: const CircleBorder(),
+      child: PopupMenuButton<String>(
+        color: const Color(0xFF171625),
+        elevation: 12,
+        tooltip: 'Ещё',
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+          side: BorderSide(color: Colors.white.withValues(alpha: 0.1)),
+        ),
+        icon: const Icon(Icons.more_vert_rounded, color: Colors.white, size: 19),
+        onSelected: (val) async {
+          if (val == 'add' && onAddTracks != null) {
+            onAddTracks!();
+          } else if (val == 'discord') {
+            await ref
+                .read(discordServiceProvider)
+                .playPlaylistWithUi(context, ref, title, tracks);
+          } else if (val == 'telegram') {
+            await ref.read(telegramServiceProvider).sendPlaylistToTelegram(
+                  context,
+                  ref,
+                  name: title,
+                  tracks: tracks,
+                );
+          } else if (val == 'copy') {
+            final text = [
+              '🎵 Плейлист: $title',
+              for (var i = 0; i < tracks.length; i++)
+                '${i + 1}. ${tracks[i].artist} — ${tracks[i].title}',
+            ].join('\n');
+            await Clipboard.setData(ClipboardData(text: text));
+            if (context.mounted) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text('Треклист скопирован')),
+              );
+            }
+          } else if (val == 'delete' && onDelete != null) {
+            onDelete!();
+          }
+        },
+        itemBuilder: (_) => [
+          if (!isLiked && onAddTracks != null)
+            const PopupMenuItem(
+              value: 'add',
+              child: Row(
+                children: [
+                  Icon(Icons.add_rounded, color: Colors.white70, size: 18),
+                  SizedBox(width: 12),
+                  Text(
+                    'Добавить треки',
+                    style: TextStyle(color: Colors.white, fontSize: 14),
+                  ),
+                ],
+              ),
+            ),
+          if (tracks.isNotEmpty) ...[
+            const PopupMenuItem(
+              value: 'discord',
+              child: Row(
+                children: [
+                  Icon(
+                    Icons.headset_mic_rounded,
+                    color: kDiscordBlurple,
+                    size: 18,
+                  ),
+                  SizedBox(width: 12),
+                  Text(
+                    'Включить в Discord',
+                    style: TextStyle(color: Colors.white, fontSize: 14),
+                  ),
+                ],
+              ),
+            ),
+            const PopupMenuItem(
+              value: 'telegram',
+              child: Row(
+                children: [
+                  Icon(Icons.telegram, color: Color(0xFF29B6F6), size: 18),
+                  SizedBox(width: 12),
+                  Text(
+                    'Отправить в Telegram',
+                    style: TextStyle(color: Colors.white, fontSize: 14),
+                  ),
+                ],
+              ),
+            ),
+            const PopupMenuItem(
+              value: 'copy',
+              child: Row(
+                children: [
+                  Icon(
+                    Icons.content_copy_rounded,
+                    color: Colors.white70,
+                    size: 18,
+                  ),
+                  SizedBox(width: 12),
+                  Text(
+                    'Скопировать список',
+                    style: TextStyle(color: Colors.white, fontSize: 14),
+                  ),
+                ],
+              ),
+            ),
+          ],
+          if (!isLiked && onDelete != null) ...[
+            const PopupMenuDivider(height: 12),
+            const PopupMenuItem(
+              value: 'delete',
+              child: Row(
+                children: [
+                  Icon(
+                    Icons.delete_outline_rounded,
+                    color: Colors.redAccent,
+                    size: 18,
+                  ),
+                  SizedBox(width: 12),
+                  Text(
+                    'Удалить',
+                    style: TextStyle(color: Colors.redAccent, fontSize: 14),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _PlaylistTrackListPanel extends ConsumerWidget {
+  final bool isLiked;
+  final Playlist? playlist;
+  final List<Track> tracks;
+  final String? currentTrackId;
+  final VoidCallback? onAddTracks;
+
+  const _PlaylistTrackListPanel({
+    required this.isLiked,
+    required this.playlist,
+    required this.tracks,
+    required this.currentTrackId,
+    this.onAddTracks,
+  });
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    if (tracks.isEmpty) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 68,
+                height: 68,
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.05),
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(
+                    color: Colors.white.withValues(alpha: 0.08),
+                  ),
+                ),
+                child: Icon(
+                  isLiked
+                      ? Icons.favorite_border_rounded
+                      : Icons.music_note_rounded,
+                  color: Colors.white38,
+                  size: 30,
+                ),
+              ),
+              const SizedBox(height: 14),
+              Text(
+                isLiked
+                    ? 'Нет любимых треков'
+                    : 'В плейлисте пока нет треков',
+                style: const TextStyle(
+                  color: Colors.white70,
+                  fontSize: 15,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                isLiked
+                    ? 'Нажмите ❤️ у любого трека, чтобы сохранить его здесь'
+                    : 'Найдите по названию или вставьте ссылку YouTube / Spotify / VK',
+                textAlign: TextAlign.center,
+                style: const TextStyle(color: Colors.white38, fontSize: 12.5),
+              ),
+              if (!isLiked && onAddTracks != null) ...[
+                const SizedBox(height: 18),
                 ElevatedButton.icon(
                   style: ElevatedButton.styleFrom(
                     backgroundColor: Colors.white,
                     foregroundColor: Colors.black,
-                    disabledBackgroundColor: Colors.white12,
-                    disabledForegroundColor: Colors.white38,
                     elevation: 0,
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 20,
+                      vertical: 12,
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(22),
+                    ),
                   ),
-                  onPressed: pl.tracks.isEmpty
-                      ? null
-                      : () => ref
-                          .read(playerProvider.notifier)
-                          .play(pl.tracks.first, queue: pl.tracks),
-                  icon: const Icon(Icons.play_arrow_rounded, size: 19),
-                  label: const Text('Слушать', style: TextStyle(fontWeight: FontWeight.w600)),
+                  onPressed: onAddTracks,
+                  icon: const Icon(Icons.add_rounded, size: 18),
+                  label: const Text(
+                    'Добавить треки',
+                    style: TextStyle(fontWeight: FontWeight.w700),
+                  ),
                 ),
-                OutlinedButton.icon(
-                  style: OutlinedButton.styleFrom(
-                    backgroundColor: const Color(0xFF171722),
-                    foregroundColor: Colors.white,
-                    disabledForegroundColor: Colors.white30,
-                    side: BorderSide(color: Colors.white.withValues(alpha: 0.10)),
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                  ),
-                  onPressed: pl.tracks.isEmpty
-                      ? null
-                      : () => ref
-                          .read(playerProvider.notifier)
-                          .playShuffled(pl.tracks),
-                  icon: const Icon(Icons.shuffle_rounded, size: 16),
-                  label: const Text('Перемешать'),
+              ],
+            ],
+          ),
+        ),
+      );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        // Заголовок списка треков
+        Padding(
+          padding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
+          child: Row(
+            children: [
+              const Icon(Icons.sort_rounded, color: Colors.white54, size: 18),
+              const SizedBox(width: 8),
+              Text(
+                _pluralTracks(tracks.length),
+                style: const TextStyle(
+                  color: Colors.white70,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
                 ),
-                OutlinedButton.icon(
-                  style: OutlinedButton.styleFrom(
-                    backgroundColor: const Color(0xFF171722),
+              ),
+              const Spacer(),
+              if (!isLiked && onAddTracks != null)
+                TextButton.icon(
+                  style: TextButton.styleFrom(
+                    backgroundColor: Colors.white.withValues(alpha: 0.08),
                     foregroundColor: Colors.white,
-                    side: BorderSide(color: Colors.white.withValues(alpha: 0.10)),
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 8,
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(18),
+                      side: BorderSide(
+                        color: Colors.white.withValues(alpha: 0.10),
+                      ),
+                    ),
                   ),
-                  onPressed: () => _openAddTracksPicker(context, ref, pl),
+                  onPressed: onAddTracks,
                   icon: const Icon(Icons.add_rounded, size: 17),
-                  label: const Text('Добавить треки'),
+                  label: const Text(
+                    'Добавить треки',
+                    style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
+                  ),
                 ),
-                Builder(
-                  builder: (_) {
-                    final key = DiscordService.playlistKey(pl.name);
-                    final isSending =
-                        ref.watch(discordSendingIdsProvider).contains(key);
-                    final isSent =
-                        ref.watch(discordSentIdsProvider).contains(key);
-                    return OutlinedButton.icon(
-                      style: OutlinedButton.styleFrom(
-                        backgroundColor: const Color(0xFF171722),
-                        foregroundColor: isSent
-                            ? const Color(0xFF34D399)
-                            : Colors.white,
-                        disabledForegroundColor: Colors.white30,
-                        side: BorderSide(
-                          color: isSent
-                              ? const Color(0xFF34D399).withValues(alpha: 0.5)
-                              : Colors.white.withValues(alpha: 0.10),
-                        ),
-                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                      ),
-                      onPressed: pl.tracks.isEmpty || isSending
-                          ? null
-                          : () => ref
-                              .read(discordServiceProvider)
-                              .playPlaylistWithUi(
-                                context,
-                                ref,
-                                pl.name,
-                                pl.tracks,
-                              ),
-                      icon: isSending
-                          ? const SizedBox(
-                              width: 15,
-                              height: 15,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                                color: Colors.white70,
-                              ),
-                            )
-                          : Icon(
-                              isSent
-                                  ? Icons.check_circle_rounded
-                                  : Icons.headset_mic_rounded,
-                              size: 16,
-                            ),
-                      label: Text(
-                        isSending
-                            ? 'Отправка...'
-                            : isSent
-                                ? 'В Discord!'
-                                : 'Включить в Discord',
-                      ),
+            ],
+          ),
+        ),
+        Expanded(
+          child: isLiked
+              ? ListView.builder(
+                  padding: const EdgeInsets.only(bottom: 28),
+                  itemCount: tracks.length,
+                  itemBuilder: (_, i) {
+                    final track = tracks[i];
+                    return _PlaylistTrackRow(
+                      key: ValueKey('liked_${track.id}_$i'),
+                      track: track,
+                      isActive: currentTrackId == track.id,
+                      isLikedView: true,
+                      index: i,
+                      onPlay: () => ref
+                          .read(playerProvider.notifier)
+                          .play(track, queue: tracks),
+                      onRemoveOrUnlike: () => ref
+                          .read(likedTracksProvider.notifier)
+                          .toggleLike(track),
+                    );
+                  },
+                )
+              : ReorderableListView.builder(
+                  padding: const EdgeInsets.only(bottom: 28),
+                  buildDefaultDragHandles: false,
+                  itemCount: tracks.length,
+                  onReorder: (oldIdx, newIdx) => ref
+                      .read(playlistsProvider.notifier)
+                      .reorderTracks(playlist!.id, oldIdx, newIdx),
+                  itemBuilder: (_, i) {
+                    final track = tracks[i];
+                    return _PlaylistTrackRow(
+                      key: ValueKey('${playlist!.id}_${track.id}_$i'),
+                      track: track,
+                      isActive: currentTrackId == track.id,
+                      isLikedView: false,
+                      index: i,
+                      onPlay: () => ref
+                          .read(playerProvider.notifier)
+                          .play(track, queue: tracks),
+                      onRemoveOrUnlike: () => ref
+                          .read(playlistsProvider.notifier)
+                          .removeTrack(playlist!.id, track.id),
                     );
                   },
                 ),
-                OutlinedButton.icon(
-                  style: OutlinedButton.styleFrom(
-                    backgroundColor: const Color(0xFF171722),
-                    foregroundColor: Colors.white,
-                    disabledForegroundColor: Colors.white30,
-                    side: BorderSide(color: Colors.white.withValues(alpha: 0.10)),
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                  ),
-                  onPressed: pl.tracks.isEmpty
-                      ? null
-                      : () => _downloadPlaylistAsZip(
-                            context,
-                            ref,
-                            playlistId: pl.id,
-                            playlistName: pl.name,
-                          ),
-                  icon: const Icon(Icons.download_rounded, size: 16),
-                  label: const Text('Скачать ZIP'),
-                ),
-              ],
+        ),
+      ],
+    );
+  }
+}
+
+class _PlaylistTrackRow extends ConsumerWidget {
+  final Track track;
+  final bool isActive;
+  final bool isLikedView;
+  final int index;
+  final VoidCallback onPlay;
+  final VoidCallback onRemoveOrUnlike;
+
+  const _PlaylistTrackRow({
+    super.key,
+    required this.track,
+    required this.isActive,
+    required this.isLikedView,
+    required this.index,
+    required this.onPlay,
+    required this.onRemoveOrUnlike,
+  });
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final dur = _formatTrackDuration(track.duration);
+    return Material(
+      color: isActive
+          ? Colors.white.withValues(alpha: 0.08)
+          : Colors.transparent,
+      borderRadius: BorderRadius.circular(10),
+      child: InkWell(
+        onTap: onPlay,
+        borderRadius: BorderRadius.circular(10),
+        hoverColor: Colors.white.withValues(alpha: 0.05),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+          decoration: BoxDecoration(
+            border: Border(
+              bottom: BorderSide(
+                color: Colors.white.withValues(alpha: 0.05),
+              ),
             ),
           ),
-          const Divider(color: Colors.white12, height: 1),
-          Expanded(
-            child: pl.tracks.isEmpty
-                ? Center(
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Container(
-                          width: 64,
-                          height: 64,
-                          decoration: BoxDecoration(
-                            color: Colors.white.withValues(alpha: 0.05),
-                            borderRadius: BorderRadius.circular(20),
-                            border: Border.all(
-                              color: Colors.white.withValues(alpha: 0.08),
-                            ),
-                          ),
-                          child: const Icon(
-                            Icons.music_note_rounded,
-                            color: Colors.white38,
-                            size: 28,
-                          ),
-                        ),
-                        const SizedBox(height: 14),
-                        const Text(
-                          'В плейлисте пока нет треков',
-                          style: TextStyle(
-                            color: Colors.white70,
-                            fontSize: 14.5,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        const Text(
-                          'Найдите по названию или вставьте ссылку',
-                          style: TextStyle(color: Colors.white38, fontSize: 12),
-                        ),
-                        const SizedBox(height: 16),
-                        ElevatedButton.icon(
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: Colors.white,
-                            foregroundColor: Colors.black,
-                            elevation: 0,
-                            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 11),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                          ),
-                          onPressed: () => _openAddTracksPicker(context, ref, pl),
-                          icon: const Icon(Icons.add_rounded, size: 18),
-                          label: const Text(
-                            'Добавить первый трек',
-                            style: TextStyle(fontWeight: FontWeight.w600),
-                          ),
-                        ),
-                      ],
+          child: Row(
+            children: [
+              if (!isLikedView)
+                ReorderableDragStartListener(
+                  index: index,
+                  child: const Padding(
+                    padding: EdgeInsets.only(right: 10),
+                    child: Icon(
+                      Icons.drag_indicator_rounded,
+                      color: Colors.white24,
+                      size: 18,
                     ),
-                  )
-                : ReorderableListView.builder(
-                    buildDefaultDragHandles: false,
-                    itemCount: pl.tracks.length,
-                    onReorder: (oldIdx, newIdx) => ref
-                        .read(playlistsProvider.notifier)
-                        .reorderTracks(pl.id, oldIdx, newIdx),
-                    itemBuilder: (_, i) {
-                      final track = pl.tracks[i];
-                      return ListTile(
-                        key: ValueKey('${pl.id}_${track.id}'),
-                        leading: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            ReorderableDragStartListener(
-                              index: i,
-                              child: const Padding(
-                                padding: EdgeInsets.only(right: 6),
-                                child: Icon(Icons.drag_handle, color: Colors.white30, size: 18),
-                              ),
-                            ),
-                            _trackArt(track),
-                          ],
-                        ),
-                        title: Text(
-                          track.title,
-                          style: const TextStyle(color: Colors.white, fontSize: 13.5),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        subtitle: Text(
-                          track.artist,
-                          style: const TextStyle(color: Colors.white54, fontSize: 11.5),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        trailing: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            IconButton(
-                              icon: const Icon(Icons.remove_circle_outline,
-                                  color: Colors.redAccent, size: 18),
-                              tooltip: 'Убрать из плейлиста',
-                              onPressed: () => ref
-                                  .read(playlistsProvider.notifier)
-                                  .removeTrack(pl.id, track.id),
-                            ),
-                            IconButton(
-                              icon: const Icon(Icons.more_vert,
-                                  color: Colors.white54, size: 18),
-                              onPressed: () =>
-                                  showTrackOptionsSheet(context, ref, track),
-                            ),
-                          ],
-                        ),
-                        onTap: () => ref
-                            .read(playerProvider.notifier)
-                            .play(track, queue: pl.tracks),
-                      );
-                    },
                   ),
+                ),
+              _trackArt(track),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      track.title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color:
+                            isActive ? const Color(0xFF00E5FF) : Colors.white,
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      track.artist,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: Colors.white.withValues(alpha: 0.55),
+                        fontSize: 12.5,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              IconButton(
+                icon: Icon(
+                  isLikedView
+                      ? Icons.favorite_rounded
+                      : Icons.remove_circle_outline_rounded,
+                  color: isLikedView
+                      ? Colors.pinkAccent
+                      : Colors.white38,
+                  size: 18,
+                ),
+                tooltip: isLikedView ? 'Убрать лайк' : 'Убрать из плейлиста',
+                onPressed: onRemoveOrUnlike,
+                visualDensity: VisualDensity.compact,
+              ),
+              IconButton(
+                icon: const Icon(
+                  Icons.more_vert_rounded,
+                  color: Colors.white38,
+                  size: 18,
+                ),
+                tooltip: 'Опции',
+                onPressed: () => showTrackOptionsSheet(context, ref, track),
+                visualDensity: VisualDensity.compact,
+              ),
+              if (dur.isNotEmpty)
+                SizedBox(
+                  width: 44,
+                  child: Text(
+                    dur,
+                    textAlign: TextAlign.right,
+                    style: TextStyle(
+                      color: Colors.white.withValues(alpha: 0.45),
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }

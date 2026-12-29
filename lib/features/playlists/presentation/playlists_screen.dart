@@ -56,6 +56,33 @@ Future<void> _downloadPlaylistAsZip(
   }
 }
 
+String _formatTotalDuration(Duration d) {
+  if (d.inSeconds <= 0) return '0 мин';
+  if (d.inHours > 0) {
+    final mins = d.inMinutes % 60;
+    return mins > 0 ? '${d.inHours} ч $mins мин' : '${d.inHours} ч';
+  }
+  if (d.inMinutes > 0) return '${d.inMinutes} мин';
+  return '${d.inSeconds} сек';
+}
+
+String _formatTrackDuration(Duration d) {
+  if (d.inSeconds <= 0) return '';
+  final mins = d.inMinutes;
+  final secs = (d.inSeconds % 60).toString().padLeft(2, '0');
+  return '$mins:$secs';
+}
+
+String _pluralTracks(int n) {
+  final abs = n.abs();
+  final mod100 = abs % 100;
+  final mod10 = abs % 10;
+  if (mod100 >= 11 && mod100 <= 14) return '$n треков';
+  if (mod10 == 1) return '$n трек';
+  if (mod10 >= 2 && mod10 <= 4) return '$n трека';
+  return '$n треков';
+}
+
 class PlaylistsScreen extends ConsumerStatefulWidget {
   const PlaylistsScreen({super.key});
 
@@ -73,48 +100,12 @@ class _PlaylistsScreenState extends ConsumerState<PlaylistsScreen> {
     });
   }
 
-  String _formatTotalDuration(Duration d) {
-    if (d.inSeconds <= 0) return '0 мин';
-    if (d.inHours > 0) {
-      return '${d.inHours} ч ${d.inMinutes % 60} мин';
-    }
-    return '${d.inMinutes} мин';
-  }
-
-  String _pluralTracks(int n) {
-    final abs = n.abs();
-    final mod100 = abs % 100;
-    final mod10 = abs % 10;
-    if (mod100 >= 11 && mod100 <= 14) return '$n треков';
-    if (mod10 == 1) return '$n трек';
-    if (mod10 >= 2 && mod10 <= 4) return '$n трека';
-    return '$n треков';
-  }
-
   void _openLikedTracksSheet() {
-    showModalBottomSheet(
-      context: context,
-      useRootNavigator: true,
-      backgroundColor: const Color(0xFF141224),
-      isScrollControlled: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      builder: (_) => const _LikedPlaylistDetailSheet(),
-    );
+    ref.read(selectedPlaylistIdProvider.notifier).state = 'liked';
   }
 
   void _openPlaylistDetail(String playlistId) {
-    showModalBottomSheet(
-      context: context,
-      useRootNavigator: true,
-      backgroundColor: const Color(0xFF141224),
-      isScrollControlled: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      builder: (_) => _CustomPlaylistDetailSheet(playlistId: playlistId),
-    );
+    ref.read(selectedPlaylistIdProvider.notifier).state = playlistId;
   }
 
   Future<void> _confirmDelete(Playlist pl) async {
@@ -147,6 +138,15 @@ class _PlaylistsScreenState extends ConsumerState<PlaylistsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final selectedId = ref.watch(selectedPlaylistIdProvider);
+    if (selectedId != null) {
+      return _PlaylistDetailPage(
+        playlistId: selectedId,
+        onBack: () =>
+            ref.read(selectedPlaylistIdProvider.notifier).state = null,
+      );
+    }
+
     final plState = ref.watch(playlistsProvider);
     final likedState = ref.watch(likedTracksProvider);
     final localState = ref.watch(localTracksProvider);
