@@ -224,6 +224,32 @@ export default {
       }
     }
 
+    // Bust legacy immutable browser cache for MaterialIcons-Regular.otf
+    if (url.pathname === '/assets/FontManifest.json') {
+      const resp = await env.ASSETS.fetch(request);
+      if (!resp.ok) return resp;
+      const text = await resp.text();
+      const busted = text.replaceAll(
+        'fonts/MaterialIcons-Regular.otf',
+        'fonts/MaterialIcons-Regular.otf?v=2',
+      );
+      const headers = new Headers(resp.headers);
+      headers.set('Content-Type', 'application/json; charset=utf-8');
+      headers.set('Cache-Control', 'no-cache');
+      return new Response(busted, { status: resp.status, headers });
+    }
+
+    if (url.pathname.startsWith('/assets/fonts/')) {
+      const resp = await env.ASSETS.fetch(request);
+      const headers = new Headers(resp.headers);
+      headers.set('Cache-Control', 'public, max-age=0, must-revalidate');
+      return new Response(resp.body, {
+        status: resp.status,
+        statusText: resp.statusText,
+        headers,
+      });
+    }
+
     return env.ASSETS.fetch(request);
   },
 };
