@@ -400,8 +400,8 @@ func InitStreamCache() {
 		db.SetAdminSetting("AUDIO_CACHE_PURGE_DJZD_V1", "1")
 		log.Printf("[Music Cache] Удалён устаревший ошибочный кэш dJZd8tcIZv0")
 	}
-	// Одноразовая полная очистка старого audio_cache/stream_urls после фикса отравления кэша fallback'ом (859580c) и обновления YOUTUBE_COOKIES
-	if db.GetAdminSetting("AUDIO_CACHE_PURGE_EXACT_V3") != "1" {
+	// Одноразовая полная очистка старого audio_cache/stream_urls и устаревшего youtube_cookies.txt (v4)
+	if db.GetAdminSetting("AUDIO_CACHE_PURGE_EXACT_V4") != "1" {
 		removedFiles := 0
 		if entries, err := os.ReadDir(cacheDir); err == nil {
 			for _, e := range entries {
@@ -426,8 +426,13 @@ func InitStreamCache() {
 			db.MarkTrackLocalCached(id, false)
 			removedRows++
 		}
-		db.SetAdminSetting("AUDIO_CACHE_PURGE_EXACT_V3", "1")
-		log.Printf("[Music Cache] Одноразовая очистка exact v3: удалено файлов=%d, записей stream_urls=%d", removedFiles, removedRows)
+		// Сбрасываем старые протухшие куки из SQLite и с диска, чтобы подхватились свежие YOUTUBE_COOKIES из Railway
+		if strings.TrimSpace(os.Getenv("YOUTUBE_COOKIES")) != "" {
+			_ = db.SetAdminSetting("YOUTUBE_COOKIES", "")
+		}
+		_ = os.Remove(getYouTubeCookiesPath())
+		db.SetAdminSetting("AUDIO_CACHE_PURGE_EXACT_V4", "1")
+		log.Printf("[Music Cache] Одноразовая очистка exact v4: удалено файлов=%d, записей stream_urls=%d, cookies сброшены", removedFiles, removedRows)
 	}
 	now := time.Now().Unix()
 	dbItems := db.LoadValidStreamCache(now)
@@ -1234,21 +1239,26 @@ func syncYouTubeCookiesFile(raw string) {
 }
 
 func getYouTubeCookiesFile() string {
-	raw := db.GetAdminSetting("YOUTUBE_COOKIES")
+	// Приоритет у свежей переменной окружения YOUTUBE_COOKIES (Railway); SQLite используется только если env пустой
+	raw := strings.TrimSpace(os.Getenv("YOUTUBE_COOKIES"))
 	if raw == "" {
-		raw = strings.TrimSpace(os.Getenv("YOUTUBE_COOKIES"))
+		raw = strings.TrimSpace(db.GetAdminSetting("YOUTUBE_COOKIES"))
 	}
-	if strings.TrimSpace(raw) == "" {
+	if raw == "" {
 		return ""
 	}
+	wantStr := raw + "\n"
+	want := []byte(wantStr)
 	p := getYouTubeCookiesPath()
 	ytCookiesMu.Lock()
 	defer ytCookiesMu.Unlock()
-	if fi, err := os.Stat(p); err != nil || fi.Size() == 0 {
+	// Всегда обновляем файл на диске, если содержимое отличается (раньше на volume навсегда залипал старый файл!)
+	if existing, err := os.ReadFile(p); err != nil || string(existing) != wantStr {
 		_ = os.MkdirAll(filepath.Dir(p), 0755)
-		if err := os.WriteFile(p, []byte(strings.TrimSpace(raw)+"\n"), 0600); err != nil {
+		if err := os.WriteFile(p, want, 0600); err != nil {
 			return ""
 		}
+		log.Printf("[YouTube Cookies] Обновлён файл %s (%d байт)", p, len(want))
 	}
 	return p
 }
