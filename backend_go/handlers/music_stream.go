@@ -364,7 +364,14 @@ func extractAudioURLWithOptions(videoID, titleHint, artistHint string, allowSoun
 						probeOK = true
 						log.Printf("[Stream] yt-dlp YouTube (cookies) успешно для %s", videoID)
 					} else {
-						log.Printf("[Stream] googlevideo probe failed (403/unavailable) для %s (cookies)", videoID)
+						log.Printf("[Stream] googlevideo probe failed (403/unavailable) для %s (cookies) — пробуем прямое скачивание yt-dlp+pot", videoID)
+						if ytLocal, ytDlErr := downloadAndCacheAudioWithOptions(videoID, videoURL, "", true); ytDlErr == nil {
+							directURL = ytLocal
+							probeOK = true
+							log.Printf("[Stream] yt-dlp YouTube (cookies+pot -> file) успешно для %s", videoID)
+						} else {
+							log.Printf("[Stream] yt-dlp YouTube (cookies+pot -> file) для %s не удался: %v", videoID, ytDlErr)
+						}
 					}
 				} else {
 					log.Printf("[Stream] yt-dlp YouTube (cookies) для %s: err=%v, stderr=%s", videoID, runErr, stderrStr)
@@ -1335,7 +1342,8 @@ func downloadAndCacheAudioWithOptions(videoID, ytdlpTarget, forcedProxy string, 
 	var candidates []string
 	if forcedProxy != "" {
 		candidates = []string{forcedProxy}
-	} else if isSoundCloudTarget {
+	} else if isSoundCloudTarget || allowCookies {
+		// При cookies+bgutil-pot качаем сначала напрямую с IP сервера (без мёртвых публичных прокси!)
 		candidates = []string{""}
 	} else {
 		candidates = rotateProxies(getStreamProxyList())
@@ -1361,6 +1369,10 @@ func downloadAndCacheAudioWithOptions(videoID, ytdlpTarget, forcedProxy string, 
 			"--max-filesize", "18M",
 			"-f", "bestaudio[ext=m4a]/bestaudio[ext=mp3]/bestaudio/best",
 			"-o", tmpPath,
+		}
+		if strings.Contains(strings.ToLower(ytdlpTarget), "youtube.com") {
+			args = appendYTDLPPluginAndRuntimeArgs(args)
+			args = append(args, "--extractor-args", "youtube:fetch_pot=always")
 		}
 		if proxyURL != "" {
 			args = append(args, "--proxy", proxyURL)
