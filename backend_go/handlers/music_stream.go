@@ -1459,16 +1459,28 @@ func MusicStreamProxyHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	videoID := parts[2]
+	if !validVideoIDRegex.MatchString(videoID) {
+		http.Error(w, "Некорректный ID трека", http.StatusBadRequest)
+		return
+	}
 	titleHint := strings.TrimSpace(r.URL.Query().Get("title"))
 	artistHint := strings.TrimSpace(r.URL.Query().Get("artist"))
 	exact := r.URL.Query().Get("exact") == "1" || strings.EqualFold(r.URL.Query().Get("exact"), "true")
 	if r.URL.Query().Get("refresh") == "1" {
-		_ = os.Remove(filepath.Join(getAudioCacheDir(), videoID+".m4a"))
-		streamCacheMu.Lock()
-		delete(streamCache, videoID)
-		streamCacheMu.Unlock()
-		db.DeleteCachedStreamURL(videoID)
-		db.MarkTrackLocalCached(videoID, false)
+		isAdmin := isValidAdminAccessKey(strings.TrimSpace(r.Header.Get("X-Admin-Key")))
+		if !isAdmin {
+			if ok, _ := isCallerAdminByIdentity(extractBearerUserID(r)); ok {
+				isAdmin = true
+			}
+		}
+		if isAdmin {
+			_ = os.Remove(filepath.Join(getAudioCacheDir(), videoID+".m4a"))
+			streamCacheMu.Lock()
+			delete(streamCache, videoID)
+			streamCacheMu.Unlock()
+			db.DeleteCachedStreamURL(videoID)
+			db.MarkTrackLocalCached(videoID, false)
+		}
 	}
 
 	audioURL, err := extractAudioURLWithOptions(videoID, titleHint, artistHint, !exact)

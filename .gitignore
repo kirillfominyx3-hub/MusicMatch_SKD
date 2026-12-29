@@ -80,6 +80,7 @@ backend_go/audio_cache/
 
 # Agent / teamwork artifacts
 .agents/
+local_runtime/
 
 # Reference copy of original main branch
 MusicMatch-main/

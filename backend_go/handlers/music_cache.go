@@ -403,6 +403,7 @@ func InitStreamCache() {
 	now := time.Now().Unix()
 	dbItems := db.LoadValidStreamCache(now)
 	streamCacheMu.Lock()
+	streamCache = make(map[string]streamCacheItem, len(dbItems))
 	loaded := 0
 	for id, item := range dbItems {
 		// Не переносим старые/эфемерные googlevideo ссылки из прошлых деплоев —

@@ -33,9 +33,13 @@ func IsOriginAllowed(origin string) bool {
 	if origin == "" {
 		return false
 	}
-	custom := os.Getenv("ALLOWED_ORIGIN")
-	if custom != "" && (custom == "*" || custom == origin) {
-		return true
+	custom := strings.TrimSpace(os.Getenv("ALLOWED_ORIGIN"))
+	if custom != "" && custom != "*" {
+		for _, allowed := range strings.Split(custom, ",") {
+			if strings.TrimSpace(allowed) == origin {
+				return true
+			}
+		}
 	}
 	for _, pattern := range AllowedOriginPatterns {
 		if pattern.MatchString(origin) {
@@ -106,7 +110,7 @@ func VerifyToken(tokenString string) (jwt.MapClaims, error) {
 			return nil, fmt.Errorf("unexpected signing method: %v", t.Header["alg"])
 		}
 		return jwtSecret, nil
-	})
+	}, jwt.WithValidMethods([]string{jwt.SigningMethodHS256.Alg()}))
 	if err != nil || !token.Valid {
 		return nil, err
 	}

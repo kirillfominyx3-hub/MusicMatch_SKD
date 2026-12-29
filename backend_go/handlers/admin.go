@@ -435,12 +435,12 @@ func AdminUserDeleteHandler(w http.ResponseWriter, r *http.Request) {
 		sendJSONError(w, "Нельзя удалить собственный аккаунт владельца", http.StatusBadRequest)
 		return
 	}
-	db.MarkUserDeleted(req.UserID)
-	ChatHub.ForceLogoutUser(req.UserID, "Ваш аккаунт был удалён администратором")
 	if err := db.DeleteUserCompletely(req.UserID); err != nil {
 		sendJSONError(w, err.Error(), http.StatusBadRequest)
 		return
 	}
+	db.MarkUserDeleted(req.UserID)
+	ChatHub.ForceLogoutUser(req.UserID, "Ваш аккаунт был удалён администратором")
 	log.Printf("[Admin] %s полностью удалил аккаунт user=%s", callerID, req.UserID)
 	json.NewEncoder(w).Encode(map[string]interface{}{
 		"ok":      true,

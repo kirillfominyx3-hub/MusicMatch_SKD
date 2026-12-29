@@ -17,6 +17,9 @@ ENV PORT=8090 \
 
 EXPOSE 8090
 
+RUN chown -R node:node /app
+USER node
+
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
     CMD curl -fsS http://127.0.0.1:${PORT:-8090}/health || exit 1
 

@@ -1,6 +1,6 @@
 import { ACTIVITY_HTML } from './worker_activity.js';
 
-const API_ORIGIN = 'https://musicmatch-api-production-3f1c14cc.up.railway.app';
+const API_ORIGIN = 'https://musicmatch-api-production-eda6995b.up.railway.app';
 
 export default {
   async fetch(request, env) {
@@ -21,10 +21,106 @@ export default {
         headers: {
           'Content-Type': 'text/html; charset=utf-8',
           'Cache-Control': 'no-cache',
+          'X-Content-Type-Options': 'nosniff',
+          'Referrer-Policy': 'no-referrer',
           'Content-Security-Policy':
-            "default-src 'self' 'unsafe-inline' https: data:; frame-ancestors 'self' https://discord.com https://*.discord.com https://*.discordsays.com;",
+            "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' https: data:; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'self' https://discord.com https://*.discord.com https://*.discordsays.com;",
         },
       });
+    }
+
+    // Same-origin резолвер ссылок YouTube / Spotify / SoundCloud для /activity (без CORS-ошибок)
+    if (url.pathname === '/activity/resolve') {
+      const rawUrl = (url.searchParams.get('url') || '').trim();
+      const jsonResp = (obj, status = 200) =>
+        new Response(JSON.stringify(obj), {
+          status,
+          headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' },
+        });
+      if (!rawUrl || !/^https?:\/\//i.test(rawUrl)) {
+        return jsonResp({ detail: 'Некорректная ссылка' }, 400);
+      }
+      let parsed;
+      try {
+        parsed = new URL(rawUrl);
+      } catch {
+        return jsonResp({ detail: 'Некорректная ссылка' }, 400);
+      }
+      if (!parsed.hostname || parsed.username || parsed.password) {
+        return jsonResp({ detail: 'Некорректная ссылка' }, 400);
+      }
+      const host = parsed.hostname.toLowerCase().replace(/^www\./, '');
+      const extractYtId = () => {
+        if (host === 'youtu.be') {
+          const seg = parsed.pathname.split('/').filter(Boolean)[0] || '';
+          return /^[A-Za-z0-9_-]{11}$/.test(seg) ? seg : '';
+        }
+        if (host === 'youtube.com' || host === 'm.youtube.com' || host === 'music.youtube.com') {
+          const v = parsed.searchParams.get('v') || '';
+          if (/^[A-Za-z0-9_-]{11}$/.test(v)) return v;
+          const parts = parsed.pathname.split('/').filter(Boolean);
+          if (parts.length >= 2 && (parts[0] === 'shorts' || parts[0] === 'embed' || parts[0] === 'live')) {
+            return /^[A-Za-z0-9_-]{11}$/.test(parts[1]) ? parts[1] : '';
+          }
+        }
+        return '';
+      };
+
+      const ytId = extractYtId();
+      if (ytId) {
+        try {
+          const oe = await fetch(
+            `https://www.youtube.com/oembed?url=${encodeURIComponent(`https://www.youtube.com/watch?v=${ytId}`)}&format=json`,
+          );
+          if (oe.ok) {
+            const meta = await oe.json();
+            return jsonResp({
+              tracks: [{
+                video_id: ytId,
+                title: String(meta.title || 'YouTube Track').trim(),
+                artist: String(meta.author_name || 'YouTube').trim(),
+                thumbnail_url: String(meta.thumbnail_url || `https://i.ytimg.com/vi/${ytId}/hqdefault.jpg`),
+                duration_seconds: 0,
+                source: 'youtube',
+              }],
+            });
+          }
+        } catch {}
+        return jsonResp({
+          tracks: [{
+            video_id: ytId,
+            title: `YouTube (${ytId})`,
+            artist: 'YouTube',
+            thumbnail_url: `https://i.ytimg.com/vi/${ytId}/hqdefault.jpg`,
+            duration_seconds: 0,
+            source: 'youtube',
+          }],
+        });
+      }
+
+      if (host === 'open.spotify.com') {
+        try {
+          const oe = await fetch(`https://open.spotify.com/oembed?url=${encodeURIComponent(rawUrl)}`);
+          if (oe.ok) {
+            const meta = await oe.json();
+            return jsonResp({ query: [meta.title, meta.author_name].filter(Boolean).join(' ').trim() });
+          }
+        } catch {}
+        return jsonResp({ detail: 'Не удалось прочитать ссылку Spotify' }, 502);
+      }
+
+      if (host === 'soundcloud.com' || host === 'm.soundcloud.com' || host === 'on.soundcloud.com') {
+        try {
+          const oe = await fetch(`https://soundcloud.com/oembed?format=json&url=${encodeURIComponent(rawUrl)}`);
+          if (oe.ok) {
+            const meta = await oe.json();
+            return jsonResp({ query: [meta.title, meta.author_name].filter(Boolean).join(' ').trim() });
+          }
+        } catch {}
+        return jsonResp({ detail: 'Не удалось прочитать ссылку SoundCloud' }, 502);
+      }
+
+      return jsonResp({ detail: 'Неподдерживаемая ссылка' }, 400);
     }
 
     // Динамический конфиг: направляет браузер через same-origin /api прокси Cloudflare,
@@ -114,7 +210,8 @@ export default {
         respHeaders.set('Vary', 'Origin');
         respHeaders.set('Access-Control-Expose-Headers', 'Content-Range, Accept-Ranges, Content-Length');
 
-        return new Response(resp.body, {
+        const nullBody = [101, 204, 205, 304].includes(resp.status);
+        return new Response(nullBody ? null : resp.body, {
           status: resp.status,
           statusText: resp.statusText,
           headers: respHeaders,

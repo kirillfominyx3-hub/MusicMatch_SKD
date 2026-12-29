@@ -193,7 +193,9 @@ export class VoiceEngine {
         session.connection = movedConn;
         session.channelId = voiceChannel.id;
         movedConn.subscribe(session.player);
-        this._bindConnectionEvents(session, movedConn);
+        if (movedConn !== prevConnection) {
+          this._bindConnectionEvents(session, movedConn);
+        }
         try {
           await entersState(movedConn, VoiceConnectionStatus.Ready, 15_000);
           if (

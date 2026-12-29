@@ -1,3 +1,4 @@
+import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -209,8 +210,17 @@ async function main() {
   }
 }
 
-const currentFile = path.resolve(fileURLToPath(import.meta.url));
-const entryFile = process.argv[1] ? path.resolve(process.argv[1]) : '';
+function canonicalPath(p) {
+  const resolved = path.resolve(p);
+  try {
+    return fs.realpathSync(resolved);
+  } catch {
+    return resolved;
+  }
+}
+
+const currentFile = canonicalPath(fileURLToPath(import.meta.url));
+const entryFile = process.argv[1] ? canonicalPath(process.argv[1]) : '';
 const isDirectRun =
   Boolean(entryFile) &&
   (process.platform === 'win32'

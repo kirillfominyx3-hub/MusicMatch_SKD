@@ -489,7 +489,7 @@ func searchMusicWithSource(query, source string, limit int) ([]models.Track, err
 		scTracks    []models.Track
 		animeTracks []models.Track
 		ytDone      = make(chan struct{})
-		scDone      = make(chan struct{})
+		scCh        = make(chan []models.Track, 1)
 		animeDone   = make(chan struct{})
 	)
 
@@ -534,7 +534,7 @@ func searchMusicWithSource(query, source string, limit int) ([]models.Track, err
 
 	if source == "all" || source == "soundcloud" || source == "anime" {
 		go func() {
-			defer close(scDone)
+			defer close(scCh)
 			scLimit := limit
 			if scLimit > 10 {
 				scLimit = 10
@@ -552,13 +552,13 @@ func searchMusicWithSource(query, source string, limit int) ([]models.Track, err
 						tracks[i].Source = "anime"
 					}
 				}
-				scTracks = tracks
+				scCh <- tracks
 			} else {
 				log.Printf("[Music] Ошибка поиска SoundCloud: %v", err)
 			}
 		}()
 	} else {
-		close(scDone)
+		close(scCh)
 	}
 
 	<-animeDone
@@ -566,12 +566,13 @@ func searchMusicWithSource(query, source string, limit int) ([]models.Track, err
 	if (source == "all" || source == "anime") && (len(ytTracks) > 0 || len(animeTracks) > 0) {
 		// Если YouTube или каталог аниме уже ответили, ждём SoundCloud максимум 6 секунд, чтобы не ронять весь поиск
 		select {
-		case <-scDone:
+		case res := <-scCh:
+			scTracks = res
 		case <-time.After(6 * time.Second):
 			log.Printf("[Music] SoundCloud не успел за 6s для %q — отдаём YouTube", query)
 		}
 	} else {
-		<-scDone
+		scTracks = <-scCh
 	}
 
 	// Чередование результатов для баланса платформ (сначала точные совпадения аниме-каталога, затем YouTube/SoundCloud)

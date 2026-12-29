@@ -1347,6 +1347,14 @@ func DiscordActivityExchangeHandler(w http.ResponseWriter, r *http.Request) {
 		writeDiscordError(w, http.StatusUnauthorized, "Ссылка устарела или уже использована. Вызовите /menu снова.")
 		return
 	}
+	if db.IsUserDeleted(entry.UserID) {
+		writeDiscordError(w, http.StatusUnauthorized, "Аккаунт удалён.")
+		return
+	}
+	if banned, _ := db.IsUserBanned(entry.UserID); banned {
+		writeDiscordError(w, http.StatusForbidden, "Аккаунт заблокирован.")
+		return
+	}
 
 	var email, username string
 	if db.DB != nil {

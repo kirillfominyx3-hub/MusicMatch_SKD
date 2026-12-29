@@ -318,14 +318,10 @@ func ResendCodeHandler(w http.ResponseWriter, r *http.Request) {
 		cleanEmail,
 	).Scan(&userEmail, &username)
 	if err == sql.ErrNoRows {
-		if purpose == emailPurposeReset {
-			w.Header().Set("Content-Type", "application/json")
-			json.NewEncoder(w).Encode(map[string]string{
-				"detail": "Если аккаунт с такой почтой существует, мы отправили код",
-			})
-			return
-		}
-		sendJSONError(w, "Аккаунт с таким email не найден", http.StatusNotFound)
+		w.Header().Set("Content-Type", "application/json")
+		json.NewEncoder(w).Encode(map[string]string{
+			"detail": "Если аккаунт с такой почтой существует, мы отправили код",
+		})
 		return
 	} else if err != nil {
 		sendJSONError(w, "Ошибка базы данных", http.StatusInternalServerError)
@@ -368,8 +364,7 @@ func ForgotPasswordHandler(w http.ResponseWriter, r *http.Request) {
 	).Scan(&userEmail, &username)
 	if err == nil {
 		if sendErr := createAndSendEmailCode(userEmail, emailPurposeReset, username); sendErr != nil {
-			sendJSONError(w, sendErr.Error(), http.StatusBadRequest)
-			return
+			log.Printf("[EmailReset] Пропуск отправки для %s: %v", userEmail, sendErr)
 		}
 	}
 

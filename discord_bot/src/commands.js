@@ -435,8 +435,8 @@ export class InteractionRouter {
     if (name === 'site') {
       const base = String(this.appUrl || config.appPublicUrl).replace(/\/+$/, '');
       const profileUrl = `${base}/#/profile`;
-      const inviteUrl = this.client?.user?.id
-        ? `https://discord.com/oauth2/authorize?client_id=${this.client.user.id}&permissions=36785152&scope=bot%20applications.commands`
+      const inviteUrl = interaction.client?.user?.id
+        ? `https://discord.com/oauth2/authorize?client_id=${interaction.client.user.id}&permissions=36785152&scope=bot%20applications.commands`
         : null;
       const buttons = [
         new ButtonBuilder()
@@ -1319,13 +1319,13 @@ export class InteractionRouter {
 
     if (id.startsWith('mm:menu:trend:')) {
       const source = id.slice('mm:menu:trend:'.length) || 'youtube';
-      const check = this._checkSameVoiceChannel(interaction);
+      const check = this._checkSameVoiceChannel(interaction, { requireBotConnected: false });
       if (!check.ok) {
         await this._replyEphemeral(interaction, check.error);
         return;
       }
       await interaction.deferUpdate();
-      const raw = await getTrending(source, { apiUrl: this.apiUrl });
+      const raw = await getTrending(source, 15, { apiUrl: this.apiUrl });
       const list = raw.slice(0, 15).map((t) => ({ ...t, requestedBy: interaction.user.username }));
       if (!list.length) {
         await interaction.editReply({
@@ -1407,7 +1407,7 @@ export class InteractionRouter {
     }
 
     if (id === 'mm:menu:likes') {
-      const check = this._checkSameVoiceChannel(interaction);
+      const check = this._checkSameVoiceChannel(interaction, { requireBotConnected: false });
       if (!check.ok) {
         await this._replyEphemeral(interaction, check.error);
         return;
@@ -1496,7 +1496,7 @@ export class InteractionRouter {
     if (id.startsWith('mm:menu:plplay:') || id.startsWith('mm:menu:plshuffle:')) {
       const isShuffle = id.startsWith('mm:menu:plshuffle:');
       const plId = id.slice(isShuffle ? 'mm:menu:plshuffle:'.length : 'mm:menu:plplay:'.length);
-      const check = this._checkSameVoiceChannel(interaction);
+      const check = this._checkSameVoiceChannel(interaction, { requireBotConnected: false });
       if (!check.ok) {
         await this._replyEphemeral(interaction, check.error);
         return;
@@ -1573,10 +1573,13 @@ export class InteractionRouter {
 
     if (id === 'mm:modal:search') {
       const query = interaction.fields.getTextInputValue('query').trim();
-      if (!query) return;
+      if (!query) {
+        await this._replyEphemeral(interaction, 'Введите название трека или ссылку.');
+        return;
+      }
       const isUrl = /^https?:\/\//i.test(query);
       if (isUrl) {
-        const check = this._checkSameVoiceChannel(interaction);
+        const check = this._checkSameVoiceChannel(interaction, { requireBotConnected: false });
         if (!check.ok) {
           await this._replyEphemeral(interaction, check.error);
           return;
@@ -1598,7 +1601,7 @@ export class InteractionRouter {
       }
 
       await interaction.deferReply({ flags: MessageFlags.Ephemeral });
-      const found = await searchTracks(query, { apiUrl: this.apiUrl, limit: 10 });
+      const found = await searchTracks(query, 10, { apiUrl: this.apiUrl });
       if (!found?.length) {
         await interaction.editReply({ content: `Ничего не найдено по запросу **${query}**.` });
         return;
@@ -1630,7 +1633,10 @@ export class InteractionRouter {
     if (id.startsWith('mm:modal:pladd:')) {
       const plId = id.slice('mm:modal:pladd:'.length);
       const query = interaction.fields.getTextInputValue('query').trim();
-      if (!query) return;
+      if (!query) {
+        await this._replyEphemeral(interaction, 'Введите название трека или ссылку.');
+        return;
+      }
       const isUrl = /^https?:\/\//i.test(query);
       await interaction.deferUpdate();
 
@@ -1658,7 +1664,7 @@ export class InteractionRouter {
         return;
       }
 
-      const found = await searchTracks(query, { apiUrl: this.apiUrl, limit: 10 });
+      const found = await searchTracks(query, 10, { apiUrl: this.apiUrl });
       const data = await this.bridge.getUserPlaylists(interaction.user.id);
       const pl = data.playlists.find((p) => String(p.id) === plId);
       if (!found?.length || !pl) {

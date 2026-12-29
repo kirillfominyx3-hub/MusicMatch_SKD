@@ -294,8 +294,8 @@ export class MusicMatchBridge {
       videoId: String(track?.videoId || track?.id || '').trim(),
       title: String(track?.title || 'Без названия'),
       artist: String(track?.artist || 'Неизвестный исполнитель'),
-      duration: Number(track?.durationSeconds || track?.duration || 0),
-      thumbnail_url: String(track?.thumbnailUrl || ''),
+      duration_seconds: Number(track?.durationSeconds || track?.duration || 0),
+      thumbnailUrl: String(track?.thumbnailUrl || track?.thumbnail_url || ''),
       source: String(track?.source || 'youtube'),
     };
     const data = await this._request('/discord/internal/user-playlists/add-track', {
@@ -411,6 +411,13 @@ export class MusicMatchBridge {
             'Зайдите в любой голосовой канал на сервере с ботом и повторите попытку!'
           );
         }
+        const botChannelId = this.voiceEngine.getGuildChannelId?.(found.guild.id);
+        if (botChannelId && botChannelId !== found.voiceChannel.id) {
+          return await sendResult(
+            false,
+            'Бот сейчас занят в другом голосовом канале на этом сервере.'
+          );
+        }
 
         const requester = found.member?.displayName || found.member?.user?.username || 'MusicMatch Web';
         const track = normalizeTrack(cmd.track, requester);
@@ -435,6 +442,13 @@ export class MusicMatchBridge {
           return await sendResult(
             false,
             'Зайдите в любой голосовой канал на сервере с ботом и повторите попытку!'
+          );
+        }
+        const botChannelId = this.voiceEngine.getGuildChannelId?.(found.guild.id);
+        if (botChannelId && botChannelId !== found.voiceChannel.id) {
+          return await sendResult(
+            false,
+            'Бот сейчас занят в другом голосовом канале на этом сервере.'
           );
         }
 
