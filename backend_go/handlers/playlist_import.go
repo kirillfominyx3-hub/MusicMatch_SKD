@@ -524,9 +524,13 @@ func PlaylistImportHandler(w http.ResponseWriter, r *http.Request) {
 					}
 				}
 			} else {
+				targetHost := "www.youtube.com"
+				if strings.EqualFold(strings.TrimPrefix(parsedURL.Hostname(), "www."), "music.youtube.com") {
+					targetHost = "music.youtube.com"
+				}
 				parsedURL = &url.URL{
 					Scheme:   "https",
-					Host:     "www.youtube.com",
+					Host:     targetHost,
 					Path:     "/playlist",
 					RawQuery: url.Values{"list": {listID}}.Encode(),
 				}
