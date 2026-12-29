@@ -6,9 +6,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/domain/track.dart';
 import '../../../core/presentation/liquid_glass.dart';
+import '../../../core/services/auth_service.dart';
 import '../../../core/services/discord_service.dart';
 import '../../../core/services/music_service.dart';
 import '../../../core/services/telegram_service.dart';
+import '../../../core/utils/web_actions.dart';
 import '../../local_music/local_tracks_provider.dart';
 import '../../local_music/local_tracks_sheet.dart';
 import '../../player/presentation/liked_tracks_provider.dart';
@@ -22,35 +24,35 @@ part 'widgets/playlist_sheets.dart';
 part 'widgets/playlist_detail_sheets.dart';
 part 'widgets/playlist_track_picker.dart';
 
-Future<void> _downloadPlaylistTracks(
+Future<void> _downloadPlaylistAsZip(
   BuildContext context,
-  WidgetRef ref,
-  List<Track> tracks,
-) async {
-  final downloadable = tracks
-      .where((t) => !t.isLocal && (t.youtubeId ?? t.id).isNotEmpty)
-      .toList();
-  if (downloadable.isEmpty) {
+  WidgetRef ref, {
+  required String playlistId,
+  required String playlistName,
+}) async {
+  final token = ref.read(authUserProvider)?.token ?? '';
+  if (token.isEmpty) {
     if (context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Нет доступных треков для скачивания')),
+        const SnackBar(content: Text('Войдите в аккаунт для скачивания плейлиста')),
       );
     }
     return;
   }
+  final safeName = playlistName.trim().isEmpty ? 'playlist' : playlistName.trim();
+  final url = ref
+      .read(musicServiceProvider)
+      .getPlaylistDownloadUrl(playlistId, token: token);
   if (context.mounted) {
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('Начинаем скачивание (${downloadable.length} треков)...'),
-      ),
+      SnackBar(content: Text('Собираем ZIP-архив: $safeName.zip...')),
     );
   }
-  for (final track in downloadable) {
-    if (!context.mounted) break;
-    await downloadTrack(context, ref, track);
-    if (downloadable.length > 1) {
-      await Future<void>.delayed(const Duration(milliseconds: 350));
-    }
+  final ok = await triggerFileDownload(url, '$safeName.zip');
+  if (context.mounted && !ok) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Не удалось скачать архив плейлиста')),
+    );
   }
 }
 
@@ -715,7 +717,12 @@ class _PlaylistsScreenState extends ConsumerState<PlaylistsScreen> {
                                 if (val == 'edit') {
                                   await showPlaylistEditorDialog(context, ref, existing: pl);
                                 } else if (val == 'download') {
-                                  await _downloadPlaylistTracks(context, ref, pl.tracks);
+                                  await _downloadPlaylistAsZip(
+                                    context,
+                                    ref,
+                                    playlistId: pl.id,
+                                    playlistName: pl.name,
+                                  );
                                 } else if (val == 'telegram') {
                                   await ref
                                       .read(telegramServiceProvider)

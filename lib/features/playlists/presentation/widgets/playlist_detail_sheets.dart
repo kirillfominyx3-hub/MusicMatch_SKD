@@ -92,8 +92,13 @@ class _LikedPlaylistDetailSheet extends ConsumerWidget {
                   ),
                   IconButton(
                     icon: const Icon(Icons.download_rounded, color: Color(0xFF34D399)),
-                    tooltip: 'Скачать весь плейлист',
-                    onPressed: () => _downloadPlaylistTracks(context, ref, likedTracks),
+                    tooltip: 'Скачать весь плейлист (ZIP)',
+                    onPressed: () => _downloadPlaylistAsZip(
+                      context,
+                      ref,
+                      playlistId: 'liked',
+                      playlistName: 'Любимые треки',
+                    ),
                   ),
                   IconButton(
                     icon: const Icon(Icons.shuffle, color: Color(0xFF00E5FF)),
@@ -382,9 +387,14 @@ class _CustomPlaylistDetailSheet extends ConsumerWidget {
                   ),
                   onPressed: pl.tracks.isEmpty
                       ? null
-                      : () => _downloadPlaylistTracks(context, ref, pl.tracks),
+                      : () => _downloadPlaylistAsZip(
+                            context,
+                            ref,
+                            playlistId: pl.id,
+                            playlistName: pl.name,
+                          ),
                   icon: const Icon(Icons.download_rounded, size: 16),
-                  label: const Text('Скачать всё'),
+                  label: const Text('Скачать ZIP'),
                 ),
               ],
             ),

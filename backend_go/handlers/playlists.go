@@ -181,8 +181,14 @@ func PlaylistsHandler(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// /playlists/{id}, /playlists/{id}/tracks, /playlists/{id}/tracks/{track_id}, /playlists/{id}/reorder
+// /playlists/{id}, /playlists/{id}/download, /playlists/{id}/tracks, /playlists/{id}/tracks/{track_id}, /playlists/{id}/reorder
 func PlaylistItemHandler(w http.ResponseWriter, r *http.Request) {
+	parts := strings.Split(strings.Trim(r.URL.Path, "/"), "/")
+	if len(parts) == 3 && parts[2] == "download" && parts[1] != "" {
+		handlePlaylistZipDownload(w, r, parts[1])
+		return
+	}
+
 	w.Header().Set("Content-Type", "application/json")
 	callerID := extractBearerUserID(r)
 	if callerID == "" {
@@ -194,7 +200,6 @@ func PlaylistItemHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	parts := strings.Split(strings.Trim(r.URL.Path, "/"), "/")
 	if len(parts) < 2 || parts[1] == "" {
 		sendJSONError(w, "ID плейлиста не указан", http.StatusBadRequest)
 		return
