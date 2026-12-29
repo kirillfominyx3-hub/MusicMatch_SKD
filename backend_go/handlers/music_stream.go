@@ -180,6 +180,14 @@ func extractAudioURLWithOptions(videoID, titleHint, artistHint string, allowSoun
 		return resURL, nil
 	}
 
+	// 4.5. Сверхбыстрый прямой YouTube InnerTube IOS (exact оригинал audio/mp4, без cookies и прокси)
+	if iosRes, iosErr := resolveYouTubeIOSDirectAudio(videoID); iosErr == nil && iosRes != "" {
+		c.val = iosRes
+		return iosRes, nil
+	} else {
+		log.Printf("[Stream] IOS InnerTube для %s не удался: %v", videoID, iosErr)
+	}
+
 	// 5. Если IP сервера временно заблокирован YouTube анти-ботом, не тратим время на заведомо падающий yt-dlp YouTube,
 	// а сразу пробуем мгновенный прямой поток с зеркал Invidious/Piped, затем (если разрешён) SoundCloud-кэш
 	mirrorAttempted := false
@@ -246,9 +254,9 @@ func extractAudioURLWithOptions(videoID, titleHint, artistHint string, allowSoun
 		ctx, cancel := context.WithTimeout(parent, attemptTO)
 		defer cancel()
 
-		clientArgs := "youtube:player_client=tv,android_vr"
+		clientArgs := "youtube:player_client=ios,tv,android_vr"
 		if cookiesFile != "" {
-			clientArgs = "youtube:player_client=web,mweb,web_safari,tv"
+			clientArgs = "youtube:player_client=web,mweb,web_safari,ios,tv"
 		}
 		ytArgs := appendYTDLPPluginAndRuntimeArgs([]string{
 			"--no-playlist",
