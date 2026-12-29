@@ -708,3 +708,53 @@ func MusicSearchHandler(w http.ResponseWriter, r *http.Request) {
 		"results": tracks,
 	})
 }
+
+// MusicSuggestHandler мгновенно отдаёт подсказки из локального SQLite-каталога (для Discord autocomplete, <50ms)
+// и при нехватке результатов в фоне прогревает обычный поиск.
+func MusicSuggestHandler(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Content-Type", "application/json")
+	q := sanitizeServerPayload(strings.TrimSpace(r.URL.Query().Get("q")))
+	if len(q) < 2 {
+		json.NewEncoder(w).Encode(map[string]interface{}{"query": q, "results": []models.Track{}})
+		return
+	}
+	if len([]rune(q)) > 100 {
+		q = truncateRunes(q, 100)
+	}
+	limit := 10
+	if l := r.URL.Query().Get("limit"); l != "" {
+		if val, err := strconv.Atoi(l); err == nil && val > 0 && val <= 25 {
+			limit = val
+		}
+	}
+
+	// 1. Проверяем кэш недавнего поиска
+	cacheKey := fmt.Sprintf("all:%d:%s", limit, strings.ToLower(q))
+	searchCacheMu.RLock()
+	if item, ok := searchCache[cacheKey]; ok && time.Now().Before(item.expiresAt) && len(item.tracks) > 0 {
+		tracks := item.tracks
+		searchCacheMu.RUnlock()
+		if len(tracks) > limit {
+			tracks = tracks[:limit]
+		}
+		json.NewEncoder(w).Encode(map[string]interface{}{"query": q, "results": tracks, "cached": true})
+		return
+	}
+	searchCacheMu.RUnlock()
+
+	// 2. Мгновенный поиск по локальному каталогу SQLite (~13 600+ треков)
+	localRows := db.SearchLocalTrackCatalog(q, "all", limit)
+	tracks := catalogRowsToTracks(localRows)
+
+	// 3. Если в локальном каталоге мало совпадений — в фоне прогреваем живой поиск
+	if len(tracks) < 3 {
+		go func(query string) {
+			_, _ = searchMusicWithSource(query, "all", 10)
+		}(q)
+	}
+
+	json.NewEncoder(w).Encode(map[string]interface{}{
+		"query":   q,
+		"results": tracks,
+	})
+}

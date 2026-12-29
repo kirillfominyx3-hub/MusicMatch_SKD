@@ -411,10 +411,22 @@ export class InteractionRouter {
       return;
     }
     try {
-      const tracks = await searchTracks(raw, 10, {
-        apiUrl: this.apiUrl,
-        timeoutMs: 2200,
-      });
+      const apiBase = String(this.apiUrl || '').replace(/\/+$/, '');
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 2200);
+      let tracks = [];
+      try {
+        const resp = await fetch(
+          `${apiBase}/music/suggest?q=${encodeURIComponent(raw)}&limit=10`,
+          { signal: controller.signal }
+        );
+        if (resp.ok) {
+          const data = await resp.json();
+          tracks = Array.isArray(data?.results) ? data.results : [];
+        }
+      } finally {
+        clearTimeout(timer);
+      }
       const seen = new Set();
       const choices = [];
       for (const t of tracks || []) {
@@ -422,7 +434,7 @@ export class InteractionRouter {
         const artist = String(t.artist || '').trim();
         if (!title) continue;
         const vid = String(t.videoId || t.id || '').trim();
-        const durSec = Math.floor(Number(t.durationSeconds || t.duration || 0));
+        const durSec = Math.floor(Number(t.duration_seconds ?? t.durationSeconds ?? t.duration ?? 0));
         const durStr =
           durSec > 0
             ? ` (${Math.floor(durSec / 60)}:${String(durSec % 60).padStart(2, '0')})`

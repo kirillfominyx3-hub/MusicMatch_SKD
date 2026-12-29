@@ -202,6 +202,7 @@ func main() {
 
 	// Music эндпоинты (защищены apiLimiter)
 	mux.HandleFunc("/music/search", apiLimiter.Limit(handlers.MusicSearchHandler))
+	mux.HandleFunc("/music/suggest", apiLimiter.Limit(handlers.MusicSuggestHandler))
 	mux.HandleFunc("/music/artwork", handlers.MusicArtworkHandler)
 	mux.HandleFunc("/music/stream-url", apiLimiter.Limit(handlers.MusicStreamURLHandler))
 	mux.HandleFunc("/music/prewarm", apiLimiter.Limit(handlers.MusicPrewarmHandler))
