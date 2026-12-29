@@ -916,29 +916,167 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   ] else ...[
                     if (_selectedSource == 'all') ...[
                       SliverToBoxAdapter(
-                        child: _buildSectionHeader(
-                          title: 'Для вас',
-                          actionLabel: _userPrefs.isEmpty
-                              ? 'Настроить вкусы'
-                              : 'Изменить вкусы',
-                          onAction: _openPreferencesEditor,
-                        ),
-                      ),
-                      SliverToBoxAdapter(
-                        child: FutureBuilder<List<Track>>(
-                          future: _forYouFuture,
-                          builder: (context, snap) {
-                            if (snap.connectionState ==
-                                ConnectionState.waiting) {
-                              return const HomeHorizontalFeedSkeleton();
+                        child: Consumer(
+                          builder: (context, cRef, _) {
+                            final likedCount = cRef.watch(likedTracksProvider).tracks.length;
+                            final hasPlayedNow = cRef.watch(
+                              playerProvider.select((s) => s.currentTrack != null),
+                            );
+                            final isNewListener =
+                                _userPrefs.isEmpty && likedCount == 0 && !hasPlayedNow;
+
+                            if (isNewListener) {
+                              return Padding(
+                                padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+                                child: Container(
+                                  padding: const EdgeInsets.all(20),
+                                  decoration: BoxDecoration(
+                                    gradient: const LinearGradient(
+                                      begin: Alignment.topLeft,
+                                      end: Alignment.bottomRight,
+                                      colors: [
+                                        Color(0xFF171724),
+                                        Color(0xFF11111A),
+                                      ],
+                                    ),
+                                    borderRadius: BorderRadius.circular(20),
+                                    border: Border.all(
+                                      color: Colors.white.withValues(alpha: 0.08),
+                                    ),
+                                  ),
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Row(
+                                        children: [
+                                          Container(
+                                            width: 40,
+                                            height: 40,
+                                            decoration: BoxDecoration(
+                                              color: Colors.white.withValues(alpha: 0.08),
+                                              borderRadius: BorderRadius.circular(12),
+                                            ),
+                                            child: const Icon(
+                                              Icons.auto_awesome_rounded,
+                                              color: Colors.white,
+                                              size: 20,
+                                            ),
+                                          ),
+                                          const SizedBox(width: 12),
+                                          const Expanded(
+                                            child: Column(
+                                              crossAxisAlignment: CrossAxisAlignment.start,
+                                              children: [
+                                                Text(
+                                                  'Ни одного трека не прослушано',
+                                                  style: TextStyle(
+                                                    color: Colors.white,
+                                                    fontSize: 15.5,
+                                                    fontWeight: FontWeight.w700,
+                                                  ),
+                                                ),
+                                                SizedBox(height: 2),
+                                                Text(
+                                                  'Раздел «Для вас» откроется в реальном времени',
+                                                  style: TextStyle(
+                                                    color: Colors.white54,
+                                                    fontSize: 12,
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                      const SizedBox(height: 12),
+                                      const Text(
+                                        'Включите любой трек из подборки ниже или лайкните то, что зацепит — и мы мгновенно соберём персональную ленту именно под ваш вкус.',
+                                        style: TextStyle(
+                                          color: Colors.white60,
+                                          fontSize: 12.5,
+                                          height: 1.4,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 14),
+                                      Wrap(
+                                        spacing: 8,
+                                        runSpacing: 8,
+                                        children: [
+                                          ElevatedButton.icon(
+                                            style: ElevatedButton.styleFrom(
+                                              backgroundColor: Colors.white,
+                                              foregroundColor: Colors.black,
+                                              elevation: 0,
+                                              padding: const EdgeInsets.symmetric(
+                                                horizontal: 16,
+                                                vertical: 10,
+                                              ),
+                                              shape: RoundedRectangleBorder(
+                                                borderRadius: BorderRadius.circular(12),
+                                              ),
+                                            ),
+                                            onPressed: _startWave,
+                                            icon: const Icon(Icons.play_arrow_rounded, size: 18),
+                                            label: const Text(
+                                              'Включить первый трек',
+                                              style: TextStyle(fontWeight: FontWeight.w600),
+                                            ),
+                                          ),
+                                          OutlinedButton.icon(
+                                            style: OutlinedButton.styleFrom(
+                                              backgroundColor: const Color(0xFF1A1A26),
+                                              foregroundColor: Colors.white,
+                                              side: BorderSide(
+                                                color: Colors.white.withValues(alpha: 0.12),
+                                              ),
+                                              padding: const EdgeInsets.symmetric(
+                                                horizontal: 14,
+                                                vertical: 10,
+                                              ),
+                                              shape: RoundedRectangleBorder(
+                                                borderRadius: BorderRadius.circular(12),
+                                              ),
+                                            ),
+                                            onPressed: _openPreferencesEditor,
+                                            icon: const Icon(Icons.tune_rounded, size: 16),
+                                            label: const Text('Настроить вкусы'),
+                                          ),
+                                        ],
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              );
                             }
-                            if (snap.hasData && snap.data!.isNotEmpty) {
-                              return _HorizontalTrackList(tracks: snap.data!);
-                            }
-                            if (snap.hasError) {
-                              return const SizedBox.shrink();
-                            }
-                            return const HomeHorizontalFeedSkeleton();
+
+                            return Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                _buildSectionHeader(
+                                  title: 'Для вас',
+                                  actionLabel: _userPrefs.isEmpty
+                                      ? 'Настроить вкусы'
+                                      : 'Изменить вкусы',
+                                  onAction: _openPreferencesEditor,
+                                ),
+                                FutureBuilder<List<Track>>(
+                                  future: _forYouFuture,
+                                  builder: (context, snap) {
+                                    if (snap.connectionState ==
+                                        ConnectionState.waiting) {
+                                      return const HomeHorizontalFeedSkeleton();
+                                    }
+                                    if (snap.hasData && snap.data!.isNotEmpty) {
+                                      return _HorizontalTrackList(tracks: snap.data!);
+                                    }
+                                    if (snap.hasError) {
+                                      return const SizedBox.shrink();
+                                    }
+                                    return const HomeHorizontalFeedSkeleton();
+                                  },
+                                ),
+                              ],
+                            );
                           },
                         ),
                       ),
