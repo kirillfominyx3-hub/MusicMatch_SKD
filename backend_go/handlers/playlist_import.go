@@ -406,7 +406,8 @@ func importSpotifyPublicPlaylist(parsedURL *url.URL, limit int) (string, []model
 			if q1 == "" {
 				q1 = st.Title
 			}
-			hits, err := searchMusicWithSource(q1, "all", 5)
+			// Ищем строго на YouTube Music (единая площадка, без перемешивания с SoundCloud/VK)
+			hits, err := searchYouTubeMusic(q1, 6)
 			if err == nil && len(hits) > 0 {
 				if best := pickBestTrackMatch(st, hits); best != nil {
 					if scoreTrackCandidate(st.Title, st.Artist, st.Duration, *best) >= 35 {
@@ -420,7 +421,7 @@ func importSpotifyPublicPlaylist(parsedURL *url.URL, limit int) (string, []model
 			ct := cleanSearchTitle(st.Title)
 			q2 := strings.TrimSpace(primaryArtist + " " + ct)
 			if q2 != "" && q2 != q1 {
-				hits2, err2 := searchMusicWithSource(q2, "all", 5)
+				hits2, err2 := searchYouTubeMusic(q2, 6)
 				if err2 == nil && len(hits2) > 0 {
 					if best := pickBestTrackMatch(st, hits2); best != nil {
 						if scoreTrackCandidate(st.Title, st.Artist, st.Duration, *best) >= 35 {

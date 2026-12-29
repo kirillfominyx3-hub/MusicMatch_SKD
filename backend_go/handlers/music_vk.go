@@ -275,17 +275,39 @@ func resolveVKTrackEntry(entry vkTrackMeta) (models.Track, bool) {
 		return models.Track{}, false
 	}
 
-	var candidates []models.Track
-	if tracks, err := searchYouTubeMusic(query, 2); err == nil && len(tracks) > 0 {
-		candidates = tracks
-	} else if scTracks, scErr := searchSoundCloud(query, 2); scErr == nil && len(scTracks) > 0 {
-		candidates = scTracks
+	want := spotifyEmbedTrack{
+		Title:    entry.Title,
+		Artist:   entry.Artist,
+		Duration: entry.DurationSeconds,
 	}
-	if len(candidates) == 0 {
+
+	var matched *models.Track
+	// Ищем строго на одной площадке (YouTube Music) и проверяем совпадение по названию, исполнителю и длительности
+	if tracks, err := searchYouTubeMusic(query, 6); err == nil && len(tracks) > 0 {
+		if best := pickBestTrackMatch(want, tracks); best != nil {
+			if scoreTrackCandidate(want.Title, want.Artist, want.Duration, *best) >= 35 {
+				matched = best
+			}
+		}
+	}
+	if matched == nil {
+		ct := cleanSearchTitle(entry.Title)
+		q2 := strings.TrimSpace(entry.Artist + " " + ct)
+		if q2 != "" && q2 != query {
+			if tracks, err := searchYouTubeMusic(q2, 6); err == nil && len(tracks) > 0 {
+				if best := pickBestTrackMatch(want, tracks); best != nil {
+					if scoreTrackCandidate(want.Title, want.Artist, want.Duration, *best) >= 35 {
+						matched = best
+					}
+				}
+			}
+		}
+	}
+	if matched == nil {
 		return models.Track{}, false
 	}
 
-	resolved := candidates[0]
+	resolved := *matched
 	if entry.Title != "" {
 		resolved.Title = entry.Title
 	}
