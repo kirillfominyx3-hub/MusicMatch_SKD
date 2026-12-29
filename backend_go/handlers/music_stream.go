@@ -284,7 +284,31 @@ func extractAudioURLWithOptions(videoID, titleHint, artistHint string, allowSoun
 			candidates = candidates[:raceLimit]
 		}
 
-		if len(candidates) > 0 {
+		// Этап 1: Если заданы YOUTUBE_COOKIES — пробуем сначала на стабильном IP сервера (2–4с)
+		cookiesFile := getYouTubeCookiesFile()
+		if !probeOK && cookiesFile != "" && ytdlpParentCtx.Err() == nil {
+			var stderrStr string
+			directURL, stderrStr, runErr = runYTDLPExtract(ytdlpParentCtx, "", cookiesFile)
+			if ytdlpParentCtx.Err() == nil {
+				if runErr == nil && directURL != "" {
+					if probeDirectAudioURLFn(directURL) {
+						probeOK = true
+						log.Printf("[Stream] yt-dlp YouTube (cookies) успешно для %s", videoID)
+					} else {
+						log.Printf("[Stream] googlevideo probe failed (403/unavailable) для %s (cookies)", videoID)
+					}
+				} else {
+					log.Printf("[Stream] yt-dlp YouTube (cookies) для %s: err=%v, stderr=%s", videoID, runErr, stderrStr)
+					if strings.Contains(stderrStr, "not a bot") || strings.Contains(stderrStr, "Sign in to confirm") || strings.Contains(stderrStr, "reloaded") {
+						atomic.StoreInt64(&youtubeBotBlockedUntil, time.Now().Add(15*time.Minute).Unix())
+						log.Printf("[Stream] YouTube анти-бот подтверждён на IP сервера (cookies не помогли) — пауза 15м, переходим на прокси/зеркала/SoundCloud. Проверьте актуальность YOUTUBE_COOKIES.")
+					}
+				}
+			}
+		}
+
+		// Этап 2: Если cookies не справились (или их нет) — запускаем гонку прокси
+		if !probeOK && len(candidates) > 0 && ytdlpParentCtx.Err() == nil {
 			attemptFn := func(actx context.Context, proxy string) (string, bool, error) {
 				started := time.Now()
 				url, stderrStr, err := runYTDLPExtract(actx, proxy, "")
@@ -326,28 +350,6 @@ func extractAudioURLWithOptions(videoID, titleHint, artistHint string, allowSoun
 				directURL = winnerURL
 				probeOK = true
 				log.Printf("[Stream] гонка прокси выиграна %s для %s", maskProxyHost(winnerProxy), videoID)
-			}
-		}
-
-		// Этап 2: Если прокси не справились (или их нет) — пробуем YOUTUBE_COOKIES на стабильном IP сервера
-		cookiesFile := getYouTubeCookiesFile()
-		if !probeOK && cookiesFile != "" && ytdlpParentCtx.Err() == nil {
-			var stderrStr string
-			directURL, stderrStr, runErr = runYTDLPExtract(ytdlpParentCtx, "", cookiesFile)
-			if ytdlpParentCtx.Err() == nil {
-				if runErr == nil && directURL != "" {
-					if probeDirectAudioURLFn(directURL) {
-						probeOK = true
-					} else {
-						log.Printf("[Stream] googlevideo probe failed (403/unavailable) для %s (cookies)", videoID)
-					}
-				} else {
-					log.Printf("[Stream] yt-dlp YouTube (cookies) для %s: err=%v, stderr=%s", videoID, runErr, stderrStr)
-					if strings.Contains(stderrStr, "not a bot") || strings.Contains(stderrStr, "Sign in to confirm") || strings.Contains(stderrStr, "reloaded") {
-						atomic.StoreInt64(&youtubeBotBlockedUntil, time.Now().Add(15*time.Minute).Unix())
-						log.Printf("[Stream] YouTube анти-бот подтверждён на IP сервера (cookies не помогли) — пауза 15м, переходим на зеркала/SoundCloud. Проверьте актуальность YOUTUBE_COOKIES.")
-					}
-				}
 			}
 		}
 
