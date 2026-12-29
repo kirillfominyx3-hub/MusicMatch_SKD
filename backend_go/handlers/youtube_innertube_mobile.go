@@ -41,8 +41,44 @@ type ytIOSPlayerResponse struct {
 	} `json:"streamingData"`
 }
 
+func fetchLocalPOToken(ctx context.Context, videoID string) (string, error) {
+	baseURL := strings.TrimRight(strings.TrimSpace(os.Getenv("BGUTIL_POT_URL")), "/")
+	if baseURL == "" {
+		baseURL = "http://127.0.0.1:4416"
+	}
+	reqBody, _ := json.Marshal(map[string]any{
+		"content_binding": videoID,
+	})
+	pctx, pcancel := context.WithTimeout(ctx, 4*time.Second)
+	defer pcancel()
+	req, err := http.NewRequestWithContext(pctx, http.MethodPost, baseURL+"/get_pot", bytes.NewReader(reqBody))
+	if err != nil {
+		return "", err
+	}
+	req.Header.Set("Content-Type", "application/json")
+	client := &http.Client{Timeout: 4 * time.Second}
+	resp, err := client.Do(req)
+	if err != nil {
+		return "", err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return "", fmt.Errorf("pot HTTP %d", resp.StatusCode)
+	}
+	var out struct {
+		PoToken string `json:"poToken"`
+	}
+	if err := json.NewDecoder(io.LimitReader(resp.Body, 64*1024)).Decode(&out); err != nil {
+		return "", err
+	}
+	if strings.TrimSpace(out.PoToken) == "" {
+		return "", fmt.Errorf("empty poToken")
+	}
+	return strings.TrimSpace(out.PoToken), nil
+}
+
 // resolveYouTubeIOSDirectAudio запрашивает прямой оригинальный аудиопоток (itag 140 / audio/mp4)
-// напрямую через YouTube InnerTube IOS-клиент (работает без cookies и без подмены).
+// напрямую через YouTube InnerTube IOS-клиент (с PO-Token из локального bgutil-pot при наличии).
 // При успехе скачивает точный m4a в audio_cache и возвращает "local:<path>".
 func resolveYouTubeIOSDirectAudio(videoID string) (string, error) {
 	videoID = strings.TrimSpace(videoID)
@@ -50,8 +86,13 @@ func resolveYouTubeIOSDirectAudio(videoID string) (string, error) {
 		return "", fmt.Errorf("not a youtube video id")
 	}
 
-	ctx, cancel := context.WithTimeout(context.Background(), 25*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 28*time.Second)
 	defer cancel()
+
+	poToken, potErr := fetchLocalPOToken(ctx, videoID)
+	if potErr != nil {
+		log.Printf("[Stream] bgutil-pot для %s недоступен: %v", videoID, potErr)
+	}
 
 	payload := map[string]any{
 		"videoId": videoID,
@@ -64,6 +105,11 @@ func resolveYouTubeIOSDirectAudio(videoID string) (string, error) {
 				"gl":            "US",
 			},
 		},
+	}
+	if poToken != "" {
+		payload["serviceIntegrityDimensions"] = map[string]any{
+			"poToken": poToken,
+		}
 	}
 	bodyBytes, err := json.Marshal(payload)
 	if err != nil {
@@ -136,6 +182,9 @@ func resolveYouTubeIOSDirectAudio(videoID string) (string, error) {
 	var lastErr error
 	for _, cand := range candidateURLs {
 		dlURL := cand.url
+		if poToken != "" && !strings.Contains(dlURL, "&pot=") {
+			dlURL = dlURL + "&pot=" + poToken
+		}
 		dlReq, err := http.NewRequestWithContext(ctx, http.MethodGet, dlURL, nil)
 		if err != nil {
 			lastErr = err
