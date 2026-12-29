@@ -85,7 +85,7 @@ class ApiUrlNotifier extends StateNotifier<String> {
 class ApiConfig {
   static const String defaultUrl = 'http://127.0.0.1:8000';
   static const String defaultRemoteUrl = 'https://musicmatch.bond/api';
-  static const String fallbackRemoteUrl = 'https://musicmatch-api-production-3f1c14cc.up.railway.app';
+  static const String fallbackRemoteUrl = 'https://musicmatch-api-production-eda6995b.up.railway.app';
   static const String _envUrl = String.fromEnvironment('API_URL', defaultValue: '');
   static String? _discoveredRemoteUrl;
 
