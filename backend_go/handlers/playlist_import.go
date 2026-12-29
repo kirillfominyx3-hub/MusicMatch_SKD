@@ -482,12 +482,11 @@ func PlaylistImportHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Normalize YouTube watch URLs that carry a real playlist ID (?list=PL...)
+	// Normalize YouTube watch URLs that carry a playlist ID (?list=PL..., ?list=RD..., etc.)
 	if platform == "youtube" {
 		if listID := strings.TrimSpace(parsedURL.Query().Get("list")); listID != "" {
-			if strings.HasPrefix(listID, "RD") {
-				sendJSONError(w, "Это временный авто-микс YouTube (RD...), а не обычный плейлист. Скопируйте ссылку на плейлист (list=PL...).", http.StatusBadRequest)
-				return
+			if strings.HasPrefix(listID, "RD") && limit > 50 {
+				limit = 50
 			}
 			u := &url.URL{
 				Scheme:   "https",
