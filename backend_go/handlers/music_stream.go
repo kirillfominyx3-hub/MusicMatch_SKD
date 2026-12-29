@@ -1450,6 +1450,14 @@ func MusicStreamProxyHandler(w http.ResponseWriter, r *http.Request) {
 	titleHint := strings.TrimSpace(r.URL.Query().Get("title"))
 	artistHint := strings.TrimSpace(r.URL.Query().Get("artist"))
 	exact := r.URL.Query().Get("exact") == "1" || strings.EqualFold(r.URL.Query().Get("exact"), "true")
+	if r.URL.Query().Get("refresh") == "1" {
+		_ = os.Remove(filepath.Join(getAudioCacheDir(), videoID+".m4a"))
+		streamCacheMu.Lock()
+		delete(streamCache, videoID)
+		streamCacheMu.Unlock()
+		db.DeleteCachedStreamURL(videoID)
+		db.MarkTrackLocalCached(videoID, false)
+	}
 
 	audioURL, err := extractAudioURLWithOptions(videoID, titleHint, artistHint, !exact)
 	if err != nil {

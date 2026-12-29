@@ -392,6 +392,14 @@ func fetchHomeFeedSingleflight(key string, limit int, loader func() ([]models.Tr
 func InitStreamCache() {
 	cacheDir := getAudioCacheDir()
 	_ = os.MkdirAll(cacheDir, 0755)
+	// Одноразовая очистка кэшированного до фикса 54ae657 файла dJZd8tcIZv0 (неверный SoundCloud fallback)
+	if db.GetAdminSetting("AUDIO_CACHE_PURGE_DJZD_V1") != "1" {
+		_ = os.Remove(filepath.Join(cacheDir, "dJZd8tcIZv0.m4a"))
+		db.DeleteCachedStreamURL("dJZd8tcIZv0")
+		db.MarkTrackLocalCached("dJZd8tcIZv0", false)
+		db.SetAdminSetting("AUDIO_CACHE_PURGE_DJZD_V1", "1")
+		log.Printf("[Music Cache] Удалён устаревший ошибочный кэш dJZd8tcIZv0")
+	}
 	now := time.Now().Unix()
 	dbItems := db.LoadValidStreamCache(now)
 	streamCacheMu.Lock()
