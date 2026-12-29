@@ -105,6 +105,7 @@ class MusicService {
   Future<List<Track>> search(
     String query, {
     String source = 'all',
+    int limit = 25,
     int? minDurationSeconds,
     int? maxDurationSeconds,
     String sort = 'relevance',
@@ -112,7 +113,7 @@ class MusicService {
     try {
       final params = <String, dynamic>{
         'q': query,
-        'limit': 25,
+        'limit': limit,
         if (source != 'all') 'source': source,
         if (minDurationSeconds != null && minDurationSeconds > 0) 'min_dur': minDurationSeconds,
         if (maxDurationSeconds != null && maxDurationSeconds > 0) 'max_dur': maxDurationSeconds,
