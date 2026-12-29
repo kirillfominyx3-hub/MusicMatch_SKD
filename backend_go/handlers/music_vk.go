@@ -308,8 +308,8 @@ func resolveVKPublicURL(rawURL string, limit int) (string, []models.Track, error
 	if limit <= 0 {
 		limit = 15
 	}
-	if limit > 25 {
-		limit = 25
+	if limit > 200 {
+		limit = 200
 	}
 
 	normURL, err := normalizeVKPublicURL(rawURL)

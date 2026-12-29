@@ -968,7 +968,9 @@ $('importPlForm').addEventListener('submit', async (e) => {
     $('plImportUrlInput').value = '';
     $('plImportNameInput').value = '';
     $('importPlForm').classList.add('hidden');
-    toast('Перенесено треков: ' + (created.imported_count || created.track_count || 0));
+    const imp = created.imported_count || created.track_count || 0;
+    const tot = created.total_source || created.total_found || imp;
+    toast(tot > imp ? 'Перенесено ' + imp + ' из ' + tot : 'Перенесено ' + imp + ' треков (1 в 1)');
     openPlaylist(created.id);
   } catch (err) {
     toast('Ошибка импорта: ' + err.message, true);

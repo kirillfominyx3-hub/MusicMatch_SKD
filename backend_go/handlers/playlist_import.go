@@ -68,7 +68,7 @@ func detectPlaylistPlatform(rawURL string) (string, *url.URL, error) {
 	}
 }
 
-func importYTDLPPlaylist(platform, rawURL string, limit int) (string, []models.Track, error) {
+func importYTDLPPlaylist(platform, rawURL string, limit int) (string, []models.Track, []string, int, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 	defer cancel()
 
@@ -76,6 +76,7 @@ func importYTDLPPlaylist(platform, rawURL string, limit int) (string, []models.T
 		"--flat-playlist",
 		"--dump-single-json",
 		"--no-warnings",
+		"--ignore-errors",
 		"--playlist-end", fmt.Sprintf("%d", limit),
 	})
 	if platform == "youtube" {
@@ -89,21 +90,26 @@ func importYTDLPPlaylist(platform, rawURL string, limit int) (string, []models.T
 	var outBuf, errBuf bytes.Buffer
 	cmd.Stdout = &outBuf
 	cmd.Stderr = &errBuf
-	if err := cmd.Run(); err != nil {
-		return "", nil, fmt.Errorf("не удалось прочитать плейлист (%s)", strings.TrimSpace(truncateRunes(errBuf.String(), 180)))
+	if err := cmd.Run(); err != nil && outBuf.Len() == 0 {
+		return "", nil, nil, 0, fmt.Errorf("не удалось прочитать плейлист (%s)", strings.TrimSpace(truncateRunes(errBuf.String(), 180)))
 	}
 
 	var parsed ytdlpFlatPlaylistJSON
 	if err := json.Unmarshal(outBuf.Bytes(), &parsed); err != nil {
-		return "", nil, fmt.Errorf("не удалось разобрать ответ плейлиста")
+		return "", nil, nil, 0, fmt.Errorf("не удалось разобрать ответ плейлиста")
 	}
 
 	tracks := make([]models.Track, 0, len(parsed.Entries))
+	var missing []string
 	seen := make(map[string]struct{}, len(parsed.Entries))
+	totalSource := len(parsed.Entries)
 	for _, e := range parsed.Entries {
 		id := strings.TrimSpace(e.ID)
 		title := sanitizeServerPayload(strings.TrimSpace(e.Title))
 		if id == "" || title == "" || title == "[Private video]" || title == "[Deleted video]" {
+			if title != "" && len(missing) < 15 {
+				missing = append(missing, title)
+			}
 			continue
 		}
 		if platform == "soundcloud" && !strings.HasPrefix(id, "sc_") {
@@ -118,6 +124,7 @@ func importYTDLPPlaylist(platform, rawURL string, limit int) (string, []models.T
 		if artist == "" {
 			artist = sanitizeServerPayload(strings.TrimSpace(e.Channel))
 		}
+		artist = strings.TrimSpace(strings.TrimSuffix(artist, " - Topic"))
 		if artist == "" {
 			if platform == "soundcloud" {
 				artist = "SoundCloud"
@@ -156,7 +163,7 @@ func importYTDLPPlaylist(platform, rawURL string, limit int) (string, []models.T
 			plTitle = "Импорт YouTube"
 		}
 	}
-	return truncateRunes(plTitle, 100), tracks, nil
+	return truncateRunes(plTitle, 100), tracks, missing, totalSource, nil
 }
 
 type spotifyEmbedTrack struct {
@@ -266,10 +273,20 @@ func pickBestTrackMatch(want spotifyEmbedTrack, hits []models.Track) *models.Tra
 	return &tr
 }
 
-func importSpotifyPublicPlaylist(parsedURL *url.URL, limit int) (string, []models.Track, error) {
+var cleanFeatRe = regexp.MustCompile(`(?i)\s*[\(\[]\s*(?:feat|ft|with)\.?\s+[^\)\]]+[\)\]]`)
+
+func cleanSearchTitle(title string) string {
+	s := cleanFeatRe.ReplaceAllString(title, "")
+	if idx := strings.Index(s, " - "); idx > 3 {
+		s = s[:idx]
+	}
+	return strings.TrimSpace(s)
+}
+
+func importSpotifyPublicPlaylist(parsedURL *url.URL, limit int) (string, []models.Track, []string, int, error) {
 	m := spotifyPlaylistIDRe.FindStringSubmatch(parsedURL.Path)
 	if len(m) < 3 {
-		return "", nil, fmt.Errorf("укажите ссылку на плейлист или альбом Spotify (open.spotify.com/playlist/...)")
+		return "", nil, nil, 0, fmt.Errorf("укажите ссылку на плейлист или альбом Spotify (open.spotify.com/playlist/...)")
 	}
 	kind, spID := m[1], m[2]
 	embedURL := fmt.Sprintf("https://open.spotify.com/embed/%s/%s", kind, spID)
@@ -289,26 +306,26 @@ func importSpotifyPublicPlaylist(parsedURL *url.URL, limit int) (string, []model
 	}
 	req, err := http.NewRequest(http.MethodGet, embedURL, nil)
 	if err != nil {
-		return "", nil, fmt.Errorf("ошибка запроса Spotify")
+		return "", nil, nil, 0, fmt.Errorf("ошибка запроса Spotify")
 	}
 	req.Header.Set("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36")
 
 	resp, err := client.Do(req)
 	if err != nil {
-		return "", nil, fmt.Errorf("не удалось открыть плейлист Spotify")
+		return "", nil, nil, 0, fmt.Errorf("не удалось открыть плейлист Spotify")
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
-		return "", nil, fmt.Errorf("плейлист Spotify недоступен или приватный (HTTP %d)", resp.StatusCode)
+		return "", nil, nil, 0, fmt.Errorf("плейлист Spotify недоступен или приватный (HTTP %d)", resp.StatusCode)
 	}
 	body, err := io.ReadAll(io.LimitReader(resp.Body, 2*1024*1024))
 	if err != nil {
-		return "", nil, fmt.Errorf("ошибка чтения ответа Spotify")
+		return "", nil, nil, 0, fmt.Errorf("ошибка чтения ответа Spotify")
 	}
 
 	sm := nextDataScriptRe.FindSubmatch(body)
 	if len(sm) < 2 {
-		return "", nil, fmt.Errorf("не удалось прочитать список треков Spotify (возможно, плейлист приватный)")
+		return "", nil, nil, 0, fmt.Errorf("не удалось прочитать список треков Spotify (возможно, плейлист приватный)")
 	}
 
 	var nextData struct {
@@ -331,7 +348,7 @@ func importSpotifyPublicPlaylist(parsedURL *url.URL, limit int) (string, []model
 		} `json:"props"`
 	}
 	if err := json.Unmarshal(sm[1], &nextData); err != nil {
-		return "", nil, fmt.Errorf("ошибка разбора данных Spotify")
+		return "", nil, nil, 0, fmt.Errorf("ошибка разбора данных Spotify")
 	}
 
 	entity := nextData.Props.PageProps.State.Data.Entity
@@ -352,10 +369,10 @@ func importSpotifyPublicPlaylist(parsedURL *url.URL, limit int) (string, []model
 		}
 	}
 	if len(rawItems) == 0 {
-		return "", nil, fmt.Errorf("в этом плейлисте Spotify не найдено доступных треков")
+		return "", nil, nil, 0, fmt.Errorf("в этом плейлисте Spotify не найдено доступных треков")
 	}
 
-	// Параллельный поиск совпадений (ограничиваем до 4 потоков, чтобы не перегружать сервер)
+	// Параллельный поиск совпадений (4 потока + retry по очищенному названию)
 	resolved := make([]*models.Track, len(rawItems))
 	sem := make(chan struct{}, 4)
 	var wg sync.WaitGroup
@@ -365,12 +382,33 @@ func importSpotifyPublicPlaylist(parsedURL *url.URL, limit int) (string, []model
 			defer wg.Done()
 			sem <- struct{}{}
 			defer func() { <-sem }()
-			q := strings.TrimSpace(st.Artist + " " + st.Title)
-			if q == "" {
-				q = st.Title
+			primaryArtist := strings.TrimSpace(strings.Split(st.Artist, ",")[0])
+			q1 := strings.TrimSpace(primaryArtist + " " + st.Title)
+			if q1 == "" {
+				q1 = st.Title
 			}
-			hits, err := searchMusicWithSource(q, "all", 5)
+			hits, err := searchMusicWithSource(q1, "all", 5)
 			if err == nil && len(hits) > 0 {
+				if best := pickBestTrackMatch(st, hits); best != nil {
+					if scoreTrackCandidate(st.Title, st.Artist, st.Duration, *best) >= 20 {
+						resolved[idx] = best
+						return
+					}
+				}
+			}
+			// Fallback: очищенное название без (feat. ...) и ремикс-суффиксов
+			ct := cleanSearchTitle(st.Title)
+			q2 := strings.TrimSpace(primaryArtist + " " + ct)
+			if q2 != "" && q2 != q1 {
+				hits2, err2 := searchMusicWithSource(q2, "all", 5)
+				if err2 == nil && len(hits2) > 0 {
+					if best := pickBestTrackMatch(st, hits2); best != nil {
+						resolved[idx] = best
+						return
+					}
+				}
+			}
+			if len(hits) > 0 {
 				resolved[idx] = pickBestTrackMatch(st, hits)
 			}
 		}(i, item)
@@ -378,9 +416,13 @@ func importSpotifyPublicPlaylist(parsedURL *url.URL, limit int) (string, []model
 	wg.Wait()
 
 	tracks := make([]models.Track, 0, len(rawItems))
+	var missing []string
 	seen := make(map[string]struct{}, len(rawItems))
-	for _, tr := range resolved {
+	for i, tr := range resolved {
 		if tr == nil || tr.ID == "" {
+			if len(missing) < 15 {
+				missing = append(missing, strings.TrimSpace(rawItems[i].Artist+" — "+rawItems[i].Title))
+			}
 			continue
 		}
 		if _, exists := seen[tr.ID]; exists {
@@ -397,7 +439,7 @@ func importSpotifyPublicPlaylist(parsedURL *url.URL, limit int) (string, []model
 	if plTitle == "" {
 		plTitle = "Импорт Spotify"
 	}
-	return truncateRunes(plTitle, 100), tracks, nil
+	return truncateRunes(plTitle, 100), tracks, missing, len(rawItems), nil
 }
 
 // POST /playlists/import
@@ -440,17 +482,37 @@ func PlaylistImportHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	// Normalize YouTube watch URLs that carry a real playlist ID (?list=PL...)
+	if platform == "youtube" {
+		if listID := strings.TrimSpace(parsedURL.Query().Get("list")); listID != "" {
+			if strings.HasPrefix(listID, "RD") {
+				sendJSONError(w, "Это временный авто-микс YouTube (RD...), а не обычный плейлист. Скопируйте ссылку на плейлист (list=PL...).", http.StatusBadRequest)
+				return
+			}
+			u := &url.URL{
+				Scheme:   "https",
+				Host:     "www.youtube.com",
+				Path:     "/playlist",
+				RawQuery: url.Values{"list": {listID}}.Encode(),
+			}
+			parsedURL = u
+		}
+	}
+
 	var (
-		detectedName string
-		tracks       []models.Track
+		detectedName  string
+		tracks        []models.Track
+		missingTracks []string
+		totalSource   int
 	)
 	switch platform {
 	case "vk":
 		detectedName, tracks, err = resolveVKPublicURL(parsedURL.String(), limit)
+		totalSource = len(tracks)
 	case "youtube", "soundcloud":
-		detectedName, tracks, err = importYTDLPPlaylist(platform, parsedURL.String(), limit)
+		detectedName, tracks, missingTracks, totalSource, err = importYTDLPPlaylist(platform, parsedURL.String(), limit)
 	case "spotify":
-		detectedName, tracks, err = importSpotifyPublicPlaylist(parsedURL, limit)
+		detectedName, tracks, missingTracks, totalSource, err = importSpotifyPublicPlaylist(parsedURL, limit)
 	}
 	if err != nil {
 		log.Printf("[PlaylistImport] %s failed for %s: %v", platform, callerID, err)
@@ -538,6 +600,9 @@ func PlaylistImportHandler(w http.ResponseWriter, r *http.Request) {
 		"updated_at":      created.UpdatedAt,
 		"imported_count":  imported,
 		"total_found":     len(tracks),
+		"total_source":    totalSource,
+		"skipped_count":   max(0, totalSource-imported),
+		"missing_tracks":  missingTracks,
 		"source_platform": platform,
 	})
 }
