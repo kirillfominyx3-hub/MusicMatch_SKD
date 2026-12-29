@@ -634,7 +634,11 @@ func TriggerProxyHarvest() {
 
 // StartProxyHarvester периодически в фоне обновляет пул проверенных публичных прокси.
 func StartProxyHarvester(ctx context.Context) {
-	if strings.EqualFold(strings.TrimSpace(os.Getenv("PROXY_HARVESTER_ENABLED")), "false") {
+	// Выключен по умолчанию, чтобы облачные хостинги (Railway/Render) не принимали
+	// массовую проверку публичных прокси-списков за сканирование портов (network abuse).
+	// Для ручного включения задайте PROXY_HARVESTER_ENABLED=true.
+	if !strings.EqualFold(strings.TrimSpace(os.Getenv("PROXY_HARVESTER_ENABLED")), "true") {
+		log.Printf("[ProxyHarvester] Отключён по умолчанию (включается через PROXY_HARVESTER_ENABLED=true)")
 		return
 	}
 	harvesterOnce.Do(func() {
