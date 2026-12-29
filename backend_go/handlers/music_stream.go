@@ -22,6 +22,40 @@ import (
 
 var youtubeBotBlockedUntil int64
 
+var (
+	potHealthMu       sync.Mutex
+	potHealthOK       bool
+	potHealthChecked  time.Time
+)
+
+func isPotServerHealthy() bool {
+	potHealthMu.Lock()
+	if time.Since(potHealthChecked) < 15*time.Second {
+		ok := potHealthOK
+		potHealthMu.Unlock()
+		return ok
+	}
+	potHealthMu.Unlock()
+
+	baseURL := strings.TrimRight(strings.TrimSpace(os.Getenv("BGUTIL_POT_URL")), "/")
+	if baseURL == "" {
+		baseURL = "http://127.0.0.1:4416"
+	}
+	client := &http.Client{Timeout: 350 * time.Millisecond}
+	resp, err := client.Get(baseURL + "/ping")
+	ok := false
+	if err == nil {
+		ok = resp.StatusCode == http.StatusOK
+		_ = resp.Body.Close()
+	}
+
+	potHealthMu.Lock()
+	potHealthOK = ok
+	potHealthChecked = time.Now()
+	potHealthMu.Unlock()
+	return ok
+}
+
 // Извлечение прямой ссылки на аудиопоток с двухуровневым кешем (RAM + SQLite) и Singleflight
 func extractAudioURL(videoID string) (string, error) {
 	return extractAudioURLWithHint(videoID, "", "")
@@ -178,6 +212,21 @@ func extractAudioURLWithOptions(videoID, titleHint, artistHint string, allowSoun
 		}
 		c.val = resURL
 		return resURL, nil
+	}
+
+	// 4.4. Быстрый путь: когда заданы YOUTUBE_COOKIES и поднят локальный bgutil-pot,
+	// сразу качаем точный оригинал .m4a через yt-dlp+cookies+pot -> file, пропуская ~9с
+	// заведомо падающих попыток (IOS InnerTube 403, мёртвые зеркала, -g + probe 403).
+	if cookiesFile := getYouTubeCookiesFile(); cookiesFile != "" && isPotServerHealthy() {
+		fastStart := time.Now()
+		videoURL := fmt.Sprintf("https://www.youtube.com/watch?v=%s", videoID)
+		if ytLocal, ytDlErr := downloadAndCacheAudioWithOptions(videoID, videoURL, "", true); ytDlErr == nil && ytLocal != "" {
+			log.Printf("[Stream] fast-path yt-dlp (cookies+pot -> file) для %s за %dms", videoID, time.Since(fastStart).Milliseconds())
+			c.val = ytLocal
+			return ytLocal, nil
+		} else {
+			log.Printf("[Stream] fast-path yt-dlp (cookies+pot -> file) для %s не удался (%dms): %v — переходим на fallback", videoID, time.Since(fastStart).Milliseconds(), ytDlErr)
+		}
 	}
 
 	// 4.5. Сверхбыстрый прямой YouTube InnerTube IOS (exact оригинал audio/mp4, без cookies и прокси)
@@ -1367,7 +1416,7 @@ func downloadAndCacheAudioWithOptions(videoID, ytdlpTarget, forcedProxy string, 
 			"--no-warnings",
 			"--no-part",
 			"--max-filesize", "18M",
-			"-f", "bestaudio[ext=m4a]/bestaudio[ext=mp3]/bestaudio/best",
+			"-f", "140/bestaudio[ext=m4a]/bestaudio[ext=mp3]/bestaudio/best",
 			"-o", tmpPath,
 		}
 		if strings.Contains(strings.ToLower(ytdlpTarget), "youtube.com") {
