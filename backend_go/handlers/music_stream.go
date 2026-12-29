@@ -389,13 +389,13 @@ func extractAudioURLWithOptions(videoID, titleHint, artistHint string, allowSoun
 		// Этап 1: hedged-гонка прокси без куков (порог переключения proxyHedgeDelay = 3с).
 		// Для exact=1 (прямые ссылки Discord/TG-ботов) расширяем пул и таймаут, чтобы
 		// пропустить заблокированные YouTube прокси и гарантированно найти рабочий из пула.
-		raceLimit := proxyRaceMax
+		raceLimit := 4
 		raceTotalTO := proxyRaceAttemptTO
-		raceHedge := proxyHedgeDelay
+		raceHedge := time.Duration(0)
 		if !allowSoundCloudFallback {
-			raceLimit = 6
-			raceTotalTO = 45 * time.Second
-			raceHedge = 10 * time.Second
+			raceLimit = 4
+			raceTotalTO = 25 * time.Second
+			raceHedge = 0
 		}
 		candidates := rotateProxies(getAvailableYouTubeProxies())
 		if len(candidates) > raceLimit {

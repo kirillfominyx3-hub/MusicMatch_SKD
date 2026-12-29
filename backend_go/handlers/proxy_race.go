@@ -75,9 +75,12 @@ func raceCandidates[C any, T any](
 		}()
 	}
 
-	timer := time.NewTimer(hedgeDelay)
-	defer timer.Stop()
+	var timer *time.Timer
+	var timerC <-chan time.Time
 	resetTimer := func() {
+		if timer == nil {
+			return
+		}
 		if !timer.Stop() {
 			select {
 			case <-timer.C:
@@ -87,7 +90,17 @@ func raceCandidates[C any, T any](
 		timer.Reset(hedgeDelay)
 	}
 
-	launch()
+	if hedgeDelay == 0 {
+		// Мгновенный параллельный старт до maxConcurrent кандидатов одновременно (кто быстрее — тот победил).
+		for launched < maxConcurrent && launched < len(candidates) {
+			launch()
+		}
+	} else {
+		timer = time.NewTimer(hedgeDelay)
+		defer timer.Stop()
+		timerC = timer.C
+		launch()
+	}
 	finished := 0
 	var lastErr error
 	for finished < len(candidates) {
@@ -105,7 +118,7 @@ func raceCandidates[C any, T any](
 				launch()
 				resetTimer()
 			}
-		case <-timer.C:
+		case <-timerC:
 			// Прокси молчит дольше hedgeDelay — добавляем ещё одну параллельную попытку.
 			if launched < maxConcurrent && launched < len(candidates) {
 				launch()
