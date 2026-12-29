@@ -1,5 +1,6 @@
 import 'dart:ui';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 
 enum AppToastType { success, error, info, like, unlike }
@@ -301,31 +302,38 @@ class _ToastCardState extends State<_ToastCard> with TickerProviderStateMixin {
                 scale: _scale,
                 child: SizedBox(
                   width: widget.isDesktop ? 340 : null,
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(14),
-                    child: BackdropFilter(
-                      filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
-                      child: Container(
-                        decoration: BoxDecoration(
-                          color: const Color(0xE8141226),
-                          borderRadius: BorderRadius.circular(14),
-                          border: Border.all(
-                            color: accent.withValues(alpha: 0.35),
-                            width: 1,
-                          ),
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.black.withValues(alpha: 0.45),
-                              blurRadius: 20,
-                              offset: const Offset(0, 8),
-                            ),
-                            BoxShadow(
-                              color: accent.withValues(alpha: 0.12),
-                              blurRadius: 14,
-                              offset: const Offset(0, 2),
-                            ),
-                          ],
+                  child: RepaintBoundary(
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(14),
+                      child: BackdropFilter(
+                        filter: ImageFilter.blur(
+                          sigmaX: kIsWeb ? 0.01 : 12,
+                          sigmaY: kIsWeb ? 0.01 : 12,
                         ),
+                        child: Container(
+                          decoration: BoxDecoration(
+                            color: kIsWeb
+                                ? const Color(0xF2141226)
+                                : const Color(0xE8141226),
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(
+                              color: accent.withValues(alpha: 0.35),
+                              width: 1,
+                            ),
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.black.withValues(alpha: kIsWeb ? 0.30 : 0.45),
+                                blurRadius: kIsWeb ? 10 : 20,
+                                offset: const Offset(0, 6),
+                              ),
+                              if (!kIsWeb)
+                                BoxShadow(
+                                  color: accent.withValues(alpha: 0.12),
+                                  blurRadius: 14,
+                                  offset: const Offset(0, 2),
+                                ),
+                            ],
+                          ),
                         child: Column(
                           mainAxisSize: MainAxisSize.min,
                           children: [
@@ -438,6 +446,7 @@ class _ToastCardState extends State<_ToastCard> with TickerProviderStateMixin {
                         ),
                       ),
                     ),
+                  ),
                   ),
                 ),
               ),

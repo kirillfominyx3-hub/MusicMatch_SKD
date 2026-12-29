@@ -40,28 +40,30 @@ class _ShimmerSkeletonBoxState extends State<ShimmerSkeletonBox>
 
   @override
   Widget build(BuildContext context) {
-    return AnimatedBuilder(
-      animation: _ctrl,
-      builder: (context, _) {
-        final shift = (_ctrl.value * 2.4) - 1.2;
-        return Container(
-          width: widget.width,
-          height: widget.height,
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(widget.borderRadius),
-            gradient: LinearGradient(
-              begin: Alignment(shift - 0.8, -0.2),
-              end: Alignment(shift + 0.8, 0.2),
-              colors: [
-                Colors.white.withValues(alpha: 0.05),
-                const Color(0xFF7C4DFF).withValues(alpha: 0.16),
-                const Color(0xFF00E5FF).withValues(alpha: 0.12),
-                Colors.white.withValues(alpha: 0.05),
-              ],
+    return RepaintBoundary(
+      child: AnimatedBuilder(
+        animation: _ctrl,
+        builder: (context, _) {
+          final shift = (_ctrl.value * 2.4) - 1.2;
+          return Container(
+            width: widget.width,
+            height: widget.height,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(widget.borderRadius),
+              gradient: LinearGradient(
+                begin: Alignment(shift - 0.8, -0.2),
+                end: Alignment(shift + 0.8, 0.2),
+                colors: [
+                  Colors.white.withValues(alpha: 0.05),
+                  const Color(0xFF7C4DFF).withValues(alpha: 0.16),
+                  const Color(0xFF00E5FF).withValues(alpha: 0.12),
+                  Colors.white.withValues(alpha: 0.05),
+                ],
+              ),
             ),
-          ),
-        );
-      },
+          );
+        },
+      ),
     );
   }
 }

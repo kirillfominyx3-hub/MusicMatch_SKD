@@ -49,9 +49,9 @@ class LiquidGlassContainer extends StatelessWidget {
     final effectiveShadows = shadows ??
         [
           BoxShadow(
-            color: Colors.black.withOpacity(0.38),
-            blurRadius: 24,
-            offset: const Offset(0, 8),
+            color: Colors.black.withValues(alpha: kIsWeb ? 0.26 : 0.38),
+            blurRadius: kIsWeb ? 10 : 24,
+            offset: const Offset(0, 6),
           ),
         ];
 

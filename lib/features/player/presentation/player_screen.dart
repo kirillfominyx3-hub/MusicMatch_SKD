@@ -6,6 +6,7 @@ import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:just_audio/just_audio.dart' show LoopMode;
@@ -857,8 +858,8 @@ class _PlayerAnimatedBackdropState extends State<_PlayerAnimatedBackdrop>
                     key: ValueKey(widget.imageUrl),
                     child: ImageFiltered(
                       imageFilter: ui.ImageFilter.blur(
-                        sigmaX: 32,
-                        sigmaY: 32,
+                        sigmaX: kIsWeb ? 14 : 32,
+                        sigmaY: kIsWeb ? 14 : 32,
                       ),
                       child: Opacity(
                         opacity: 0.44,
