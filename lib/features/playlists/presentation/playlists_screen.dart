@@ -884,7 +884,7 @@ class _ImportPlaylistDialogState extends State<_ImportPlaylistDialog> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'YouTube, Spotify, VK Музыка или SoundCloud (публичный плейлист/альбом).',
+              'YouTube, Spotify, VK Музыка или SoundCloud (публичный плейлист/альбом, до 1000 треков).',
               style: TextStyle(color: Colors.white.withValues(alpha: 0.65), fontSize: 12.5),
             ),
             const SizedBox(height: 12),

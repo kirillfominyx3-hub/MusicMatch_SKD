@@ -69,7 +69,7 @@ func detectPlaylistPlatform(rawURL string) (string, *url.URL, error) {
 }
 
 func importYTDLPPlaylist(platform, rawURL string, limit int) (string, []models.Track, []string, int, error) {
-	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 120*time.Second)
 	defer cancel()
 
 	args := appendYTDLPPluginAndRuntimeArgs([]string{
@@ -472,8 +472,8 @@ func PlaylistImportHandler(w http.ResponseWriter, r *http.Request) {
 	}
 
 	limit := req.MaxTracks
-	if limit <= 0 || limit > 200 {
-		limit = 100
+	if limit <= 0 || limit > 1000 {
+		limit = 1000
 	}
 
 	platform, parsedURL, err := detectPlaylistPlatform(req.URL)

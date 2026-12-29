@@ -424,7 +424,7 @@ export const ACTIVITY_HTML = `<!doctype html>
           </div>
           <form id="importPlForm" class="card hidden">
             <div style="font-size:12.5px;color:var(--muted);margin-bottom:10px;">
-              Вставьте ссылку на публичный плейлист или альбом <strong>YouTube</strong>, <strong>Spotify</strong>, <strong>VK Музыка</strong> или <strong>SoundCloud</strong>.
+              Вставьте ссылку на публичный плейлист или альбом <strong>YouTube</strong>, <strong>Spotify</strong>, <strong>VK Музыка</strong> или <strong>SoundCloud</strong> (до <strong>1000 треков</strong>).
             </div>
             <div class="field"><input id="plImportUrlInput" class="input" type="url" placeholder="https://open.spotify.com/playlist/... или youtube.com/playlist?list=..." required /></div>
             <div class="field"><input id="plImportNameInput" class="input" placeholder="Своё название (необязательно)" maxlength="60" /></div>
@@ -963,7 +963,7 @@ $('importPlForm').addEventListener('submit', async (e) => {
   try {
     const created = await api('/playlists/import', {
       method: 'POST',
-      body: JSON.stringify({ url, name, cover_color: '#5E5CE6', max_tracks: 150 }),
+      body: JSON.stringify({ url, name, cover_color: '#5E5CE6', max_tracks: 1000 }),
     });
     $('plImportUrlInput').value = '';
     $('plImportNameInput').value = '';
