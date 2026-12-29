@@ -115,7 +115,8 @@ test('search select, playlist select, help embed, and all 22 slash commands', ()
   assert.equal(help.url, 'https://musicmatch.example.com');
 
   const commands = getSlashCommandsJson().map((c) => c.name);
-  assert.equal(commands.length, 25);
+  assert.equal(commands.length, 26);
+  assert.ok(commands.includes('menu'));
   const expected = [
     'play',
     'search',

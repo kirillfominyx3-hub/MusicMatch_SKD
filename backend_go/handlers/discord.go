@@ -944,7 +944,7 @@ func DiscordInternalUserPlaylistsHandler(w http.ResponseWriter, r *http.Request)
 	}
 
 	rows, err := db.DB.Query(
-		`SELECT id, name FROM playlists WHERE user_id = ? ORDER BY updated_at DESC LIMIT 15`,
+		`SELECT id, name, COALESCE(description, ''), COALESCE(cover_color, '#5E5CE6') FROM playlists WHERE user_id = ? ORDER BY updated_at DESC LIMIT 15`,
 		userID,
 	)
 	if err != nil {
@@ -953,15 +953,17 @@ func DiscordInternalUserPlaylistsHandler(w http.ResponseWriter, r *http.Request)
 	}
 
 	type discordPlaylistItem struct {
-		ID     string         `json:"id"`
-		Name   string         `json:"name"`
-		Tracks []models.Track `json:"tracks"`
+		ID          string         `json:"id"`
+		Name        string         `json:"name"`
+		Description string         `json:"description"`
+		CoverColor  string         `json:"cover_color"`
+		Tracks      []models.Track `json:"tracks"`
 	}
 
 	playlists := make([]discordPlaylistItem, 0)
 	for rows.Next() {
 		var p discordPlaylistItem
-		if err := rows.Scan(&p.ID, &p.Name); err != nil {
+		if err := rows.Scan(&p.ID, &p.Name, &p.Description, &p.CoverColor); err != nil {
 			continue
 		}
 		p.Tracks = make([]models.Track, 0)
@@ -1009,4 +1011,241 @@ func DiscordInternalUserPlaylistsHandler(w http.ResponseWriter, r *http.Request)
 		"username":  username,
 		"playlists": playlists,
 	})
+}
+
+// POST /discord/internal/user-playlists/create
+func DiscordInternalCreatePlaylistHandler(w http.ResponseWriter, r *http.Request) {
+	if !verifyDiscordInternalSecret(r) {
+		writeDiscordError(w, http.StatusUnauthorized, "unauthorized")
+		return
+	}
+	if r.Method != http.MethodPost {
+		writeDiscordError(w, http.StatusMethodNotAllowed, "Метод не поддерживается")
+		return
+	}
+	var req struct {
+		DiscordUserID string `json:"discord_user_id"`
+		Name          string `json:"name"`
+		Description   string `json:"description"`
+		CoverColor    string `json:"cover_color"`
+	}
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 64<<10)).Decode(&req); err != nil {
+		writeDiscordError(w, http.StatusBadRequest, "Некорректный JSON")
+		return
+	}
+	userID, _, linked := db.GetDiscordLinkByDiscordID(strings.TrimSpace(req.DiscordUserID))
+	if !linked {
+		writeDiscordError(w, http.StatusNotFound, "Аккаунт MusicMatch не привязан")
+		return
+	}
+	name := sanitizeServerPayload(req.Name)
+	if len(name) == 0 {
+		writeDiscordError(w, http.StatusBadRequest, "Название плейлиста обязательно")
+		return
+	}
+	if len(name) > 100 {
+		name = name[:100]
+	}
+	desc := sanitizeServerPayload(req.Description)
+	if len(desc) > 300 {
+		desc = desc[:300]
+	}
+	color := sanitizeCoverColor(req.CoverColor)
+	if db.DB == nil {
+		writeDiscordError(w, http.StatusInternalServerError, "База данных недоступна")
+		return
+	}
+	id := uuid.New().String()
+	now := time.Now().UTC().Format(time.RFC3339)
+	if _, err := db.DB.Exec(
+		`INSERT INTO playlists (id, user_id, name, description, cover_color, created_at, updated_at)
+		 VALUES (?, ?, ?, ?, ?, ?, ?)`,
+		id, userID, name, desc, color, now, now,
+	); err != nil {
+		writeDiscordError(w, http.StatusInternalServerError, "Ошибка создания плейлиста")
+		return
+	}
+	writeDiscordJSON(w, http.StatusCreated, map[string]interface{}{
+		"id":          id,
+		"name":        name,
+		"description": desc,
+		"cover_color": color,
+		"tracks":      []models.Track{},
+	})
+}
+
+// POST /discord/internal/user-playlists/add-track
+func DiscordInternalAddTrackToPlaylistHandler(w http.ResponseWriter, r *http.Request) {
+	if !verifyDiscordInternalSecret(r) {
+		writeDiscordError(w, http.StatusUnauthorized, "unauthorized")
+		return
+	}
+	if r.Method != http.MethodPost {
+		writeDiscordError(w, http.StatusMethodNotAllowed, "Метод не поддерживается")
+		return
+	}
+	var req struct {
+		DiscordUserID string       `json:"discord_user_id"`
+		PlaylistID    string       `json:"playlist_id"`
+		Track         models.Track `json:"track"`
+	}
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 64<<10)).Decode(&req); err != nil {
+		writeDiscordError(w, http.StatusBadRequest, "Некорректный JSON")
+		return
+	}
+	userID, _, linked := db.GetDiscordLinkByDiscordID(strings.TrimSpace(req.DiscordUserID))
+	if !linked {
+		writeDiscordError(w, http.StatusNotFound, "Аккаунт MusicMatch не привязан")
+		return
+	}
+	playlistID := strings.TrimSpace(req.PlaylistID)
+	if playlistID == "" {
+		writeDiscordError(w, http.StatusBadRequest, "Не указан playlist_id")
+		return
+	}
+	if db.DB == nil {
+		writeDiscordError(w, http.StatusInternalServerError, "База данных недоступна")
+		return
+	}
+	var owner string
+	if err := db.DB.QueryRow(`SELECT user_id FROM playlists WHERE id = ?`, playlistID).Scan(&owner); err != nil || owner != userID {
+		writeDiscordError(w, http.StatusNotFound, "Плейлист не найден")
+		return
+	}
+	track := req.Track
+	tid := strings.TrimSpace(track.ID)
+	if tid == "" {
+		tid = strings.TrimSpace(track.VideoID)
+	}
+	if tid == "" {
+		writeDiscordError(w, http.StatusBadRequest, "Не указан id трека")
+		return
+	}
+	track.ID = tid
+	if track.VideoID == "" {
+		track.VideoID = tid
+	}
+	if track.Source == "" {
+		if strings.HasPrefix(tid, "sc_") {
+			track.Source = "soundcloud"
+		} else {
+			track.Source = "youtube"
+		}
+	}
+	rawBytes, err := json.Marshal(track)
+	if err != nil {
+		writeDiscordError(w, http.StatusInternalServerError, "Ошибка сериализации трека")
+		return
+	}
+	var maxPos int
+	_ = db.DB.QueryRow(`SELECT COALESCE(MAX(position), -1) FROM playlist_tracks WHERE playlist_id = ?`, playlistID).Scan(&maxPos)
+	now := time.Now().UTC().Format(time.RFC3339)
+	if _, err := db.DB.Exec(
+		`INSERT INTO playlist_tracks (playlist_id, track_id, track_json, position, added_at)
+		 VALUES (?, ?, ?, ?, ?)
+		 ON CONFLICT(playlist_id, track_id) DO UPDATE SET track_json = excluded.track_json`,
+		playlistID, tid, string(rawBytes), maxPos+1, now,
+	); err != nil {
+		writeDiscordError(w, http.StatusInternalServerError, "Ошибка добавления трека")
+		return
+	}
+	_, _ = db.DB.Exec(`UPDATE playlists SET updated_at = ? WHERE id = ? AND user_id = ?`, now, playlistID, userID)
+	updated, ok := loadOwnedPlaylist(playlistID, userID)
+	if !ok {
+		writeDiscordJSON(w, http.StatusOK, map[string]interface{}{"ok": true})
+		return
+	}
+	writeDiscordJSON(w, http.StatusOK, updated)
+}
+
+// POST /discord/internal/user-playlists/remove-track
+func DiscordInternalRemoveTrackFromPlaylistHandler(w http.ResponseWriter, r *http.Request) {
+	if !verifyDiscordInternalSecret(r) {
+		writeDiscordError(w, http.StatusUnauthorized, "unauthorized")
+		return
+	}
+	if r.Method != http.MethodPost {
+		writeDiscordError(w, http.StatusMethodNotAllowed, "Метод не поддерживается")
+		return
+	}
+	var req struct {
+		DiscordUserID string `json:"discord_user_id"`
+		PlaylistID    string `json:"playlist_id"`
+		TrackID       string `json:"track_id"`
+	}
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 32<<10)).Decode(&req); err != nil {
+		writeDiscordError(w, http.StatusBadRequest, "Некорректный JSON")
+		return
+	}
+	userID, _, linked := db.GetDiscordLinkByDiscordID(strings.TrimSpace(req.DiscordUserID))
+	if !linked {
+		writeDiscordError(w, http.StatusNotFound, "Аккаунт MusicMatch не привязан")
+		return
+	}
+	playlistID := strings.TrimSpace(req.PlaylistID)
+	trackID := strings.TrimSpace(req.TrackID)
+	if playlistID == "" || trackID == "" {
+		writeDiscordError(w, http.StatusBadRequest, "playlist_id и track_id обязательны")
+		return
+	}
+	if db.DB == nil {
+		writeDiscordError(w, http.StatusInternalServerError, "База данных недоступна")
+		return
+	}
+	var owner string
+	if err := db.DB.QueryRow(`SELECT user_id FROM playlists WHERE id = ?`, playlistID).Scan(&owner); err != nil || owner != userID {
+		writeDiscordError(w, http.StatusNotFound, "Плейлист не найден")
+		return
+	}
+	now := time.Now().UTC().Format(time.RFC3339)
+	_, _ = db.DB.Exec(`DELETE FROM playlist_tracks WHERE playlist_id = ? AND track_id = ?`, playlistID, trackID)
+	_, _ = db.DB.Exec(`UPDATE playlists SET updated_at = ? WHERE id = ? AND user_id = ?`, now, playlistID, userID)
+	updated, ok := loadOwnedPlaylist(playlistID, userID)
+	if !ok {
+		writeDiscordJSON(w, http.StatusOK, map[string]interface{}{"ok": true})
+		return
+	}
+	writeDiscordJSON(w, http.StatusOK, updated)
+}
+
+// POST /discord/internal/user-playlists/delete
+func DiscordInternalDeletePlaylistHandler(w http.ResponseWriter, r *http.Request) {
+	if !verifyDiscordInternalSecret(r) {
+		writeDiscordError(w, http.StatusUnauthorized, "unauthorized")
+		return
+	}
+	if r.Method != http.MethodPost {
+		writeDiscordError(w, http.StatusMethodNotAllowed, "Метод не поддерживается")
+		return
+	}
+	var req struct {
+		DiscordUserID string `json:"discord_user_id"`
+		PlaylistID    string `json:"playlist_id"`
+	}
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 32<<10)).Decode(&req); err != nil {
+		writeDiscordError(w, http.StatusBadRequest, "Некорректный JSON")
+		return
+	}
+	userID, _, linked := db.GetDiscordLinkByDiscordID(strings.TrimSpace(req.DiscordUserID))
+	if !linked {
+		writeDiscordError(w, http.StatusNotFound, "Аккаунт MusicMatch не привязан")
+		return
+	}
+	playlistID := strings.TrimSpace(req.PlaylistID)
+	if playlistID == "" {
+		writeDiscordError(w, http.StatusBadRequest, "Не указан playlist_id")
+		return
+	}
+	if db.DB == nil {
+		writeDiscordError(w, http.StatusInternalServerError, "База данных недоступна")
+		return
+	}
+	var owner string
+	if err := db.DB.QueryRow(`SELECT user_id FROM playlists WHERE id = ?`, playlistID).Scan(&owner); err != nil || owner != userID {
+		writeDiscordError(w, http.StatusNotFound, "Плейлист не найден")
+		return
+	}
+	_, _ = db.DB.Exec(`DELETE FROM playlist_tracks WHERE playlist_id = ?`, playlistID)
+	_, _ = db.DB.Exec(`DELETE FROM playlists WHERE id = ? AND user_id = ?`, playlistID, userID)
+	writeDiscordJSON(w, http.StatusOK, map[string]interface{}{"ok": true})
 }

@@ -255,6 +255,8 @@ export class MusicMatchBridge {
       ? data.playlists.map((pl) => ({
           id: pl?.id ?? '',
           name: String(pl?.name || 'Плейлист'),
+          description: String(pl?.description || ''),
+          coverColor: String(pl?.cover_color || '#5E5CE6'),
           tracks: Array.isArray(pl?.tracks)
             ? pl.tracks.map((t) => normalizeTrack(t)).filter(Boolean)
             : [],
@@ -265,6 +267,84 @@ export class MusicMatchBridge {
       username: data?.username || '',
       playlists,
     };
+  }
+
+  async createUserPlaylist(discordUserId, { name, description = '', coverColor = '#5E5CE6' }) {
+    const data = await this._request('/discord/internal/user-playlists/create', {
+      method: 'POST',
+      body: {
+        discord_user_id: String(discordUserId || '').trim(),
+        name: String(name || '').trim(),
+        description: String(description || '').trim(),
+        cover_color: String(coverColor || '#5E5CE6').trim(),
+      },
+    });
+    return {
+      id: data?.id ?? '',
+      name: String(data?.name || name || 'Плейлист'),
+      description: String(data?.description || description || ''),
+      coverColor: String(data?.cover_color || coverColor || '#5E5CE6'),
+      tracks: [],
+    };
+  }
+
+  async addTrackToUserPlaylist(discordUserId, playlistId, track) {
+    const payloadTrack = {
+      id: String(track?.id || track?.videoId || '').trim(),
+      videoId: String(track?.videoId || track?.id || '').trim(),
+      title: String(track?.title || 'Без названия'),
+      artist: String(track?.artist || 'Неизвестный исполнитель'),
+      duration: Number(track?.durationSeconds || track?.duration || 0),
+      thumbnail_url: String(track?.thumbnailUrl || ''),
+      source: String(track?.source || 'youtube'),
+    };
+    const data = await this._request('/discord/internal/user-playlists/add-track', {
+      method: 'POST',
+      body: {
+        discord_user_id: String(discordUserId || '').trim(),
+        playlist_id: String(playlistId || '').trim(),
+        track: payloadTrack,
+      },
+    });
+    return {
+      id: data?.id ?? playlistId,
+      name: String(data?.name || 'Плейлист'),
+      description: String(data?.description || ''),
+      coverColor: String(data?.cover_color || '#5E5CE6'),
+      tracks: Array.isArray(data?.tracks)
+        ? data.tracks.map((t) => normalizeTrack(t)).filter(Boolean)
+        : [],
+    };
+  }
+
+  async removeTrackFromUserPlaylist(discordUserId, playlistId, trackId) {
+    const data = await this._request('/discord/internal/user-playlists/remove-track', {
+      method: 'POST',
+      body: {
+        discord_user_id: String(discordUserId || '').trim(),
+        playlist_id: String(playlistId || '').trim(),
+        track_id: String(trackId || '').trim(),
+      },
+    });
+    return {
+      id: data?.id ?? playlistId,
+      name: String(data?.name || 'Плейлист'),
+      description: String(data?.description || ''),
+      coverColor: String(data?.cover_color || '#5E5CE6'),
+      tracks: Array.isArray(data?.tracks)
+        ? data.tracks.map((t) => normalizeTrack(t)).filter(Boolean)
+        : [],
+    };
+  }
+
+  async deleteUserPlaylist(discordUserId, playlistId) {
+    return this._request('/discord/internal/user-playlists/delete', {
+      method: 'POST',
+      body: {
+        discord_user_id: String(discordUserId || '').trim(),
+        playlist_id: String(playlistId || '').trim(),
+      },
+    });
   }
 
   triggerImmediateHeartbeat() {

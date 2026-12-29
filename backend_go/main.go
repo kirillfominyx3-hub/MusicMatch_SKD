@@ -192,6 +192,10 @@ func main() {
 	mux.HandleFunc("/discord/internal/commands/ack", apiLimiter.Limit(handlers.DiscordInternalCommandsAckHandler))
 	mux.HandleFunc("/discord/internal/user-likes", apiLimiter.Limit(handlers.DiscordInternalUserLikesHandler))
 	mux.HandleFunc("/discord/internal/user-playlists", apiLimiter.Limit(handlers.DiscordInternalUserPlaylistsHandler))
+	mux.HandleFunc("/discord/internal/user-playlists/create", apiLimiter.Limit(handlers.DiscordInternalCreatePlaylistHandler))
+	mux.HandleFunc("/discord/internal/user-playlists/add-track", apiLimiter.Limit(handlers.DiscordInternalAddTrackToPlaylistHandler))
+	mux.HandleFunc("/discord/internal/user-playlists/remove-track", apiLimiter.Limit(handlers.DiscordInternalRemoveTrackFromPlaylistHandler))
+	mux.HandleFunc("/discord/internal/user-playlists/delete", apiLimiter.Limit(handlers.DiscordInternalDeletePlaylistHandler))
 
 	// Music эндпоинты (защищены apiLimiter)
 	mux.HandleFunc("/music/search", apiLimiter.Limit(handlers.MusicSearchHandler))

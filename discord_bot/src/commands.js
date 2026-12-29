@@ -5,7 +5,10 @@ import {
   ButtonStyle,
   EmbedBuilder,
   MessageFlags,
+  ModalBuilder,
   SlashCommandBuilder,
+  TextInputBuilder,
+  TextInputStyle,
 } from 'discord.js';
 import { config } from './config.js';
 import {
@@ -14,6 +17,15 @@ import {
   COLOR_ERROR,
   COLOR_SUCCESS,
   buildHelpEmbed,
+  buildMenuAccountPayload,
+  buildMenuAddTrackResultsPayload,
+  buildMenuHomePayload,
+  buildMenuPlayerPayload,
+  buildMenuPlaylistDetailPayload,
+  buildMenuPlaylistsPayload,
+  buildMenuQueuePayload,
+  buildMenuRemoveTrackPayload,
+  buildMenuTrendsPayload,
   buildNowPlayingEmbed,
   buildPlayerControls,
   buildPlaylistSelectComponents,
@@ -214,6 +226,10 @@ export function buildSlashCommands() {
     new SlashCommandBuilder()
       .setName('help')
       .setDescription('Показать список всех команд MusicMatch Discord Bot'),
+
+    new SlashCommandBuilder()
+      .setName('menu')
+      .setDescription('Открыть интерактивное меню управления, плейлистов и поиска'),
   ];
 }
 
@@ -234,6 +250,7 @@ export class InteractionRouter {
     this.appUrl = appUrl;
     this.searchCache = new Map();
     this.playlistCache = new Map();
+    this.menuSearchCache = new Map();
   }
 
   _pruneCache(map) {
@@ -353,6 +370,8 @@ export class InteractionRouter {
         await this.handleButton(interaction);
       } else if (interaction.isStringSelectMenu()) {
         await this.handleSelectMenu(interaction);
+      } else if (interaction.isModalSubmit()) {
+        await this.handleModalSubmit(interaction);
       }
     } catch (err) {
       console.error('[Commands] Interaction error:', err);
@@ -379,6 +398,26 @@ export class InteractionRouter {
         embeds: [buildHelpEmbed(this.appUrl)],
         flags: MessageFlags.Ephemeral,
       });
+      return;
+    }
+
+    if (name === 'menu') {
+      const queue = interaction.guildId ? this.voiceEngine.getQueue(interaction.guildId) : null;
+      let linkedUsername = '';
+      if (this.bridge?.isConfigured) {
+        try {
+          const likes = await this.bridge.getUserLikes(interaction.user.id);
+          if (likes?.linked) linkedUsername = likes.username || '';
+        } catch {
+          // ignore silent link check failure
+        }
+      }
+      const payload = buildMenuHomePayload(queue, {
+        ...this._embedOptions(interaction.guildId),
+        linkedUsername,
+        appUrl: this.appUrl,
+      });
+      await interaction.reply({ ...payload, flags: MessageFlags.Ephemeral });
       return;
     }
 
@@ -697,7 +736,12 @@ export class InteractionRouter {
           await this._replyEphemeral(interaction, res.message);
           return;
         }
-        const queue = this.voiceEngine.getQueue(guildId);
+        const id = interaction.customId || '';
+    if (id.startsWith('mm:menu:')) {
+      await this._handleMenuButton(interaction, id);
+      return;
+    }
+    const queue = this.voiceEngine.getQueue(guildId);
         if (queue.current) {
           await this._replyWithPlayerCard(interaction, guildId, queue, res.message);
         } else {
@@ -718,7 +762,12 @@ export class InteractionRouter {
           await this._replyEphemeral(interaction, res.message);
           return;
         }
-        const queue = this.voiceEngine.getQueue(guildId);
+        const id = interaction.customId || '';
+    if (id.startsWith('mm:menu:')) {
+      await this._handleMenuButton(interaction, id);
+      return;
+    }
+    const queue = this.voiceEngine.getQueue(guildId);
         await this._replyWithPlayerCard(interaction, guildId, queue, res.message);
         return;
       }
@@ -770,14 +819,24 @@ export class InteractionRouter {
 
       case 'queue': {
         const page = interaction.options.getInteger('page') || 1;
-        const queue = this.voiceEngine.getQueue(guildId);
+        const id = interaction.customId || '';
+    if (id.startsWith('mm:menu:')) {
+      await this._handleMenuButton(interaction, id);
+      return;
+    }
+    const queue = this.voiceEngine.getQueue(guildId);
         const { embed, components } = buildQueueEmbed(queue, page);
         await interaction.reply({ embeds: [embed], components });
         return;
       }
 
       case 'nowplaying': {
-        const queue = this.voiceEngine.getQueue(guildId);
+        const id = interaction.customId || '';
+    if (id.startsWith('mm:menu:')) {
+      await this._handleMenuButton(interaction, id);
+      return;
+    }
+    const queue = this.voiceEngine.getQueue(guildId);
         await this._replyWithPlayerCard(interaction, guildId, queue);
         return;
       }
@@ -947,6 +1006,10 @@ export class InteractionRouter {
     }
 
     const guildId = interaction.guildId;
+    if (id.startsWith('mm:menu:')) {
+      await this._handleMenuButton(interaction, id);
+      return;
+    }
     const queue = this.voiceEngine.getQueue(guildId);
 
     if (id.startsWith('mm:qpage:')) {
@@ -1136,6 +1199,465 @@ export class InteractionRouter {
         components: buildPlayerControls(res.queue),
       });
       this._registerCard(interaction.guildId, msg);
+      return;
+    }
+
+    if (id === 'mm:menu:plopen') {
+      const plId = String(interaction.values?.[0] || '');
+      const data = await this.bridge.getUserPlaylists(interaction.user.id);
+      const pl = data.playlists.find((p) => String(p.id) === plId);
+      if (!pl) {
+        await this._replyEphemeral(interaction, 'Плейлист не найден.');
+        return;
+      }
+      await interaction.update(buildMenuPlaylistDetailPayload(pl));
+      return;
+    }
+
+    if (id.startsWith('mm:menu:pladdpick:')) {
+      const token = id.slice('mm:menu:pladdpick:'.length);
+      this._pruneCache(this.menuSearchCache);
+      const entry = this.menuSearchCache.get(token);
+      if (!entry || entry.userId !== interaction.user.id) {
+        await this._replyEphemeral(interaction, '⏳ Список устарел. Попробуйте добавить трек снова.');
+        return;
+      }
+      const idx = Number.parseInt(interaction.values?.[0] ?? '', 10);
+      const track = entry.tracks[idx];
+      if (!track) {
+        await this._replyEphemeral(interaction, 'Трек не найден.');
+        return;
+      }
+      await interaction.deferUpdate();
+      const updated = await this.bridge.addTrackToUserPlaylist(
+        interaction.user.id,
+        entry.playlistId,
+        track
+      );
+      await interaction.editReply(
+        buildMenuPlaylistDetailPayload(updated, {
+          statusNote: `✅ Добавлен трек **${track.title}**`,
+        })
+      );
+      return;
+    }
+
+    if (id.startsWith('mm:menu:plrempick:')) {
+      const plId = id.slice('mm:menu:plrempick:'.length);
+      const trackId = String(interaction.values?.[0] || '');
+      await interaction.deferUpdate();
+      const updated = await this.bridge.removeTrackFromUserPlaylist(
+        interaction.user.id,
+        plId,
+        trackId
+      );
+      await interaction.editReply(
+        buildMenuPlaylistDetailPayload(updated, {
+          statusNote: '🗑 Трек удалён из плейлиста',
+        })
+      );
+    }
+  }
+
+  async _handleMenuButton(interaction, id) {
+    const guildId = interaction.guildId;
+    const queue = guildId ? this.voiceEngine.getQueue(guildId) : null;
+
+    if (id === 'mm:menu:home') {
+      let linkedUsername = '';
+      if (this.bridge?.isConfigured) {
+        try {
+          const likes = await this.bridge.getUserLikes(interaction.user.id);
+          if (likes?.linked) linkedUsername = likes.username || '';
+        } catch {
+          // silent
+        }
+      }
+      await interaction.update(
+        buildMenuHomePayload(queue, {
+          ...this._embedOptions(guildId),
+          linkedUsername,
+          appUrl: this.appUrl,
+        })
+      );
+      return;
+    }
+
+    if (id === 'mm:menu:player') {
+      await interaction.update(
+        buildMenuPlayerPayload(queue, this.appUrl, this._embedOptions(guildId))
+      );
+      return;
+    }
+
+    if (id === 'mm:menu:trends') {
+      await interaction.update(buildMenuTrendsPayload());
+      return;
+    }
+
+    if (id.startsWith('mm:menu:trend:')) {
+      const source = id.slice('mm:menu:trend:'.length) || 'youtube';
+      const check = this._checkSameVoiceChannel(interaction);
+      if (!check.ok) {
+        await this._replyEphemeral(interaction, check.error);
+        return;
+      }
+      await interaction.deferUpdate();
+      const raw = await getTrending(source, { apiUrl: this.apiUrl });
+      const list = raw.slice(0, 15).map((t) => ({ ...t, requestedBy: interaction.user.username }));
+      if (!list.length) {
+        await interaction.editReply({
+          content: 'Не удалось загрузить тренды. Попробуйте другой источник.',
+          ...buildMenuTrendsPayload(),
+        });
+        return;
+      }
+      const res = await this.voiceEngine.playTracks(check.voiceChannel, list, {
+        textChannelId: interaction.channelId,
+      });
+      await interaction.editReply(
+        buildMenuPlayerPayload(res.queue, this.appUrl, this._embedOptions(guildId))
+      );
+      return;
+    }
+
+    if (id === 'mm:menu:queue' || id.startsWith('mm:menu:qpage:')) {
+      const page = id.startsWith('mm:menu:qpage:')
+        ? Number.parseInt(id.slice('mm:menu:qpage:'.length), 10) || 1
+        : 1;
+      await interaction.update(buildMenuQueuePayload(queue, page));
+      return;
+    }
+
+    if (id === 'mm:menu:qshuffle') {
+      const check = this._checkSameVoiceChannel(interaction, { requireBotConnected: true });
+      if (!check.ok) {
+        await this._replyEphemeral(interaction, check.error);
+        return;
+      }
+      this.voiceEngine.shuffle(guildId);
+      await interaction.update(buildMenuQueuePayload(this.voiceEngine.getQueue(guildId), 1));
+      return;
+    }
+
+    if (id === 'mm:menu:qclear') {
+      const check = this._checkSameVoiceChannel(interaction, { requireBotConnected: true });
+      if (!check.ok) {
+        await this._replyEphemeral(interaction, check.error);
+        return;
+      }
+      this.voiceEngine.clear(guildId);
+      await interaction.update(buildMenuQueuePayload(this.voiceEngine.getQueue(guildId), 1));
+      return;
+    }
+
+    if (id === 'mm:menu:search') {
+      const modal = new ModalBuilder()
+        .setCustomId('mm:modal:search')
+        .setTitle('Поиск и запуск трека')
+        .addComponents(
+          new ActionRowBuilder().addComponents(
+            new TextInputBuilder()
+              .setCustomId('query')
+              .setLabel('Название песни или ссылка')
+              .setPlaceholder('Например: The Weeknd Blinding Lights или ссылка YouTube')
+              .setStyle(TextInputStyle.Short)
+              .setRequired(true)
+              .setMaxLength(200)
+          )
+        );
+      await interaction.showModal(modal);
+      return;
+    }
+
+    if (id === 'mm:menu:account') {
+      let info = { linked: false, username: '' };
+      if (this.bridge?.isConfigured) {
+        try {
+          const data = await this.bridge.getUserLikes(interaction.user.id);
+          info = { linked: Boolean(data?.linked), username: data?.username || '' };
+        } catch {
+          // silent
+        }
+      }
+      await interaction.update(buildMenuAccountPayload(info, this.appUrl));
+      return;
+    }
+
+    if (id === 'mm:menu:likes') {
+      const check = this._checkSameVoiceChannel(interaction);
+      if (!check.ok) {
+        await this._replyEphemeral(interaction, check.error);
+        return;
+      }
+      await interaction.deferUpdate();
+      let likes;
+      try {
+        likes = await this.bridge.getUserLikes(interaction.user.id);
+      } catch {
+        await this._replyEphemeral(interaction, 'Сначала привяжите аккаунт командой `/link <код>`.');
+        return;
+      }
+      if (!likes?.tracks?.length) {
+        await this._replyEphemeral(interaction, 'В любимых пока нет треков.');
+        return;
+      }
+      const list = likes.tracks.slice(0, 25).map((t) => ({ ...t, requestedBy: interaction.user.username }));
+      const res = await this.voiceEngine.playTracks(check.voiceChannel, list, {
+        textChannelId: interaction.channelId,
+      });
+      await interaction.editReply(
+        buildMenuPlayerPayload(res.queue, this.appUrl, this._embedOptions(guildId))
+      );
+      return;
+    }
+
+    if (id === 'mm:menu:playlists') {
+      await interaction.deferUpdate();
+      try {
+        const data = await this.bridge.getUserPlaylists(interaction.user.id);
+        await interaction.editReply(
+          buildMenuPlaylistsPayload(data.playlists, {
+            linked: data.linked,
+            username: data.username,
+          })
+        );
+      } catch {
+        await interaction.editReply(buildMenuPlaylistsPayload([], { linked: false }));
+      }
+      return;
+    }
+
+    if (id === 'mm:menu:plcreate') {
+      const modal = new ModalBuilder()
+        .setCustomId('mm:modal:plcreate')
+        .setTitle('Новый плейлист')
+        .addComponents(
+          new ActionRowBuilder().addComponents(
+            new TextInputBuilder()
+              .setCustomId('name')
+              .setLabel('Название плейлиста')
+              .setPlaceholder('Например: Ночная поездка')
+              .setStyle(TextInputStyle.Short)
+              .setRequired(true)
+              .setMaxLength(80)
+          ),
+          new ActionRowBuilder().addComponents(
+            new TextInputBuilder()
+              .setCustomId('description')
+              .setLabel('Описание (необязательно)')
+              .setPlaceholder('Атмосферные треки для дороги...')
+              .setStyle(TextInputStyle.Paragraph)
+              .setRequired(false)
+              .setMaxLength(200)
+          )
+        );
+      await interaction.showModal(modal);
+      return;
+    }
+
+    if (id.startsWith('mm:menu:plview:')) {
+      const plId = id.slice('mm:menu:plview:'.length);
+      await interaction.deferUpdate();
+      const data = await this.bridge.getUserPlaylists(interaction.user.id);
+      const pl = data.playlists.find((p) => String(p.id) === plId);
+      if (!pl) {
+        await interaction.editReply(
+          buildMenuPlaylistsPayload(data.playlists, { linked: data.linked, username: data.username })
+        );
+        return;
+      }
+      await interaction.editReply(buildMenuPlaylistDetailPayload(pl));
+      return;
+    }
+
+    if (id.startsWith('mm:menu:plplay:') || id.startsWith('mm:menu:plshuffle:')) {
+      const isShuffle = id.startsWith('mm:menu:plshuffle:');
+      const plId = id.slice(isShuffle ? 'mm:menu:plshuffle:'.length : 'mm:menu:plplay:'.length);
+      const check = this._checkSameVoiceChannel(interaction);
+      if (!check.ok) {
+        await this._replyEphemeral(interaction, check.error);
+        return;
+      }
+      await interaction.deferUpdate();
+      const data = await this.bridge.getUserPlaylists(interaction.user.id);
+      const pl = data.playlists.find((p) => String(p.id) === plId);
+      if (!pl || !pl.tracks?.length) {
+        await this._replyEphemeral(interaction, 'Плейлист пуст.');
+        return;
+      }
+      let tracks = pl.tracks.slice(0, 25).map((t) => ({ ...t, requestedBy: interaction.user.username }));
+      if (isShuffle) {
+        tracks = [...tracks].sort(() => Math.random() - 0.5);
+      }
+      const res = await this.voiceEngine.playTracks(check.voiceChannel, tracks, {
+        textChannelId: interaction.channelId,
+      });
+      await interaction.editReply(
+        buildMenuPlayerPayload(res.queue, this.appUrl, this._embedOptions(guildId))
+      );
+      return;
+    }
+
+    if (id.startsWith('mm:menu:pladd:')) {
+      const plId = id.slice('mm:menu:pladd:'.length);
+      const modal = new ModalBuilder()
+        .setCustomId(`mm:modal:pladd:${plId}`)
+        .setTitle('Добавить трек в плейлист')
+        .addComponents(
+          new ActionRowBuilder().addComponents(
+            new TextInputBuilder()
+              .setCustomId('query')
+              .setLabel('Название песни или ссылка (YouTube / SC / VK)')
+              .setPlaceholder('Вставьте ссылку YouTube или введите название трека')
+              .setStyle(TextInputStyle.Short)
+              .setRequired(true)
+              .setMaxLength(250)
+          )
+        );
+      await interaction.showModal(modal);
+      return;
+    }
+
+    if (id.startsWith('mm:menu:plremopen:')) {
+      const plId = id.slice('mm:menu:plremopen:'.length);
+      await interaction.deferUpdate();
+      const data = await this.bridge.getUserPlaylists(interaction.user.id);
+      const pl = data.playlists.find((p) => String(p.id) === plId);
+      if (!pl || !pl.tracks?.length) {
+        await interaction.editReply(
+          buildMenuPlaylistsPayload(data.playlists, { linked: data.linked, username: data.username })
+        );
+        return;
+      }
+      await interaction.editReply(buildMenuRemoveTrackPayload(pl));
+      return;
+    }
+
+    if (id.startsWith('mm:menu:pldel:')) {
+      const plId = id.slice('mm:menu:pldel:'.length);
+      await interaction.deferUpdate();
+      await this.bridge.deleteUserPlaylist(interaction.user.id, plId);
+      const data = await this.bridge.getUserPlaylists(interaction.user.id);
+      await interaction.editReply(
+        buildMenuPlaylistsPayload(data.playlists, { linked: data.linked, username: data.username })
+      );
+    }
+  }
+
+  async handleModalSubmit(interaction) {
+    const id = interaction.customId || '';
+    const guildId = interaction.guildId;
+
+    if (id === 'mm:modal:search') {
+      const query = interaction.fields.getTextInputValue('query').trim();
+      if (!query) return;
+      const isUrl = /^https?:\/\//i.test(query);
+      if (isUrl) {
+        const check = this._checkSameVoiceChannel(interaction);
+        if (!check.ok) {
+          await this._replyEphemeral(interaction, check.error);
+          return;
+        }
+        await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+        const resolved = await resolveQueryOrUrl(query, { apiUrl: this.apiUrl });
+        if (!resolved?.length) {
+          await interaction.editReply({ content: '❌ По этой ссылке ничего не найдено.' });
+          return;
+        }
+        const list = resolved.slice(0, 25).map((t) => ({ ...t, requestedBy: interaction.user.username }));
+        const res = await this.voiceEngine.playTracks(check.voiceChannel, list, {
+          textChannelId: interaction.channelId,
+        });
+        await interaction.editReply(
+          buildMenuPlayerPayload(res.queue, this.appUrl, this._embedOptions(guildId))
+        );
+        return;
+      }
+
+      await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+      const found = await searchTracks(query, { apiUrl: this.apiUrl, limit: 10 });
+      if (!found?.length) {
+        await interaction.editReply({ content: `Ничего не найдено по запросу **${query}**.` });
+        return;
+      }
+      const token = this._storeSearch(found, interaction.user.id);
+      await interaction.editReply({
+        content: `🔎 Результаты по запросу **${query}**:`,
+        components: buildSearchSelectComponents(found, token),
+      });
+      return;
+    }
+
+    if (id === 'mm:modal:plcreate') {
+      const name = interaction.fields.getTextInputValue('name').trim();
+      const description = (interaction.fields.getTextInputValue('description') || '').trim();
+      await interaction.deferUpdate();
+      const created = await this.bridge.createUserPlaylist(interaction.user.id, {
+        name,
+        description,
+      });
+      await interaction.editReply(
+        buildMenuPlaylistDetailPayload(created, {
+          statusNote: '✨ Плейлист создан и синхронизирован с сайтом!',
+        })
+      );
+      return;
+    }
+
+    if (id.startsWith('mm:modal:pladd:')) {
+      const plId = id.slice('mm:modal:pladd:'.length);
+      const query = interaction.fields.getTextInputValue('query').trim();
+      if (!query) return;
+      const isUrl = /^https?:\/\//i.test(query);
+      await interaction.deferUpdate();
+
+      if (isUrl) {
+        const resolved = await resolveQueryOrUrl(query, { apiUrl: this.apiUrl });
+        const track = resolved?.[0];
+        if (!track) {
+          const data = await this.bridge.getUserPlaylists(interaction.user.id);
+          const pl = data.playlists.find((p) => String(p.id) === plId);
+          if (pl) {
+            await interaction.editReply(
+              buildMenuPlaylistDetailPayload(pl, {
+                statusNote: '❌ Не удалось распознать ссылку',
+              })
+            );
+          }
+          return;
+        }
+        const updated = await this.bridge.addTrackToUserPlaylist(interaction.user.id, plId, track);
+        await interaction.editReply(
+          buildMenuPlaylistDetailPayload(updated, {
+            statusNote: `✅ Добавлен трек **${track.title}**`,
+          })
+        );
+        return;
+      }
+
+      const found = await searchTracks(query, { apiUrl: this.apiUrl, limit: 10 });
+      const data = await this.bridge.getUserPlaylists(interaction.user.id);
+      const pl = data.playlists.find((p) => String(p.id) === plId);
+      if (!found?.length || !pl) {
+        if (pl) {
+          await interaction.editReply(
+            buildMenuPlaylistDetailPayload(pl, {
+              statusNote: `Ничего не найдено по запросу **${query}**`,
+            })
+          );
+        }
+        return;
+      }
+      this._pruneCache(this.menuSearchCache);
+      const token = crypto.randomBytes(6).toString('hex');
+      this.menuSearchCache.set(token, {
+        playlistId: plId,
+        tracks: found,
+        userId: interaction.user.id,
+        expiresAt: Date.now() + CACHE_TTL_MS,
+      });
+      await interaction.editReply(buildMenuAddTrackResultsPayload(pl, found, token));
     }
   }
 }
