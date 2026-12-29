@@ -31,6 +31,14 @@ func extractAudioURLWithHint(videoID, titleHint, artistHint string) (string, err
 	return extractAudioURLWithOptions(videoID, titleHint, artistHint, true)
 }
 
+func isPoisonedCrossSourceURL(videoID, u string) bool {
+	if strings.HasPrefix(videoID, "sc_") || strings.HasPrefix(videoID, "vk_") {
+		return false
+	}
+	lu := strings.ToLower(u)
+	return strings.Contains(lu, "sndcdn") || strings.Contains(lu, "soundcloud.com")
+}
+
 func extractAudioURLWithOptions(videoID, titleHint, artistHint string, allowSoundCloudFallback bool) (string, error) {
 	videoID = strings.TrimSpace(videoID)
 	if !validVideoIDRegex.MatchString(videoID) {
@@ -74,7 +82,12 @@ func extractAudioURLWithOptions(videoID, titleHint, artistHint string, allowSoun
 	item, ok := streamCache[videoID]
 	streamCacheMu.RUnlock()
 	if ok && time.Now().Before(item.expiresAt) {
-		if strings.HasPrefix(item.url, "local:") {
+		if !allowSoundCloudFallback && isPoisonedCrossSourceURL(videoID, item.url) {
+			streamCacheMu.Lock()
+			delete(streamCache, videoID)
+			streamCacheMu.Unlock()
+			db.DeleteCachedStreamURL(videoID)
+		} else if strings.HasPrefix(item.url, "local:") {
 			p := strings.TrimPrefix(item.url, "local:")
 			if fi, err := os.Stat(p); err == nil && fi.Size() > 10000 {
 				return item.url, nil
@@ -86,7 +99,9 @@ func extractAudioURLWithOptions(videoID, titleHint, artistHint string, allowSoun
 
 	// 2. Проверяем персистентный SQLite кеш (0.5 миллисекунды)
 	if dbURL, found := db.GetCachedStreamURL(videoID); found && dbURL != "" {
-		if strings.HasPrefix(dbURL, "local:") {
+		if !allowSoundCloudFallback && isPoisonedCrossSourceURL(videoID, dbURL) {
+			db.DeleteCachedStreamURL(videoID)
+		} else if strings.HasPrefix(dbURL, "local:") {
 			p := strings.TrimPrefix(dbURL, "local:")
 			if fi, err := os.Stat(p); err == nil && fi.Size() > 10000 {
 				streamCacheMu.Lock()
@@ -751,12 +766,8 @@ func fallbackYouTubeToSoundCloud(videoID, titleHint, artistHint string) (string,
 				break
 			}
 			if directSC, dErr := extractSoundCloudDirectFn(rawID); dErr == nil && directSC != "" {
-				exp := time.Now().Add(2 * time.Hour)
-				streamCacheMu.Lock()
-				streamCache[videoID] = streamCacheItem{url: directSC, expiresAt: exp}
-				streamCacheMu.Unlock()
-				db.SetCachedStreamURL(videoID, directSC, exp.Unix())
-				log.Printf("[Stream] Точный SoundCloud fallback для %s (%s) по запросу %q", videoID, cand.ID, q)
+				// Не отравляем общий кэш YouTube videoID чужим SoundCloud-потоком!
+				log.Printf("[Stream] Временный SoundCloud fallback для %s (%s) по запросу %q (кэш YouTube не перезаписан)", videoID, cand.ID, q)
 				return directSC, nil
 			} else if dErr != nil {
 				lastErr = dErr
@@ -775,8 +786,10 @@ func fallbackYouTubeToSoundCloud(videoID, titleHint, artistHint string) (string,
 				break
 			}
 			target := fmt.Sprintf("https://api.soundcloud.com/tracks/%s", rawID)
-			if scRes, err := downloadAndCacheAudio(videoID, target); err == nil {
-				log.Printf("[Stream] Точный SoundCloud fallback (файл) для %s (%s) по запросу %q", videoID, cand.ID, q)
+			// Пишем fallback-файл под отдельным ключом scfb_<rawID>, чтобы не подменять <videoID>.m4a оригинала
+			fbCacheID := "scfb_" + rawID
+			if scRes, err := downloadAndCacheAudio(fbCacheID, target); err == nil {
+				log.Printf("[Stream] Временный SoundCloud fallback (файл) для %s (%s) по запросу %q (оригинальный кэш %s не затронут)", videoID, cand.ID, q, videoID)
 				return scRes, nil
 			} else {
 				lastErr = err
@@ -1374,7 +1387,8 @@ func MusicStreamURLHandler(w http.ResponseWriter, r *http.Request) {
 
 	titleHint := strings.TrimSpace(r.URL.Query().Get("title"))
 	artistHint := strings.TrimSpace(r.URL.Query().Get("artist"))
-	exact := r.URL.Query().Get("exact") == "1" || strings.EqualFold(r.URL.Query().Get("exact"), "true")
+	exactParam := r.URL.Query().Get("exact")
+	exact := exactParam != "0" && !strings.EqualFold(exactParam, "false")
 	audioURL, err := extractAudioURLWithOptions(videoID, titleHint, artistHint, !exact)
 	if err != nil {
 		w.Header().Set("Content-Type", "application/json")
@@ -1472,7 +1486,8 @@ func MusicStreamProxyHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	titleHint := strings.TrimSpace(r.URL.Query().Get("title"))
 	artistHint := strings.TrimSpace(r.URL.Query().Get("artist"))
-	exact := r.URL.Query().Get("exact") == "1" || strings.EqualFold(r.URL.Query().Get("exact"), "true")
+	exactParam := r.URL.Query().Get("exact")
+	exact := exactParam != "0" && !strings.EqualFold(exactParam, "false")
 	if r.URL.Query().Get("refresh") == "1" {
 		isAdmin := isValidAdminAccessKey(strings.TrimSpace(r.Header.Get("X-Admin-Key")))
 		if !isAdmin {
