@@ -400,6 +400,35 @@ func InitStreamCache() {
 		db.SetAdminSetting("AUDIO_CACHE_PURGE_DJZD_V1", "1")
 		log.Printf("[Music Cache] Удалён устаревший ошибочный кэш dJZd8tcIZv0")
 	}
+	// Одноразовая полная очистка старого audio_cache/stream_urls после фикса отравления кэша fallback'ом (859580c)
+	if db.GetAdminSetting("AUDIO_CACHE_PURGE_EXACT_V2") != "1" {
+		removedFiles := 0
+		if entries, err := os.ReadDir(cacheDir); err == nil {
+			for _, e := range entries {
+				if e.IsDir() {
+					continue
+				}
+				name := e.Name()
+				if strings.HasSuffix(name, ".m4a") || strings.HasSuffix(name, ".raw") {
+					if os.Remove(filepath.Join(cacheDir, name)) == nil {
+						removedFiles++
+					}
+					if vid := strings.TrimSuffix(name, ".m4a"); vid != name {
+						db.DeleteCachedStreamURL(vid)
+						db.MarkTrackLocalCached(vid, false)
+					}
+				}
+			}
+		}
+		removedRows := 0
+		for id := range db.LoadValidStreamCache(time.Now().Unix()) {
+			db.DeleteCachedStreamURL(id)
+			db.MarkTrackLocalCached(id, false)
+			removedRows++
+		}
+		db.SetAdminSetting("AUDIO_CACHE_PURGE_EXACT_V2", "1")
+		log.Printf("[Music Cache] Одноразовая очистка exact v2: удалено файлов=%d, записей stream_urls=%d", removedFiles, removedRows)
+	}
 	now := time.Now().Unix()
 	dbItems := db.LoadValidStreamCache(now)
 	streamCacheMu.Lock()
