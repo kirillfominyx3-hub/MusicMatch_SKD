@@ -532,7 +532,7 @@ export function buildMenuHomePayload(guildQueue, options = {}) {
     new ButtonBuilder()
       .setCustomId('mm:menu:home')
       .setLabel('Обновить')
-      .setEmoji('↻')
+      .setEmoji('🔄')
       .setStyle(ButtonStyle.Secondary)
   );
 
@@ -546,7 +546,7 @@ export function buildMenuPlayerPayload(guildQueue, appUrl = config.appPublicUrl,
     new ButtonBuilder()
       .setCustomId('mm:menu:home')
       .setLabel('Меню')
-      .setEmoji('←')
+      .setEmoji('⬅️')
       .setStyle(ButtonStyle.Secondary),
     new ButtonBuilder()
       .setCustomId('mm:menu:search')
@@ -596,7 +596,7 @@ export function buildMenuTrendsPayload() {
     new ButtonBuilder()
       .setCustomId('mm:menu:home')
       .setLabel('Назад в меню')
-      .setEmoji('←')
+      .setEmoji('⬅️')
       .setStyle(ButtonStyle.Secondary)
   );
 
@@ -628,7 +628,7 @@ export function buildMenuQueuePayload(guildQueue, page = 1) {
       new ButtonBuilder()
         .setCustomId('mm:menu:home')
         .setLabel('Меню')
-        .setEmoji('←')
+        .setEmoji('⬅️')
         .setStyle(ButtonStyle.Secondary),
       new ButtonBuilder()
         .setCustomId('mm:menu:qshuffle')
@@ -639,7 +639,7 @@ export function buildMenuQueuePayload(guildQueue, page = 1) {
       new ButtonBuilder()
         .setCustomId('mm:menu:qclear')
         .setLabel('Очистить')
-        .setEmoji('🗑')
+        .setEmoji('🗑️')
         .setStyle(ButtonStyle.Danger)
         .setDisabled(queueLen === 0)
     )
@@ -669,7 +669,7 @@ export function buildMenuPlaylistsPayload(playlists, options = {}) {
         new ButtonBuilder()
           .setCustomId('mm:menu:home')
           .setLabel('Назад в меню')
-          .setEmoji('←')
+          .setEmoji('⬅️')
           .setStyle(ButtonStyle.Secondary),
         new ButtonBuilder()
           .setCustomId('mm:menu:account')
@@ -722,7 +722,7 @@ export function buildMenuPlaylistsPayload(playlists, options = {}) {
       new ButtonBuilder()
         .setCustomId('mm:menu:home')
         .setLabel('Меню')
-        .setEmoji('←')
+        .setEmoji('⬅️')
         .setStyle(ButtonStyle.Secondary),
       new ButtonBuilder()
         .setCustomId('mm:menu:plcreate')
@@ -732,7 +732,7 @@ export function buildMenuPlaylistsPayload(playlists, options = {}) {
       new ButtonBuilder()
         .setCustomId('mm:menu:playlists')
         .setLabel('Обновить')
-        .setEmoji('↻')
+        .setEmoji('🔄')
         .setStyle(ButtonStyle.Secondary)
     )
   );
@@ -795,7 +795,7 @@ export function buildMenuPlaylistDetailPayload(playlist, options = {}) {
     new ButtonBuilder()
       .setCustomId('mm:menu:playlists')
       .setLabel('К списку')
-      .setEmoji('←')
+      .setEmoji('⬅️')
       .setStyle(ButtonStyle.Secondary),
     new ButtonBuilder()
       .setCustomId(`mm:menu:plremopen:${plId}`)
@@ -806,7 +806,7 @@ export function buildMenuPlaylistDetailPayload(playlist, options = {}) {
     new ButtonBuilder()
       .setCustomId(`mm:menu:pldel:${plId}`)
       .setLabel('Удалить')
-      .setEmoji('🗑')
+      .setEmoji('🗑️')
       .setStyle(ButtonStyle.Danger)
   );
 
@@ -846,7 +846,7 @@ export function buildMenuAddTrackResultsPayload(playlist, tracks, token) {
     new ButtonBuilder()
       .setCustomId(`mm:menu:plview:${playlist?.id || ''}`)
       .setLabel('Отмена')
-      .setEmoji('←')
+      .setEmoji('⬅️')
       .setStyle(ButtonStyle.Secondary)
   );
 
@@ -879,7 +879,7 @@ export function buildMenuRemoveTrackPayload(playlist) {
     new ButtonBuilder()
       .setCustomId(`mm:menu:plview:${playlist?.id || ''}`)
       .setLabel('Назад')
-      .setEmoji('←')
+      .setEmoji('⬅️')
       .setStyle(ButtonStyle.Secondary)
   );
 
@@ -917,7 +917,7 @@ export function buildMenuAccountPayload(info = {}, appUrl = config.appPublicUrl)
         new ButtonBuilder()
           .setCustomId('mm:menu:home')
           .setLabel('Назад в меню')
-          .setEmoji('←')
+          .setEmoji('⬅️')
           .setStyle(ButtonStyle.Secondary)
       ),
     ],
