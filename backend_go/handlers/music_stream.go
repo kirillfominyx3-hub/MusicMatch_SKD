@@ -229,12 +229,12 @@ func extractAudioURLWithOptions(videoID, titleHint, artistHint string, allowSoun
 
 		clientArgs := "youtube:player_client=tv,android_vr"
 		if cookiesFile != "" {
-			clientArgs = "youtube:player_client=tv,web_embedded,web_safari"
+			clientArgs = "youtube:player_client=web,mweb,web_safari,tv"
 		}
 		ytArgs := appendYTDLPPluginAndRuntimeArgs([]string{
 			"--no-playlist",
 			"--no-warnings",
-			"-f", "140/251/ba/b",
+			"-f", "140/251/bestaudio[ext=m4a]/bestaudio/best",
 			"--extractor-args", clientArgs,
 		})
 		if cookiesFile != "" {
