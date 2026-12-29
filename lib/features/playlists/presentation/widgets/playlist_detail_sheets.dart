@@ -698,8 +698,10 @@ class _PlaylistMoreButton extends ConsumerWidget {
             ].join('\n');
             await Clipboard.setData(ClipboardData(text: text));
             if (context.mounted) {
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Треклист скопирован')),
+              AppToast.show(
+                context,
+                'Треклист скопирован',
+                type: AppToastType.success,
               );
             }
           } else if (val == 'delete' && onDelete != null) {

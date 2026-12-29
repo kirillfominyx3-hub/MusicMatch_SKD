@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/domain/track.dart';
+import '../../../core/presentation/app_toast.dart';
 import '../../../core/presentation/liquid_glass.dart';
 import '../../../core/services/auth_service.dart';
 import '../../../core/services/discord_service.dart';
@@ -33,8 +34,10 @@ Future<void> _downloadPlaylistAsZip(
   final token = ref.read(authUserProvider)?.token ?? '';
   if (token.isEmpty) {
     if (context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Войдите в аккаунт для скачивания плейлиста')),
+      AppToast.show(
+        context,
+        'Войдите в аккаунт для скачивания плейлиста',
+        type: AppToastType.info,
       );
     }
     return;
@@ -44,14 +47,18 @@ Future<void> _downloadPlaylistAsZip(
       .read(musicServiceProvider)
       .getPlaylistDownloadUrl(playlistId, token: token);
   if (context.mounted) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('Собираем ZIP-архив: $safeName.zip...')),
+    AppToast.show(
+      context,
+      'Собираем ZIP-архив: $safeName.zip...',
+      type: AppToastType.info,
     );
   }
   final ok = await triggerFileDownload(url, '$safeName.zip');
   if (context.mounted && !ok) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Не удалось скачать архив плейлиста')),
+    AppToast.show(
+      context,
+      'Не удалось скачать архив плейлиста',
+      type: AppToastType.error,
     );
   }
 }
@@ -749,8 +756,10 @@ class _PlaylistsScreenState extends ConsumerState<PlaylistsScreen> {
                                   ].join('\n');
                                   await Clipboard.setData(ClipboardData(text: text));
                                   if (context.mounted) {
-                                    ScaffoldMessenger.of(context).showSnackBar(
-                                      const SnackBar(content: Text('Треклист скопирован')),
+                                    AppToast.show(
+                                      context,
+                                      'Треклист скопирован',
+                                      type: AppToastType.success,
                                     );
                                   }
                                 } else if (val == 'delete') {
@@ -927,13 +936,12 @@ class _ImportPlaylistDialogState extends State<_ImportPlaylistDialog> {
         });
         return;
       }
-      Navigator.of(context).pop();
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Перенесено треков: ${created.tracks.length} («${created.name}»)'),
-          backgroundColor: const Color(0xFF1A1A24),
-        ),
+      AppToast.show(
+        context,
+        'Перенесено треков: ${created.tracks.length} («${created.name}»)',
+        type: AppToastType.success,
       );
+      Navigator.of(context).pop();
     } catch (_) {
       if (!mounted) return;
       setState(() {
