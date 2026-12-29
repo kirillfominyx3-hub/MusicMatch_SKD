@@ -69,7 +69,7 @@ func detectPlaylistPlatform(rawURL string) (string, *url.URL, error) {
 }
 
 func importYTDLPPlaylist(platform, rawURL string, limit int) (string, []models.Track, error) {
-	ctx, cancel := context.WithTimeout(context.Background(), 35*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 	defer cancel()
 
 	args := appendYTDLPPluginAndRuntimeArgs([]string{
@@ -163,6 +163,107 @@ type spotifyEmbedTrack struct {
 	Title    string
 	Artist   string
 	Duration int
+}
+
+var undesiredVariantTokens = []string{
+	"slowed", "reverb", "nightcore", "8d", "karaoke", "instrumental",
+	"cover", "live", "remix", "sped up", "speed up", "1 hour", "loop", "amv", "edit",
+}
+
+func scoreTrackCandidate(wantTitle, wantArtist string, wantDur int, cand models.Track) int {
+	wTitle := strings.ToLower(strings.TrimSpace(wantTitle))
+	wArtist := strings.ToLower(strings.TrimSpace(wantArtist))
+	cTitle := strings.ToLower(strings.TrimSpace(cand.Title))
+	cArtist := strings.ToLower(strings.TrimSpace(cand.Artist))
+	score := 0
+
+	// Title match
+	if cTitle == wTitle {
+		score += 80
+	} else if strings.Contains(cTitle, wTitle) {
+		score += 45
+	}
+	wWords := strings.Fields(wTitle)
+	if len(wWords) > 0 {
+		matched := 0
+		for _, w := range wWords {
+			if len([]rune(w)) < 2 {
+				continue
+			}
+			if strings.Contains(cTitle, w) {
+				matched++
+			}
+		}
+		score += (matched * 40) / len(wWords)
+	}
+
+	// Artist match (Spotify separates multiple artists with commas)
+	primaryArtist := strings.TrimSpace(strings.Split(wArtist, ",")[0])
+	if primaryArtist != "" {
+		if strings.Contains(cArtist, primaryArtist) || strings.Contains(cTitle, primaryArtist) {
+			score += 35
+		} else {
+			for _, aw := range strings.Fields(primaryArtist) {
+				if len([]rune(aw)) >= 3 && (strings.Contains(cArtist, aw) || strings.Contains(cTitle, aw)) {
+					score += 12
+				}
+			}
+		}
+	}
+
+	// Duration match
+	if wantDur > 0 && cand.DurationSeconds > 0 {
+		diff := cand.DurationSeconds - wantDur
+		if diff < 0 {
+			diff = -diff
+		}
+		switch {
+		case diff <= 3:
+			score += 40
+		case diff <= 8:
+			score += 25
+		case diff <= 15:
+			score += 10
+		case diff > 45:
+			score -= 35
+		case diff > 25:
+			score -= 15
+		}
+	}
+
+	// Penalize unwanted variants not in original title
+	for _, tok := range undesiredVariantTokens {
+		if strings.Contains(cTitle, tok) && !strings.Contains(wTitle, tok) {
+			score -= 25
+		}
+	}
+	return score
+}
+
+func pickBestTrackMatch(want spotifyEmbedTrack, hits []models.Track) *models.Track {
+	if len(hits) == 0 {
+		return nil
+	}
+	bestIdx := 0
+	bestScore := -9999
+	for i, h := range hits {
+		sc := scoreTrackCandidate(want.Title, want.Artist, want.Duration, h)
+		if sc > bestScore {
+			bestScore = sc
+			bestIdx = i
+		}
+	}
+	tr := hits[bestIdx]
+	if tr.ID == "" {
+		tr.ID = tr.VideoID
+	}
+	if tr.VideoID == "" {
+		tr.VideoID = tr.ID
+	}
+	if tr.DurationSeconds <= 0 && want.Duration > 0 {
+		tr.DurationSeconds = want.Duration
+	}
+	return &tr
 }
 
 func importSpotifyPublicPlaylist(parsedURL *url.URL, limit int) (string, []models.Track, error) {
@@ -268,19 +369,9 @@ func importSpotifyPublicPlaylist(parsedURL *url.URL, limit int) (string, []model
 			if q == "" {
 				q = st.Title
 			}
-			hits, err := searchMusicWithSource(q, "all", 1)
+			hits, err := searchMusicWithSource(q, "all", 5)
 			if err == nil && len(hits) > 0 {
-				tr := hits[0]
-				if tr.ID == "" {
-					tr.ID = tr.VideoID
-				}
-				if tr.VideoID == "" {
-					tr.VideoID = tr.ID
-				}
-				if tr.DurationSeconds <= 0 && st.Duration > 0 {
-					tr.DurationSeconds = st.Duration
-				}
-				resolved[idx] = &tr
+				resolved[idx] = pickBestTrackMatch(st, hits)
 			}
 		}(i, item)
 	}
@@ -339,8 +430,8 @@ func PlaylistImportHandler(w http.ResponseWriter, r *http.Request) {
 	}
 
 	limit := req.MaxTracks
-	if limit <= 0 || limit > 50 {
-		limit = 35
+	if limit <= 0 || limit > 200 {
+		limit = 100
 	}
 
 	platform, parsedURL, err := detectPlaylistPlatform(req.URL)
@@ -446,6 +537,7 @@ func PlaylistImportHandler(w http.ResponseWriter, r *http.Request) {
 		"created_at":      created.CreatedAt,
 		"updated_at":      created.UpdatedAt,
 		"imported_count":  imported,
+		"total_found":     len(tracks),
 		"source_platform": platform,
 	})
 }

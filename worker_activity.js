@@ -963,7 +963,7 @@ $('importPlForm').addEventListener('submit', async (e) => {
   try {
     const created = await api('/playlists/import', {
       method: 'POST',
-      body: JSON.stringify({ url, name, cover_color: '#5E5CE6', max_tracks: 35 }),
+      body: JSON.stringify({ url, name, cover_color: '#5E5CE6', max_tracks: 150 }),
     });
     $('plImportUrlInput').value = '';
     $('plImportNameInput').value = '';

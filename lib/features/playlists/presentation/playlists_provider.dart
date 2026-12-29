@@ -208,7 +208,7 @@ class PlaylistsNotifier extends StateNotifier<PlaylistsState> {
     String name = '',
     String description = '',
     String coverColor = '#5E5CE6',
-    int maxTracks = 35,
+    int maxTracks = 150,
   }) async {
     if (_token.isEmpty) return null;
     final resp = await _dio.post(
@@ -221,7 +221,7 @@ class PlaylistsNotifier extends StateNotifier<PlaylistsState> {
         'max_tracks': maxTracks,
       },
       options: _authOptions.copyWith(
-        receiveTimeout: const Duration(seconds: 60),
+        receiveTimeout: const Duration(seconds: 120),
       ),
     );
     final created = Playlist.fromJson(_parseMap(resp.data));
