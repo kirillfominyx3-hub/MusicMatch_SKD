@@ -170,6 +170,7 @@ func main() {
 
 	// Плейлисты пользователя (JWT + защита от IDOR)
 	mux.HandleFunc("/playlists", apiLimiter.Limit(handlers.PlaylistsHandler))
+	mux.HandleFunc("/playlists/import", apiLimiter.Limit(handlers.PlaylistImportHandler))
 	mux.HandleFunc("/playlists/", apiLimiter.Limit(handlers.PlaylistItemHandler))
 
 	// Telegram-бот (привязка аккаунта, тест и отправка аудиофайлов/плейлистов)

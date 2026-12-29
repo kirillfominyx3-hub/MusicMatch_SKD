@@ -411,11 +411,28 @@ export const ACTIVITY_HTML = `<!doctype html>
         <div id="plListView">
           <div class="row" style="justify-content:space-between;margin-bottom:14px;">
             <div style="font-weight:700;font-size:16px;letter-spacing:-0.2px;">Ваши плейлисты</div>
-            <button id="showCreatePlBtn" class="btn primary sm">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
-              Новый
-            </button>
+            <div class="row" style="gap:8px;">
+              <button id="showImportPlBtn" class="btn sm">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
+                Импорт
+              </button>
+              <button id="showCreatePlBtn" class="btn primary sm">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+                Новый
+              </button>
+            </div>
           </div>
+          <form id="importPlForm" class="card hidden">
+            <div style="font-size:12.5px;color:var(--muted);margin-bottom:10px;">
+              Вставьте ссылку на публичный плейлист или альбом <strong>YouTube</strong>, <strong>Spotify</strong>, <strong>VK Музыка</strong> или <strong>SoundCloud</strong>.
+            </div>
+            <div class="field"><input id="plImportUrlInput" class="input" type="url" placeholder="https://open.spotify.com/playlist/... или youtube.com/playlist?list=..." required /></div>
+            <div class="field"><input id="plImportNameInput" class="input" placeholder="Своё название (необязательно)" maxlength="60" /></div>
+            <div class="row" style="justify-content:flex-end;">
+              <button type="button" id="cancelImportPlBtn" class="btn sm">Отмена</button>
+              <button type="submit" id="submitImportPlBtn" class="btn primary sm">Перенести плейлист</button>
+            </div>
+          </form>
           <form id="createPlForm" class="card hidden">
             <div class="field"><input id="plNameInput" class="input" placeholder="Название плейлиста" required maxlength="60" /></div>
             <div class="field"><input id="plDescInput" class="input" placeholder="Описание (необязательно)" maxlength="160" /></div>
@@ -925,8 +942,41 @@ $('plBackBtn').addEventListener('click', () => {
   $('plListView').classList.remove('hidden');
   loadPlaylists();
 });
-$('showCreatePlBtn').addEventListener('click', () => $('createPlForm').classList.toggle('hidden'));
+$('showCreatePlBtn').addEventListener('click', () => {
+  $('importPlForm').classList.add('hidden');
+  $('createPlForm').classList.toggle('hidden');
+});
 $('cancelCreatePlBtn').addEventListener('click', () => $('createPlForm').classList.add('hidden'));
+$('showImportPlBtn').addEventListener('click', () => {
+  $('createPlForm').classList.add('hidden');
+  $('importPlForm').classList.toggle('hidden');
+});
+$('cancelImportPlBtn').addEventListener('click', () => $('importPlForm').classList.add('hidden'));
+$('importPlForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const url = $('plImportUrlInput').value.trim();
+  const name = $('plImportNameInput').value.trim();
+  if (!url) return;
+  const btn = $('submitImportPlBtn');
+  btn.disabled = true;
+  btn.textContent = 'Импортируем…';
+  try {
+    const created = await api('/playlists/import', {
+      method: 'POST',
+      body: JSON.stringify({ url, name, cover_color: '#5E5CE6', max_tracks: 35 }),
+    });
+    $('plImportUrlInput').value = '';
+    $('plImportNameInput').value = '';
+    $('importPlForm').classList.add('hidden');
+    toast('Перенесено треков: ' + (created.imported_count || created.track_count || 0));
+    openPlaylist(created.id);
+  } catch (err) {
+    toast('Ошибка импорта: ' + err.message, true);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Перенести плейлист';
+  }
+});
 $('createPlForm').addEventListener('submit', async (e) => {
   e.preventDefault();
   try {

@@ -202,6 +202,38 @@ class PlaylistsNotifier extends StateNotifier<PlaylistsState> {
     }
   }
 
+  /// Импортирует публичный плейлист по ссылке (YouTube, Spotify, VK, SoundCloud).
+  Future<Playlist?> importPlaylistFromUrl(
+    String url, {
+    String name = '',
+    String description = '',
+    String coverColor = '#5E5CE6',
+    int maxTracks = 35,
+  }) async {
+    if (_token.isEmpty) return null;
+    final resp = await _dio.post(
+      '/playlists/import',
+      data: {
+        'url': url.trim(),
+        'name': name.trim(),
+        'description': description.trim(),
+        'cover_color': coverColor,
+        'max_tracks': maxTracks,
+      },
+      options: _authOptions.copyWith(
+        receiveTimeout: const Duration(seconds: 60),
+      ),
+    );
+    final created = Playlist.fromJson(_parseMap(resp.data));
+    if (created.id.isEmpty) return null;
+    if (mounted) {
+      final updated = [created, ...state.playlists.where((p) => p.id != created.id)];
+      state = state.copyWith(playlists: updated);
+      _saveCached(updated);
+    }
+    return created;
+  }
+
   Future<bool> deletePlaylist(String playlistId) async {
     if (_token.isEmpty) return false;
     final prev = state.playlists;
