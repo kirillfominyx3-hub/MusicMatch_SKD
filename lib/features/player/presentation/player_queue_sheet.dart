@@ -24,15 +24,15 @@ void showPlayerQueueSheet(BuildContext context) {
       return Container(
         constraints: BoxConstraints(maxHeight: maxHeight, maxWidth: 600),
         decoration: BoxDecoration(
-          color: const Color(0xFF141225),
+          color: const Color(0xFF141414),
           borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
           border: Border.all(
-            color: Colors.white.withValues(alpha: 0.12),
+            color: Colors.white.withValues(alpha: 0.10),
             width: 1,
           ),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withValues(alpha: 0.6),
+              color: Colors.black.withValues(alpha: 0.65),
               blurRadius: 32,
               offset: const Offset(0, -8),
             ),
@@ -94,7 +94,7 @@ class PlayerQueuePanel extends ConsumerWidget {
             children: [
               const Icon(
                 Icons.queue_music_rounded,
-                color: Color(0xFF00E5FF),
+                color: Colors.white,
                 size: 20,
               ),
               const SizedBox(width: 8),
@@ -140,12 +140,12 @@ class PlayerQueuePanel extends ConsumerWidget {
                     ),
                     decoration: BoxDecoration(
                       color: state.autoRadio
-                          ? const Color(0xFF00E5FF).withValues(alpha: 0.16)
+                          ? Colors.white.withValues(alpha: 0.14)
                           : Colors.white.withValues(alpha: 0.06),
                       borderRadius: BorderRadius.circular(999),
                       border: Border.all(
                         color: state.autoRadio
-                            ? const Color(0xFF00E5FF).withValues(alpha: 0.55)
+                            ? Colors.white.withValues(alpha: 0.35)
                             : Colors.white.withValues(alpha: 0.10),
                       ),
                     ),
@@ -156,7 +156,7 @@ class PlayerQueuePanel extends ConsumerWidget {
                           Icons.all_inclusive_rounded,
                           size: 14,
                           color: state.autoRadio
-                              ? const Color(0xFF00E5FF)
+                              ? Colors.white
                               : Colors.white54,
                         ),
                         const SizedBox(width: 4),
@@ -164,7 +164,7 @@ class PlayerQueuePanel extends ConsumerWidget {
                           'Радио',
                           style: TextStyle(
                             color: state.autoRadio
-                                ? const Color(0xFF00E5FF)
+                                ? Colors.white
                                 : Colors.white54,
                             fontSize: 11,
                             fontWeight: FontWeight.w600,
@@ -182,9 +182,7 @@ class PlayerQueuePanel extends ConsumerWidget {
                 icon: Icon(
                   Icons.shuffle_rounded,
                   size: 19,
-                  color: state.isShuffled
-                      ? const Color(0xFF00E5FF)
-                      : Colors.white54,
+                  color: state.isShuffled ? Colors.white : Colors.white54,
                 ),
                 onPressed: () =>
                     ref.read(playerProvider.notifier).toggleShuffle(),
@@ -198,7 +196,7 @@ class PlayerQueuePanel extends ConsumerWidget {
                       : Icons.repeat_rounded,
                   size: 19,
                   color: state.loopMode != LoopMode.off
-                      ? const Color(0xFF00E5FF)
+                      ? Colors.white
                       : Colors.white54,
                 ),
                 onPressed: () =>
@@ -248,7 +246,7 @@ class PlayerQueuePanel extends ConsumerWidget {
                               height: 14,
                               child: CircularProgressIndicator(
                                 strokeWidth: 2,
-                                color: Color(0xFF00E5FF),
+                                color: Colors.white,
                               ),
                             ),
                             const SizedBox(width: 8),
@@ -324,20 +322,20 @@ class _QueueTrackTile extends StatelessWidget {
   Widget build(BuildContext context) {
     return Material(
       color: isCurrent
-          ? const Color(0xFF7C4DFF).withValues(alpha: 0.16)
+          ? Colors.white.withValues(alpha: 0.08)
           : Colors.transparent,
-      borderRadius: BorderRadius.circular(14),
+      borderRadius: BorderRadius.circular(12),
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(12),
         hoverColor: Colors.white.withValues(alpha: 0.06),
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
           decoration: isCurrent
               ? BoxDecoration(
-                  borderRadius: BorderRadius.circular(14),
+                  borderRadius: BorderRadius.circular(12),
                   border: Border.all(
-                    color: const Color(0xFF7C4DFF).withValues(alpha: 0.45),
+                    color: Colors.white.withValues(alpha: 0.16),
                   ),
                 )
               : null,
@@ -351,7 +349,7 @@ class _QueueTrackTile extends StatelessWidget {
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     color: isCurrent
-                        ? const Color(0xFF00E5FF)
+                        ? Colors.white
                         : isPlayed
                             ? Colors.white30
                             : Colors.white54,
@@ -392,7 +390,7 @@ class _QueueTrackTile extends StatelessWidget {
                                 ? const _AnimatedEqualizerBars()
                                 : const Icon(
                                     Icons.pause_rounded,
-                                    color: Color(0xFF00E5FF),
+                                    color: Colors.white,
                                     size: 20,
                                   ),
                           ),
@@ -412,10 +410,10 @@ class _QueueTrackTile extends StatelessWidget {
                       track.title,
                       style: TextStyle(
                         color: isCurrent
-                            ? const Color(0xFF00E5FF)
+                            ? Colors.white
                             : isPlayed
                                 ? Colors.white.withValues(alpha: 0.72)
-                                : Colors.white,
+                                : Colors.white.withValues(alpha: 0.92),
                         fontSize: 13.5,
                         fontWeight:
                             isCurrent ? FontWeight.w700 : FontWeight.w500,
@@ -457,7 +455,7 @@ class _QueueTrackTile extends StatelessWidget {
 
   Widget _coverFallback() {
     return Container(
-      color: const Color(0xFF1F1D36),
+      color: const Color(0xFF1F1F1F),
       child: const Icon(Icons.music_note_rounded, color: Colors.white30, size: 20),
     );
   }
