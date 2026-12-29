@@ -1517,7 +1517,7 @@ func serveLocalAudioFile(w http.ResponseWriter, r *http.Request, videoID, localP
 	w.Header().Set("Access-Control-Allow-Headers", "Range, Origin, Accept")
 	w.Header().Set("Access-Control-Expose-Headers", "Content-Length, Content-Range, Accept-Ranges, Content-Disposition")
 	w.Header().Set("Accept-Ranges", "bytes")
-	w.Header().Set("Cache-Control", "public, max-age=0, must-revalidate")
+	w.Header().Set("Cache-Control", "public, max-age=3600")
 	w.Header().Set("Content-Type", "audio/mp4")
 	if r.URL.Query().Get("download") == "1" || strings.HasPrefix(r.URL.Path, "/music/download/") {
 		fname := sanitizeDownloadFilename(r.URL.Query().Get("title"))
@@ -1646,7 +1646,7 @@ func MusicStreamProxyHandler(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Access-Control-Allow-Headers", "Range, Origin, Accept")
 	w.Header().Set("Access-Control-Expose-Headers", "Content-Length, Content-Range, Accept-Ranges, Content-Disposition")
 	w.Header().Set("Accept-Ranges", "bytes")
-	w.Header().Set("Cache-Control", "public, max-age=0, must-revalidate")
+	w.Header().Set("Cache-Control", "public, max-age=3600")
 
 	if r.URL.Query().Get("download") == "1" || strings.HasPrefix(r.URL.Path, "/music/download/") {
 		fname := sanitizeDownloadFilename(r.URL.Query().Get("title"))
