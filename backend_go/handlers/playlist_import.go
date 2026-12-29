@@ -501,8 +501,13 @@ func PlaylistImportHandler(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Normalize YouTube watch URLs that carry a playlist ID (?list=PL..., ?list=RD..., etc.)
+	// Строго разделяем хост: music.youtube.com остаётся music.youtube.com, youtube.com/youtu.be — www.youtube.com.
 	if platform == "youtube" {
 		if listID := strings.TrimSpace(parsedURL.Query().Get("list")); listID != "" {
+			targetHost := "www.youtube.com"
+			if strings.EqualFold(strings.TrimPrefix(parsedURL.Hostname(), "www."), "music.youtube.com") {
+				targetHost = "music.youtube.com"
+			}
 			if strings.HasPrefix(listID, "RD") {
 				if limit > 50 {
 					limit = 50
@@ -518,16 +523,12 @@ func PlaylistImportHandler(w http.ResponseWriter, r *http.Request) {
 				if seedVID != "" {
 					parsedURL = &url.URL{
 						Scheme:   "https",
-						Host:     "www.youtube.com",
+						Host:     targetHost,
 						Path:     "/watch",
 						RawQuery: url.Values{"v": {seedVID}, "list": {listID}, "start_radio": {"1"}}.Encode(),
 					}
 				}
 			} else {
-				targetHost := "www.youtube.com"
-				if strings.EqualFold(strings.TrimPrefix(parsedURL.Hostname(), "www."), "music.youtube.com") {
-					targetHost = "music.youtube.com"
-				}
 				parsedURL = &url.URL{
 					Scheme:   "https",
 					Host:     targetHost,
