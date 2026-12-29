@@ -22,6 +22,38 @@ part 'widgets/playlist_sheets.dart';
 part 'widgets/playlist_detail_sheets.dart';
 part 'widgets/playlist_track_picker.dart';
 
+Future<void> _downloadPlaylistTracks(
+  BuildContext context,
+  WidgetRef ref,
+  List<Track> tracks,
+) async {
+  final downloadable = tracks
+      .where((t) => !t.isLocal && (t.youtubeId ?? t.id).isNotEmpty)
+      .toList();
+  if (downloadable.isEmpty) {
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Нет доступных треков для скачивания')),
+      );
+    }
+    return;
+  }
+  if (context.mounted) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('Начинаем скачивание (${downloadable.length} треков)...'),
+      ),
+    );
+  }
+  for (final track in downloadable) {
+    if (!context.mounted) break;
+    await downloadTrack(context, ref, track);
+    if (downloadable.length > 1) {
+      await Future<void>.delayed(const Duration(milliseconds: 350));
+    }
+  }
+}
+
 class PlaylistsScreen extends ConsumerStatefulWidget {
   const PlaylistsScreen({super.key});
 
@@ -683,31 +715,7 @@ class _PlaylistsScreenState extends ConsumerState<PlaylistsScreen> {
                                 if (val == 'edit') {
                                   await showPlaylistEditorDialog(context, ref, existing: pl);
                                 } else if (val == 'download') {
-                                  final downloadable = pl.tracks
-                                      .where((t) => !t.isLocal && (t.youtubeId ?? t.id).isNotEmpty)
-                                      .toList();
-                                  if (downloadable.isEmpty) {
-                                    if (context.mounted) {
-                                      ScaffoldMessenger.of(context).showSnackBar(
-                                        const SnackBar(content: Text('Нет доступных треков для скачивания')),
-                                      );
-                                    }
-                                    return;
-                                  }
-                                  if (context.mounted) {
-                                    ScaffoldMessenger.of(context).showSnackBar(
-                                      SnackBar(
-                                        content: Text('Начинаем скачивание (${downloadable.length} треков)...'),
-                                      ),
-                                    );
-                                  }
-                                  for (final track in downloadable) {
-                                    if (!context.mounted) break;
-                                    await downloadTrack(context, ref, track);
-                                    if (downloadable.length > 1) {
-                                      await Future<void>.delayed(const Duration(milliseconds: 350));
-                                    }
-                                  }
+                                  await _downloadPlaylistTracks(context, ref, pl.tracks);
                                 } else if (val == 'telegram') {
                                   await ref
                                       .read(telegramServiceProvider)

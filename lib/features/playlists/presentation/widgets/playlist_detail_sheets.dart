@@ -91,6 +91,11 @@ class _LikedPlaylistDetailSheet extends ConsumerWidget {
                     },
                   ),
                   IconButton(
+                    icon: const Icon(Icons.download_rounded, color: Color(0xFF34D399)),
+                    tooltip: 'Скачать весь плейлист',
+                    onPressed: () => _downloadPlaylistTracks(context, ref, likedTracks),
+                  ),
+                  IconButton(
                     icon: const Icon(Icons.shuffle, color: Color(0xFF00E5FF)),
                     tooltip: 'Перемешать',
                     onPressed: () => ref
@@ -364,6 +369,22 @@ class _CustomPlaylistDetailSheet extends ConsumerWidget {
                       ),
                     );
                   },
+                ),
+                OutlinedButton.icon(
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: const Color(0xFF34D399),
+                    side: BorderSide(
+                      color: const Color(0xFF34D399).withValues(alpha: 0.6),
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                  onPressed: pl.tracks.isEmpty
+                      ? null
+                      : () => _downloadPlaylistTracks(context, ref, pl.tracks),
+                  icon: const Icon(Icons.download_rounded, size: 16),
+                  label: const Text('Скачать всё'),
                 ),
               ],
             ),
