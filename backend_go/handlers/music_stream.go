@@ -265,11 +265,19 @@ func extractAudioURLWithOptions(videoID, titleHint, artistHint string, allowSoun
 		var probeOK bool
 
 		// Этап 1: hedged-гонка прокси без куков (порог переключения proxyHedgeDelay = 3с).
-		// Сначала ротируем ВЕСЬ пул (чтобы участвовали не только первые 3 прокси), затем берём proxyRaceMax.
-		// Если прокси молчит дольше 3с, автоматически подключается следующий; побеждает первый рабочий.
+		// Для exact=1 (прямые ссылки Discord/TG-ботов) расширяем пул и таймаут, чтобы
+		// пропустить заблокированные YouTube прокси и гарантированно найти рабочий из пула.
+		raceLimit := proxyRaceMax
+		raceTotalTO := proxyRaceAttemptTO
+		raceHedge := proxyHedgeDelay
+		if !allowSoundCloudFallback {
+			raceLimit = 10
+			raceTotalTO = 28 * time.Second
+			raceHedge = 2 * time.Second
+		}
 		candidates := rotateProxies(getAvailableYouTubeProxies())
-		if len(candidates) > proxyRaceMax {
-			candidates = candidates[:proxyRaceMax]
+		if len(candidates) > raceLimit {
+			candidates = candidates[:raceLimit]
 		}
 
 		if len(candidates) > 0 {
@@ -307,8 +315,8 @@ func extractAudioURLWithOptions(videoID, titleHint, artistHint string, allowSoun
 				return "", false, err
 			}
 
-			raceCtx, raceCancel := context.WithTimeout(ytdlpParentCtx, proxyRaceAttemptTO)
-			winnerURL, winnerProxy, _ := raceProxies(raceCtx, candidates, proxyHedgeDelay, proxyRaceMax, attemptFn)
+			raceCtx, raceCancel := context.WithTimeout(ytdlpParentCtx, raceTotalTO)
+			winnerURL, winnerProxy, _ := raceProxies(raceCtx, candidates, raceHedge, raceLimit, attemptFn)
 			raceCancel()
 			if winnerURL != "" {
 				directURL = winnerURL
