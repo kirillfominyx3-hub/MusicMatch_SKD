@@ -665,8 +665,8 @@ func MusicLyricsTranscribeHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Получаем аудиофайл (локальный кэш, прямой поток или ffmpeg-перекодировка для HLS/VK/SoundCloud)
-	directURL, err := extractAudioURLWithHint(strings.TrimSpace(req.VideoID), req.Title, req.Artist)
+	// Получаем аудиофайл в строгом exact-режиме (без подмены на SoundCloud)
+	directURL, err := extractAudioURLWithOptions(strings.TrimSpace(req.VideoID), req.Title, req.Artist, false)
 	if err != nil || strings.TrimSpace(directURL) == "" {
 		sendJSONError(w, "Не удалось получить аудио для распознавания", http.StatusBadGateway)
 		return

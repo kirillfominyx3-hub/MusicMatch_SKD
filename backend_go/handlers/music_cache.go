@@ -1212,7 +1212,10 @@ func applyStreamProxyTransport(rawProxy string) {
 	refreshProxyTransportFromList(list)
 }
 
-var ytCookiesMu sync.Mutex
+var (
+	ytCookiesMu             sync.Mutex
+	ytCookiesLastWrittenEnv string
+)
 
 func getYouTubeCookiesPath() string {
 	return filepath.Join(filepath.Dir(getAudioCacheDir()), "yt_cookies.txt")
@@ -1226,11 +1229,14 @@ func syncYouTubeCookiesFile(raw string) {
 	p := getYouTubeCookiesPath()
 	trimmed := strings.TrimSpace(raw)
 	if trimmed == "" {
+		ytCookiesLastWrittenEnv = ""
 		_ = os.Remove(p)
 		return
 	}
+	wantStr := trimmed + "\n"
 	_ = os.MkdirAll(filepath.Dir(p), 0755)
-	_ = os.WriteFile(p, []byte(trimmed+"\n"), 0600)
+	_ = os.WriteFile(p, []byte(wantStr), 0600)
+	ytCookiesLastWrittenEnv = wantStr
 }
 
 func getYouTubeCookiesFile() string {
@@ -1247,12 +1253,15 @@ func getYouTubeCookiesFile() string {
 	p := getYouTubeCookiesPath()
 	ytCookiesMu.Lock()
 	defer ytCookiesMu.Unlock()
-	// Всегда обновляем файл на диске, если содержимое отличается (раньше на volume навсегда залипал старый файл!)
-	if existing, err := os.ReadFile(p); err != nil || string(existing) != wantStr {
+	// Обновляем файл на диске только если его нет/он пуст или реально изменилась переменная окружения/настройка.
+	// Иначе yt-dlp обновляет сессионные токены внутри yt_cookies.txt, а мы бы каждый раз затирали их старыми!
+	fi, statErr := os.Stat(p)
+	if statErr != nil || fi.Size() == 0 || wantStr != ytCookiesLastWrittenEnv {
 		_ = os.MkdirAll(filepath.Dir(p), 0755)
 		if err := os.WriteFile(p, want, 0600); err != nil {
 			return ""
 		}
+		ytCookiesLastWrittenEnv = wantStr
 		log.Printf("[YouTube Cookies] Обновлён файл %s (%d байт)", p, len(want))
 	}
 	return p
