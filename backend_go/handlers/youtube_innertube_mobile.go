@@ -100,95 +100,104 @@ func resolveYouTubeIOSDirectAudio(videoID string) (string, error) {
 		return "", fmt.Errorf("ios innertube status=%s reason=%s", parsed.PlayabilityStatus.Status, parsed.PlayabilityStatus.Reason)
 	}
 
-	bestURL := ""
-	bestContentLen := ""
-	bestBitrate := -1
-	bestIsMP4 := false
-	bestIs140 := false
-	bestItag := 0
+	// Пробуем сначала audio/mp4 (itag 140), затем progressive itag 18 (часто проходит без 403)
+	var candidateURLs []struct {
+		url        string
+		itag       int
+		contentLen string
+	}
 	for _, f := range parsed.StreamingData.AdaptiveFormats {
 		if f.URL == "" || !strings.HasPrefix(f.MimeType, "audio/") {
 			continue
 		}
-		isMP4 := strings.HasPrefix(f.MimeType, "audio/mp4")
-		is140 := f.Itag == 140
-		better := false
-		switch {
-		case bestURL == "":
-			better = true
-		case is140 && !bestIs140:
-			better = true
-		case is140 == bestIs140 && isMP4 && !bestIsMP4:
-			better = true
-		case is140 == bestIs140 && isMP4 == bestIsMP4 && f.Bitrate > bestBitrate:
-			better = true
-		}
-		if better {
-			bestURL = f.URL
-			bestContentLen = f.ContentLength
-			bestBitrate = f.Bitrate
-			bestIsMP4 = isMP4
-			bestIs140 = is140
-			bestItag = f.Itag
+		candidateURLs = append(candidateURLs, struct {
+			url        string
+			itag       int
+			contentLen string
+		}{url: f.URL, itag: f.Itag, contentLen: f.ContentLength})
+	}
+	// Сортируем: itag 140 первым, потом остальные audio/*
+	bestIdx := -1
+	for i, c := range candidateURLs {
+		if c.itag == 140 {
+			bestIdx = i
+			break
 		}
 	}
-	if bestURL == "" {
+	if bestIdx > 0 {
+		candidateURLs[0], candidateURLs[bestIdx] = candidateURLs[bestIdx], candidateURLs[0]
+	}
+	if len(candidateURLs) == 0 {
 		return "", fmt.Errorf("ios innertube: no direct audio format")
 	}
 
-	dlURL := bestURL
-	if cl := strings.TrimSpace(bestContentLen); cl != "" && !strings.Contains(dlURL, "&range=") {
-		dlURL = dlURL + "&range=0-" + cl
-	}
-	dlReq, err := http.NewRequestWithContext(ctx, http.MethodGet, dlURL, nil)
-	if err != nil {
-		return "", err
-	}
-	dlReq.Header.Set("User-Agent", ytIOSUserAgent)
-	dlReq.Header.Set("Origin", "https://www.youtube.com")
-	dlReq.Header.Set("Referer", "https://www.youtube.com/")
-	dlReq.Header.Set("Range", "bytes=0-")
-
 	dlClient := &http.Client{Timeout: 20 * time.Second}
-	dlResp, err := dlClient.Do(dlReq)
-	if err != nil {
-		return "", fmt.Errorf("ios audio download: %w", err)
-	}
-	defer dlResp.Body.Close()
-	if dlResp.StatusCode != http.StatusOK && dlResp.StatusCode != http.StatusPartialContent {
-		return "", fmt.Errorf("ios audio HTTP %d", dlResp.StatusCode)
-	}
+	var lastStatus int
+	var lastErr error
+	for _, cand := range candidateURLs {
+		dlURL := cand.url
+		dlReq, err := http.NewRequestWithContext(ctx, http.MethodGet, dlURL, nil)
+		if err != nil {
+			lastErr = err
+			continue
+		}
+		dlReq.Header.Set("User-Agent", ytIOSUserAgent)
+		dlReq.Header.Set("Accept", "*/*")
+		dlReq.Header.Set("Range", "bytes=0-")
 
-	cacheDir := getAudioCacheDir()
-	if err := os.MkdirAll(cacheDir, 0755); err != nil {
-		return "", err
-	}
-	localPath := filepath.Join(cacheDir, videoID+".m4a")
-	tmpPath := filepath.Join(cacheDir, fmt.Sprintf("tmp_ios_%s_%d.raw", videoID, time.Now().UnixNano()))
-	outFile, err := os.Create(tmpPath)
-	if err != nil {
-		return "", err
-	}
-	written, copyErr := io.Copy(outFile, io.LimitReader(dlResp.Body, maxSingleAudioBytes+1))
-	closeErr := outFile.Close()
-	if copyErr != nil || closeErr != nil || written < 10000 || written > maxSingleAudioBytes {
-		_ = os.Remove(tmpPath)
-		return "", fmt.Errorf("ios audio invalid size=%d err=%v", written, copyErr)
-	}
-	if err := os.Rename(tmpPath, localPath); err != nil {
-		_ = os.Remove(tmpPath)
-		return "", err
-	}
+		dlResp, err := dlClient.Do(dlReq)
+		if err != nil {
+			lastErr = fmt.Errorf("ios audio download: %w", err)
+			continue
+		}
+		if dlResp.StatusCode != http.StatusOK && dlResp.StatusCode != http.StatusPartialContent {
+			lastStatus = dlResp.StatusCode
+			dlResp.Body.Close()
+			continue
+		}
 
-	resURL := "local:" + localPath
-	exp := time.Now().Add(72 * time.Hour)
-	streamCacheMu.Lock()
-	streamCache[videoID] = streamCacheItem{url: resURL, expiresAt: exp}
-	streamCacheMu.Unlock()
-	db.SetCachedStreamURL(videoID, resURL, exp.Unix())
-	db.MarkTrackLocalCached(videoID, true)
-	go cleanupOldAudioCache()
+		cacheDir := getAudioCacheDir()
+		if err := os.MkdirAll(cacheDir, 0755); err != nil {
+			dlResp.Body.Close()
+			return "", err
+		}
+		localPath := filepath.Join(cacheDir, videoID+".m4a")
+		tmpPath := filepath.Join(cacheDir, fmt.Sprintf("tmp_ios_%s_%d.raw", videoID, time.Now().UnixNano()))
+		outFile, err := os.Create(tmpPath)
+		if err != nil {
+			dlResp.Body.Close()
+			return "", err
+		}
+		written, copyErr := io.Copy(outFile, io.LimitReader(dlResp.Body, maxSingleAudioBytes+1))
+		closeErr := outFile.Close()
+		dlResp.Body.Close()
+		if copyErr != nil || closeErr != nil || written < 10000 || written > maxSingleAudioBytes {
+			_ = os.Remove(tmpPath)
+			lastErr = fmt.Errorf("ios audio invalid size=%d err=%v", written, copyErr)
+			continue
+		}
+		if err := os.Rename(tmpPath, localPath); err != nil {
+			_ = os.Remove(tmpPath)
+			return "", err
+		}
 
-	log.Printf("[Stream] IOS InnerTube оригинал загружен для %s (itag=%d, bytes=%d, title=%q)", videoID, bestItag, written, parsed.VideoDetails.Title)
-	return resURL, nil
+		resURL := "local:" + localPath
+		exp := time.Now().Add(72 * time.Hour)
+		streamCacheMu.Lock()
+		streamCache[videoID] = streamCacheItem{url: resURL, expiresAt: exp}
+		streamCacheMu.Unlock()
+		db.SetCachedStreamURL(videoID, resURL, exp.Unix())
+		db.MarkTrackLocalCached(videoID, true)
+		go cleanupOldAudioCache()
+
+		log.Printf("[Stream] IOS InnerTube оригинал загружен для %s (itag=%d, bytes=%d, title=%q)", videoID, cand.itag, written, parsed.VideoDetails.Title)
+		return resURL, nil
+	}
+	if lastStatus != 0 {
+		return "", fmt.Errorf("ios audio HTTP %d", lastStatus)
+	}
+	if lastErr != nil {
+		return "", lastErr
+	}
+	return "", fmt.Errorf("ios audio failed")
 }

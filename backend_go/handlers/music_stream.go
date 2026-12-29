@@ -280,13 +280,14 @@ func extractAudioURLWithOptions(videoID, titleHint, artistHint string, allowSoun
 		err := cmd.Run()
 
 		// Если cookies прошли анти-бот проверку, но запрошенный формат не нашёлся —
-		// пробуем широкий fallback -f bestaudio/best с web_embedded/mweb/tv.
+		// пробуем широкий fallback -f bestaudio/best с web_embedded/mweb/tv на СВЕЖЕМ контексте 20с.
 		if err != nil && strings.Contains(errBuf.String(), "Requested format is not available") && cookiesFile != "" {
+			retryCtx, retryCancel := context.WithTimeout(parent, 20*time.Second)
 			retryArgs := appendYTDLPPluginAndRuntimeArgs([]string{
 				"--no-playlist",
 				"--no-warnings",
 				"-f", "bestaudio/best",
-				"--extractor-args", "youtube:player_client=mweb,web_embedded,web_safari,tv",
+				"--extractor-args", "youtube:player_client=web,mweb,web_embedded,web_safari,tv",
 				"--cookies", cookiesFile,
 			})
 			if proxyURL != "" {
@@ -295,10 +296,14 @@ func extractAudioURLWithOptions(videoID, titleHint, artistHint string, allowSoun
 			retryArgs = append(retryArgs, "-g", videoURL)
 			out.Reset()
 			errBuf.Reset()
-			cmd2 := exec.CommandContext(ctx, ytdlpPath, retryArgs...)
+			cmd2 := exec.CommandContext(retryCtx, ytdlpPath, retryArgs...)
 			cmd2.Stdout = &out
 			cmd2.Stderr = &errBuf
 			err = cmd2.Run()
+			retryCancel()
+			if err != nil {
+				log.Printf("[Stream] yt-dlp retry bestaudio для %s не удался: err=%v, stderr=%s", videoID, err, strings.TrimSpace(truncateRunes(errBuf.String(), 220)))
+			}
 		}
 
 		urlOut := ""
