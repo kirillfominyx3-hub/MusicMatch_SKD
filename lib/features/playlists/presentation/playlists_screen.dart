@@ -670,11 +670,44 @@ class _PlaylistsScreenState extends ConsumerState<PlaylistsScreen> {
                                     .play(pl.tracks.first, queue: pl.tracks),
                               ),
                             PopupMenuButton<String>(
-                              color: const Color(0xFF1C1930),
+                              color: const Color(0xFF171625),
+                              elevation: 12,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(16),
+                                side: BorderSide(
+                                  color: Colors.white.withValues(alpha: 0.1),
+                                ),
+                              ),
                               icon: const Icon(Icons.more_vert, color: Colors.white54),
                               onSelected: (val) async {
                                 if (val == 'edit') {
                                   await showPlaylistEditorDialog(context, ref, existing: pl);
+                                } else if (val == 'download') {
+                                  final downloadable = pl.tracks
+                                      .where((t) => !t.isLocal && (t.youtubeId ?? t.id).isNotEmpty)
+                                      .toList();
+                                  if (downloadable.isEmpty) {
+                                    if (context.mounted) {
+                                      ScaffoldMessenger.of(context).showSnackBar(
+                                        const SnackBar(content: Text('Нет доступных треков для скачивания')),
+                                      );
+                                    }
+                                    return;
+                                  }
+                                  if (context.mounted) {
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      SnackBar(
+                                        content: Text('Начинаем скачивание (${downloadable.length} треков)...'),
+                                      ),
+                                    );
+                                  }
+                                  for (final track in downloadable) {
+                                    if (!context.mounted) break;
+                                    await downloadTrack(context, ref, track);
+                                    if (downloadable.length > 1) {
+                                      await Future<void>.delayed(const Duration(milliseconds: 350));
+                                    }
+                                  }
                                 } else if (val == 'telegram') {
                                   await ref
                                       .read(telegramServiceProvider)
@@ -709,38 +742,68 @@ class _PlaylistsScreenState extends ConsumerState<PlaylistsScreen> {
                                   await _confirmDelete(pl);
                                 }
                               },
-                              itemBuilder: (_) => const [
-                                PopupMenuItem(
+                              itemBuilder: (_) => [
+                                const PopupMenuItem(
                                   value: 'edit',
-                                  child: Text('Редактировать', style: TextStyle(color: Colors.white)),
+                                  child: Row(
+                                    children: [
+                                      Icon(Icons.edit_rounded, color: Colors.white70, size: 18),
+                                      SizedBox(width: 12),
+                                      Text('Редактировать', style: TextStyle(color: Colors.white, fontSize: 14)),
+                                    ],
+                                  ),
                                 ),
-                                PopupMenuItem(
+                                if (pl.tracks.isNotEmpty)
+                                  const PopupMenuItem(
+                                    value: 'download',
+                                    child: Row(
+                                      children: [
+                                        Icon(Icons.download_rounded, color: Color(0xFF34D399), size: 18),
+                                        SizedBox(width: 12),
+                                        Text('Скачать плейлист', style: TextStyle(color: Colors.white, fontSize: 14)),
+                                      ],
+                                    ),
+                                  ),
+                                const PopupMenuItem(
                                   value: 'telegram',
                                   child: Row(
                                     children: [
                                       Icon(Icons.telegram, color: Color(0xFF29B6F6), size: 18),
-                                      SizedBox(width: 8),
-                                      Text('Отправить в Telegram', style: TextStyle(color: Colors.white)),
+                                      SizedBox(width: 12),
+                                      Text('Отправить в Telegram', style: TextStyle(color: Colors.white, fontSize: 14)),
                                     ],
                                   ),
                                 ),
-                                PopupMenuItem(
+                                const PopupMenuItem(
                                   value: 'discord',
                                   child: Row(
                                     children: [
                                       Icon(Icons.headset_mic_rounded, color: kDiscordBlurple, size: 18),
-                                      SizedBox(width: 8),
-                                      Text('Включить в Discord', style: TextStyle(color: Colors.white)),
+                                      SizedBox(width: 12),
+                                      Text('Включить в Discord', style: TextStyle(color: Colors.white, fontSize: 14)),
                                     ],
                                   ),
                                 ),
-                                PopupMenuItem(
+                                const PopupMenuItem(
                                   value: 'copy',
-                                  child: Text('Скопировать список', style: TextStyle(color: Colors.white)),
+                                  child: Row(
+                                    children: [
+                                      Icon(Icons.content_copy_rounded, color: Colors.white70, size: 18),
+                                      SizedBox(width: 12),
+                                      Text('Скопировать список', style: TextStyle(color: Colors.white, fontSize: 14)),
+                                    ],
+                                  ),
                                 ),
-                                PopupMenuItem(
+                                const PopupMenuDivider(height: 12),
+                                const PopupMenuItem(
                                   value: 'delete',
-                                  child: Text('Удалить', style: TextStyle(color: Colors.redAccent)),
+                                  child: Row(
+                                    children: [
+                                      Icon(Icons.delete_outline_rounded, color: Colors.redAccent, size: 18),
+                                      SizedBox(width: 12),
+                                      Text('Удалить', style: TextStyle(color: Colors.redAccent, fontSize: 14)),
+                                    ],
+                                  ),
                                 ),
                               ],
                             ),
