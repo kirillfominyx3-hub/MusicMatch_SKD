@@ -69,6 +69,18 @@ func detectPlaylistPlatform(rawURL string) (string, *url.URL, error) {
 }
 
 func importYTDLPPlaylist(platform, rawURL string, limit int) (string, []models.Track, []string, int, error) {
+	isYouTubeMix := platform == "youtube" && strings.Contains(rawURL, "list=RD")
+	if isYouTubeMix {
+		// Для RD-миксов сначала пробуем БЕЗ cookies (как в режиме инкогнито),
+		// чтобы не подмешивалась чужая персонализация из серверных куки.
+		if title, tracks, missing, total, err := importYTDLPPlaylistOnce(platform, rawURL, limit, false); err == nil && len(tracks) > 0 {
+			return title, tracks, missing, total, nil
+		}
+	}
+	return importYTDLPPlaylistOnce(platform, rawURL, limit, true)
+}
+
+func importYTDLPPlaylistOnce(platform, rawURL string, limit int, useCookies bool) (string, []models.Track, []string, int, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), 120*time.Second)
 	defer cancel()
 
@@ -80,8 +92,11 @@ func importYTDLPPlaylist(platform, rawURL string, limit int) (string, []models.T
 		"--playlist-end", fmt.Sprintf("%d", limit),
 	})
 	if platform == "youtube" {
-		if cookiesFile := getYouTubeCookiesFile(); cookiesFile != "" {
-			args = append(args, "--cookies", cookiesFile)
+		args = append(args, "--extractor-args", "youtube:lang=ru")
+		if useCookies {
+			if cookiesFile := getYouTubeCookiesFile(); cookiesFile != "" {
+				args = append(args, "--cookies", cookiesFile)
+			}
 		}
 	}
 	args = append(args, "--", rawURL)
