@@ -146,11 +146,17 @@ class MusicService {
   // Прокси-URL для прямого воспроизведения (решает CORS в браузере!)
   // Используй этот метод вместо getStreamUrl для just_audio
   // -----------------------------------------------------------
-  String getStreamProxyUrl(String youtubeId, {String? title, String? artist}) {
+  String getStreamProxyUrl(
+    String youtubeId, {
+    String? title,
+    String? artist,
+    bool exact = true,
+  }) {
     final uri = Uri.parse('$backendUrl/music/stream/$youtubeId');
     final params = <String, String>{
       if (title != null && title.trim().isNotEmpty) 'title': title.trim(),
       if (artist != null && artist.trim().isNotEmpty) 'artist': artist.trim(),
+      if (exact) 'exact': '1',
     };
     return params.isEmpty ? uri.toString() : uri.replace(queryParameters: params).toString();
   }

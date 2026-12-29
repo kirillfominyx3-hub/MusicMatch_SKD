@@ -390,26 +390,26 @@ func importSpotifyPublicPlaylist(parsedURL *url.URL, limit int) (string, []model
 			hits, err := searchMusicWithSource(q1, "all", 5)
 			if err == nil && len(hits) > 0 {
 				if best := pickBestTrackMatch(st, hits); best != nil {
-					if scoreTrackCandidate(st.Title, st.Artist, st.Duration, *best) >= 20 {
+					if scoreTrackCandidate(st.Title, st.Artist, st.Duration, *best) >= 35 {
 						resolved[idx] = best
 						return
 					}
 				}
 			}
 			// Fallback: очищенное название без (feat. ...) и ремикс-суффиксов
+			// Строгий порог: не добавляем чужой/неподходящий трек
 			ct := cleanSearchTitle(st.Title)
 			q2 := strings.TrimSpace(primaryArtist + " " + ct)
 			if q2 != "" && q2 != q1 {
 				hits2, err2 := searchMusicWithSource(q2, "all", 5)
 				if err2 == nil && len(hits2) > 0 {
 					if best := pickBestTrackMatch(st, hits2); best != nil {
-						resolved[idx] = best
-						return
+						if scoreTrackCandidate(st.Title, st.Artist, st.Duration, *best) >= 35 {
+							resolved[idx] = best
+							return
+						}
 					}
 				}
-			}
-			if len(hits) > 0 {
-				resolved[idx] = pickBestTrackMatch(st, hits)
 			}
 		}(i, item)
 	}

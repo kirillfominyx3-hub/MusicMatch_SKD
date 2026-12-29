@@ -147,12 +147,16 @@ func extractAudioURLWithOptions(videoID, titleHint, artistHint string, allowSoun
 
 		resURL, err := downloadAndCacheAudio(videoID, scTarget)
 		if err != nil {
-			log.Printf("[Stream] SoundCloud %s напрямую не загрузился: %v — пробуем fallback", videoID, err)
-			if fbRes, fbErr := fallbackSoundCloudTrack(videoID, rawID, titleHint, artistHint); fbErr == nil {
-				c.val = fbRes
-				return fbRes, nil
+			if allowSoundCloudFallback {
+				log.Printf("[Stream] SoundCloud %s напрямую не загрузился: %v — пробуем fallback", videoID, err)
+				if fbRes, fbErr := fallbackSoundCloudTrack(videoID, rawID, titleHint, artistHint); fbErr == nil {
+					c.val = fbRes
+					return fbRes, nil
+				} else {
+					log.Printf("[Stream] SoundCloud fallback для %s не удался: %v", videoID, fbErr)
+				}
 			} else {
-				log.Printf("[Stream] SoundCloud fallback для %s не удался: %v", videoID, fbErr)
+				log.Printf("[Stream] SoundCloud %s напрямую не загрузился (exact=1, подмена запрещена): %v", videoID, err)
 			}
 			c.err = err
 			return "", err
@@ -1417,7 +1421,8 @@ func MusicPrewarmHandler(w http.ResponseWriter, r *http.Request) {
 				for atomic.LoadInt32(&activeUserStreams) > 0 && time.Now().Before(deadline) {
 					time.Sleep(250 * time.Millisecond)
 				}
-				_, _ = extractAudioURLWithHint(id, title, artist)
+				// Строгий exact-режим при предзагрузке, чтобы никогда не закэшировать подменённый трек под чужим ID
+				_, _ = extractAudioURLWithOptions(id, title, artist, false)
 			}(videoID, titleHint, artistHint)
 		}
 	}

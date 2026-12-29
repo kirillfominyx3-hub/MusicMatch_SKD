@@ -664,8 +664,8 @@ export class VoiceEngine {
     session.lastStderr = '';
     session.lastFfmpegExitError = null;
 
-    const isSoundCloudTrack = String(track.videoId || '').startsWith('sc_');
-    const streamUrl = getStreamUrl(track.videoId, track.title, this.apiUrl, { exact: !isSoundCloudTrack });
+    // Строгое соответствие: играем только тот ID трека, который добавлен в плейлист/очередь
+    const streamUrl = getStreamUrl(track.videoId, track.title, this.apiUrl, { exact: true });
     const ffmpegArgs = [
       '-reconnect',
       '1',
