@@ -443,14 +443,18 @@ export function buildMenuHomePayload(guildQueue, options = {}) {
       typeof guildQueue.getPositionSeconds === 'function'
         ? guildQueue.getPositionSeconds()
         : Number(guildQueue.positionSeconds || 0);
-    const bar = buildProgressBar(posSec, current.durationSeconds, 12);
+    const hasDur = Number(current.durationSeconds) > 0;
+    const progressLine = hasDur
+      ? `\`${buildProgressBar(posSec, current.durationSeconds, 14)}\``
+      : `\`${formatDuration(posSec)}\`  ·  ${guildQueue.paused ? 'На паузе' : 'Идёт воспроизведение'}`;
     const badge = formatSourceBadge(current.source);
-    const stateLabel = guildQueue.paused ? '⏸ Пауза' : '▶ В эфире';
+    const stateLabel = guildQueue.paused ? 'НА ПАУЗЕ' : 'В ЭФИРЕ';
     lines.push(
-      `**${stateLabel}**  ·  \`${badge}\``,
-      `### ${truncate(current.title || 'Без названия', 72)}`,
-      `${truncate(current.artist || 'Неизвестный исполнитель', 60)}`,
-      `\`${bar}\``
+      `-# ${stateLabel}  ·  ${badge}`,
+      `**${truncate(current.title || 'Без названия', 72)}**`,
+      truncate(current.artist || 'Неизвестный исполнитель', 60),
+      '',
+      progressLine
     );
   } else {
     lines.push(
@@ -460,91 +464,76 @@ export function buildMenuHomePayload(guildQueue, options = {}) {
   }
 
   const embed = new EmbedBuilder()
-    .setColor(current && !guildQueue.paused ? COLOR_EDITORIAL : COLOR_DARK)
+    .setColor(COLOR_DARK)
     .setAuthor({
-      name: 'MUSICMATCH • МЕНЮ УПРАВЛЕНИЯ',
+      name: 'MusicMatch',
       iconURL: botAvatarUrl,
       url: isHttpUrl(appUrl) ? appUrl : undefined,
     })
     .setDescription(lines.join('\n'))
     .addFields(
       {
-        name: 'Войс',
-        value: voiceChannelName ? `\`${truncate(voiceChannelName, 24)}\`` : '`Не подключён`',
+        name: 'Канал',
+        value: voiceChannelName ? truncate(voiceChannelName, 24) : 'Не подключён',
         inline: true,
       },
       {
         name: 'Очередь',
-        value: `\`${queueLen} треков\``,
+        value: `${queueLen}`,
         inline: true,
       },
       {
         name: 'Аккаунт',
-        value: linkedUsername ? `\`@${truncate(linkedUsername, 20)}\`` : '`Не привязан`',
+        value: linkedUsername ? `@${truncate(linkedUsername, 20)}` : 'Не привязан',
         inline: true,
       }
-    )
-    .setFooter({ text: 'MusicMatch • Всё управление в одном окне' });
+    );
 
   if (current && isHttpUrl(current.thumbnailUrl)) {
     embed.setThumbnail(current.thumbnailUrl);
   }
 
+  const activityUrl = `${String(appUrl || 'https://musicmatch.bond').replace(/\/+$/, '')}/activity`;
+
   const row1 = new ActionRowBuilder().addComponents(
     new ButtonBuilder()
       .setCustomId('mm:menu:player')
       .setLabel('Пульт')
-      .setEmoji('🎛️')
       .setStyle(ButtonStyle.Primary),
     new ButtonBuilder()
       .setCustomId('mm:menu:search')
       .setLabel('Поиск')
-      .setEmoji('🔍')
       .setStyle(ButtonStyle.Secondary),
     new ButtonBuilder()
       .setCustomId('mm:menu:playlists')
       .setLabel('Плейлисты')
-      .setEmoji('📂')
       .setStyle(ButtonStyle.Secondary),
     new ButtonBuilder()
-      .setCustomId('mm:menu:trends')
-      .setLabel('Тренды')
-      .setEmoji('🔥')
-      .setStyle(ButtonStyle.Secondary)
+      .setLabel('Окно')
+      .setStyle(ButtonStyle.Link)
+      .setURL(activityUrl)
   );
 
   const row2 = new ActionRowBuilder().addComponents(
     new ButtonBuilder()
+      .setCustomId('mm:menu:trends')
+      .setLabel('Тренды')
+      .setStyle(ButtonStyle.Secondary),
+    new ButtonBuilder()
       .setCustomId('mm:menu:likes')
       .setLabel('Любимые')
-      .setEmoji('❤️')
       .setStyle(ButtonStyle.Secondary),
     new ButtonBuilder()
       .setCustomId('mm:menu:queue')
       .setLabel(queueLen > 0 ? `Очередь (${queueLen})` : 'Очередь')
-      .setEmoji('📋')
       .setStyle(ButtonStyle.Secondary),
     new ButtonBuilder()
       .setCustomId('mm:menu:account')
       .setLabel('Аккаунт')
-      .setEmoji('👤')
-      .setStyle(ButtonStyle.Secondary),
-    new ButtonBuilder()
-      .setCustomId('mm:menu:home')
-      .setLabel('Обновить')
-      .setEmoji('🔄')
       .setStyle(ButtonStyle.Secondary)
   );
 
-  const row3 = new ActionRowBuilder().addComponents(
-    new ButtonBuilder()
-      .setLabel('Открыть окно (Activity)')
-      .setEmoji('🖥️')
-      .setStyle(ButtonStyle.Link)
-      .setURL(`${String(appUrl || 'https://musicmatch.bond').replace(/\/+$/, '')}/activity`)
-  );
-
-  return { embeds: [embed], components: [row1, row2, row3] };
+  return { embeds: [embed], components: [row1, row2] };
 }
 
 export function buildMenuPlayerPayload(guildQueue, appUrl = config.appPublicUrl, options = {}) {
