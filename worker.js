@@ -1,3 +1,5 @@
+import { ACTIVITY_HTML } from './worker_activity.js';
+
 const API_ORIGIN = 'https://musicmatch-api-production-3f1c14cc.up.railway.app';
 
 export default {
@@ -10,6 +12,19 @@ export default {
         url.hostname = 'musicmatch.bond';
       }
       return Response.redirect(url.toString(), 301);
+    }
+
+    // Discord Activity (Embedded App) & компактное веб-окно управления
+    if (url.pathname === '/activity' || url.pathname === '/activity/') {
+      return new Response(ACTIVITY_HTML, {
+        status: 200,
+        headers: {
+          'Content-Type': 'text/html; charset=utf-8',
+          'Cache-Control': 'no-cache',
+          'Content-Security-Policy':
+            "default-src 'self' 'unsafe-inline' https: data:; frame-ancestors 'self' https://discord.com https://*.discord.com https://*.discordsays.com;",
+        },
+      });
     }
 
     // Динамический конфиг: направляет браузер через same-origin /api прокси Cloudflare,

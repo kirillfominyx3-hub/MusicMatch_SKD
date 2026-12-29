@@ -536,7 +536,15 @@ export function buildMenuHomePayload(guildQueue, options = {}) {
       .setStyle(ButtonStyle.Secondary)
   );
 
-  return { embeds: [embed], components: [row1, row2] };
+  const row3 = new ActionRowBuilder().addComponents(
+    new ButtonBuilder()
+      .setLabel('Открыть окно (Activity)')
+      .setEmoji('🖥️')
+      .setStyle(ButtonStyle.Link)
+      .setURL(`${String(appUrl || 'https://musicmatch.bond').replace(/\/+$/, '')}/activity`)
+  );
+
+  return { embeds: [embed], components: [row1, row2, row3] };
 }
 
 export function buildMenuPlayerPayload(guildQueue, appUrl = config.appPublicUrl, options = {}) {
