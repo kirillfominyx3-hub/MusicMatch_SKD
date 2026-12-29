@@ -175,6 +175,48 @@ class MusicService {
   }
 
   // -----------------------------------------------------------
+  // Универсальный поиск: поддерживает название И прямые ссылки
+  // (YouTube, YouTube Music, VK, Spotify, SoundCloud).
+  // -----------------------------------------------------------
+  Future<List<Track>> resolveOrSearch(String input, {int limit = 20}) async {
+    final trimmed = input.trim();
+    if (trimmed.isEmpty) return [];
+
+    final isUrl = trimmed.startsWith('http://') || trimmed.startsWith('https://');
+    if (isUrl) {
+      final lower = trimmed.toLowerCase();
+      if (lower.contains('vk.com') || lower.contains('vk.ru')) {
+        final vk = await resolveVKUrl(trimmed, limit: limit);
+        return vk.tracks;
+      }
+      // На Web используем быстрый same-origin /activity/resolve (YouTube oEmbed / Spotify / SoundCloud)
+      try {
+        final res = await Dio().get(
+          'https://musicmatch.bond/activity/resolve',
+          queryParameters: {'url': trimmed},
+          options: Options(receiveTimeout: const Duration(seconds: 12)),
+        );
+        final data = _parseMap(res.data);
+        final rawTracks = data['tracks'];
+        if (rawTracks is List && rawTracks.isNotEmpty) {
+          return rawTracks
+              .whereType<Map>()
+              .map((m) => Track.fromBackendJson(Map<String, dynamic>.from(m)))
+              .toList();
+        }
+        final q = data['query']?.toString().trim() ?? '';
+        if (q.isNotEmpty) {
+          return search(q, limit: limit);
+        }
+      } catch (_) {
+        // Fallback на обычный поиск ниже
+      }
+    }
+
+    return search(trimmed, limit: limit);
+  }
+
+  // -----------------------------------------------------------
   // URL для скачивания всего плейлиста одним ZIP-архивом
   // -----------------------------------------------------------
   String getPlaylistDownloadUrl(String playlistId, {required String token}) {

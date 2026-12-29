@@ -186,7 +186,7 @@ class _CustomPlaylistDetailSheet extends ConsumerWidget {
   void _openAddTracksPicker(BuildContext context, WidgetRef ref, Playlist pl) {
     showModalBottomSheet(
       context: context,
-      backgroundColor: const Color(0xFF141419),
+      backgroundColor: const Color(0xFF0E0E14),
       isScrollControlled: true,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
@@ -275,15 +275,19 @@ class _CustomPlaylistDetailSheet extends ConsumerWidget {
             ),
           ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
+            padding: const EdgeInsets.fromLTRB(16, 6, 16, 12),
             child: Wrap(
               spacing: 8,
-              runSpacing: 6,
+              runSpacing: 8,
               children: [
                 ElevatedButton.icon(
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF7C4DFF),
-                    foregroundColor: Colors.white,
+                    backgroundColor: Colors.white,
+                    foregroundColor: Colors.black,
+                    disabledBackgroundColor: Colors.white12,
+                    disabledForegroundColor: Colors.white38,
+                    elevation: 0,
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                   ),
                   onPressed: pl.tracks.isEmpty
@@ -291,13 +295,16 @@ class _CustomPlaylistDetailSheet extends ConsumerWidget {
                       : () => ref
                           .read(playerProvider.notifier)
                           .play(pl.tracks.first, queue: pl.tracks),
-                  icon: const Icon(Icons.play_arrow, size: 18),
-                  label: const Text('Слушать'),
+                  icon: const Icon(Icons.play_arrow_rounded, size: 19),
+                  label: const Text('Слушать', style: TextStyle(fontWeight: FontWeight.w600)),
                 ),
                 OutlinedButton.icon(
                   style: OutlinedButton.styleFrom(
-                    foregroundColor: const Color(0xFF00E5FF),
-                    side: const BorderSide(color: Color(0xFF00E5FF)),
+                    backgroundColor: const Color(0xFF171722),
+                    foregroundColor: Colors.white,
+                    disabledForegroundColor: Colors.white30,
+                    side: BorderSide(color: Colors.white.withValues(alpha: 0.10)),
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                   ),
                   onPressed: pl.tracks.isEmpty
@@ -305,17 +312,19 @@ class _CustomPlaylistDetailSheet extends ConsumerWidget {
                       : () => ref
                           .read(playerProvider.notifier)
                           .playShuffled(pl.tracks),
-                  icon: const Icon(Icons.shuffle, size: 16),
+                  icon: const Icon(Icons.shuffle_rounded, size: 16),
                   label: const Text('Перемешать'),
                 ),
                 OutlinedButton.icon(
                   style: OutlinedButton.styleFrom(
+                    backgroundColor: const Color(0xFF171722),
                     foregroundColor: Colors.white,
-                    side: BorderSide(color: Colors.white.withValues(alpha: 0.25)),
+                    side: BorderSide(color: Colors.white.withValues(alpha: 0.10)),
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                   ),
                   onPressed: () => _openAddTracksPicker(context, ref, pl),
-                  icon: const Icon(Icons.add, size: 16),
+                  icon: const Icon(Icons.add_rounded, size: 17),
                   label: const Text('Добавить треки'),
                 ),
                 Builder(
@@ -327,15 +336,17 @@ class _CustomPlaylistDetailSheet extends ConsumerWidget {
                         ref.watch(discordSentIdsProvider).contains(key);
                     return OutlinedButton.icon(
                       style: OutlinedButton.styleFrom(
+                        backgroundColor: const Color(0xFF171722),
                         foregroundColor: isSent
-                            ? const Color(0xFF10B981)
-                            : kDiscordBlurpleLight,
+                            ? const Color(0xFF34D399)
+                            : Colors.white,
+                        disabledForegroundColor: Colors.white30,
                         side: BorderSide(
-                          color: (isSent
-                                  ? const Color(0xFF10B981)
-                                  : kDiscordBlurple)
-                              .withValues(alpha: 0.65),
+                          color: isSent
+                              ? const Color(0xFF34D399).withValues(alpha: 0.5)
+                              : Colors.white.withValues(alpha: 0.10),
                         ),
+                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(12),
                         ),
@@ -356,7 +367,7 @@ class _CustomPlaylistDetailSheet extends ConsumerWidget {
                               height: 15,
                               child: CircularProgressIndicator(
                                 strokeWidth: 2,
-                                color: kDiscordBlurpleLight,
+                                color: Colors.white70,
                               ),
                             )
                           : Icon(
@@ -377,10 +388,11 @@ class _CustomPlaylistDetailSheet extends ConsumerWidget {
                 ),
                 OutlinedButton.icon(
                   style: OutlinedButton.styleFrom(
-                    foregroundColor: const Color(0xFF34D399),
-                    side: BorderSide(
-                      color: const Color(0xFF34D399).withValues(alpha: 0.6),
-                    ),
+                    backgroundColor: const Color(0xFF171722),
+                    foregroundColor: Colors.white,
+                    disabledForegroundColor: Colors.white30,
+                    side: BorderSide(color: Colors.white.withValues(alpha: 0.10)),
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12),
                     ),
@@ -406,19 +418,52 @@ class _CustomPlaylistDetailSheet extends ConsumerWidget {
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Icon(Icons.music_off_outlined, color: Colors.white24, size: 42),
-                        const SizedBox(height: 10),
+                        Container(
+                          width: 64,
+                          height: 64,
+                          decoration: BoxDecoration(
+                            color: Colors.white.withValues(alpha: 0.05),
+                            borderRadius: BorderRadius.circular(20),
+                            border: Border.all(
+                              color: Colors.white.withValues(alpha: 0.08),
+                            ),
+                          ),
+                          child: const Icon(
+                            Icons.music_note_rounded,
+                            color: Colors.white38,
+                            size: 28,
+                          ),
+                        ),
+                        const SizedBox(height: 14),
                         const Text(
                           'В плейлисте пока нет треков',
-                          style: TextStyle(color: Colors.white54),
+                          style: TextStyle(
+                            color: Colors.white70,
+                            fontSize: 14.5,
+                            fontWeight: FontWeight.w600,
+                          ),
                         ),
-                        const SizedBox(height: 10),
-                        TextButton.icon(
+                        const SizedBox(height: 4),
+                        const Text(
+                          'Найдите по названию или вставьте ссылку',
+                          style: TextStyle(color: Colors.white38, fontSize: 12),
+                        ),
+                        const SizedBox(height: 16),
+                        ElevatedButton.icon(
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: Colors.white,
+                            foregroundColor: Colors.black,
+                            elevation: 0,
+                            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 11),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                          ),
                           onPressed: () => _openAddTracksPicker(context, ref, pl),
-                          icon: const Icon(Icons.add, color: Color(0xFF00E5FF)),
+                          icon: const Icon(Icons.add_rounded, size: 18),
                           label: const Text(
                             'Добавить первый трек',
-                            style: TextStyle(color: Color(0xFF00E5FF)),
+                            style: TextStyle(fontWeight: FontWeight.w600),
                           ),
                         ),
                       ],
