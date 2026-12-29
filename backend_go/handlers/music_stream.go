@@ -295,8 +295,8 @@ func extractAudioURLWithOptions(videoID, titleHint, artistHint string, allowSoun
 		raceHedge := proxyHedgeDelay
 		if !allowSoundCloudFallback {
 			raceLimit = 6
-			raceTotalTO = 35 * time.Second
-			raceHedge = 3 * time.Second
+			raceTotalTO = 45 * time.Second
+			raceHedge = 10 * time.Second
 		}
 		candidates := rotateProxies(getAvailableYouTubeProxies())
 		if len(candidates) > raceLimit {
