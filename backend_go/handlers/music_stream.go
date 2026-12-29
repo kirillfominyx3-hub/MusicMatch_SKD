@@ -280,14 +280,14 @@ func extractAudioURLWithOptions(videoID, titleHint, artistHint string, allowSoun
 		err := cmd.Run()
 
 		// Если cookies прошли анти-бот проверку, но запрошенный формат не нашёлся —
-		// пробуем широкий fallback -f bestaudio/best с web_embedded/mweb/tv на СВЕЖЕМ контексте 20с.
+		// пробуем широкий fallback -f bestaudio/best с default + fetch_pot=always (bgutil-pot v0.8.1).
 		if err != nil && strings.Contains(errBuf.String(), "Requested format is not available") && cookiesFile != "" {
 			retryCtx, retryCancel := context.WithTimeout(parent, 20*time.Second)
 			retryArgs := appendYTDLPPluginAndRuntimeArgs([]string{
 				"--no-playlist",
 				"--no-warnings",
 				"-f", "bestaudio/best",
-				"--extractor-args", "youtube:player_client=web,mweb,web_embedded,web_safari,tv",
+				"--extractor-args", "youtube:fetch_pot=always",
 				"--cookies", cookiesFile,
 			})
 			if proxyURL != "" {
@@ -302,7 +302,22 @@ func extractAudioURLWithOptions(videoID, titleHint, artistHint string, allowSoun
 			err = cmd2.Run()
 			retryCancel()
 			if err != nil {
-				log.Printf("[Stream] yt-dlp retry bestaudio для %s не удался: err=%v, stderr=%s", videoID, err, strings.TrimSpace(truncateRunes(errBuf.String(), 220)))
+				// Короткий -F дамп, чтобы точно видеть доступные форматы в логах Railway
+				listCtx, listCancel := context.WithTimeout(parent, 12*time.Second)
+				listArgs := appendYTDLPPluginAndRuntimeArgs([]string{
+					"--no-playlist",
+					"--no-warnings",
+					"-F",
+					"--extractor-args", "youtube:player_client=web,mweb,web_embedded,web_safari,tv",
+					"--cookies", cookiesFile,
+				})
+				if proxyURL != "" {
+					listArgs = append(listArgs, "--proxy", proxyURL)
+				}
+				listArgs = append(listArgs, videoURL)
+				listOut, _ := exec.CommandContext(listCtx, ytdlpPath, listArgs...).CombinedOutput()
+				listCancel()
+				log.Printf("[Stream] yt-dlp retry bestaudio для %s не удался: err=%v, stderr=%s | formats=%s", videoID, err, strings.TrimSpace(truncateRunes(errBuf.String(), 220)), strings.TrimSpace(truncateRunes(string(listOut), 500)))
 			}
 		}
 
