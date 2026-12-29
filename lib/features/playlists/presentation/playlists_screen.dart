@@ -153,6 +153,23 @@ class _PlaylistsScreenState extends ConsumerState<PlaylistsScreen> {
             ),
           ),
           Padding(
+            padding: const EdgeInsets.only(right: 6),
+            child: TextButton.icon(
+              style: TextButton.styleFrom(
+                backgroundColor: Colors.white.withValues(alpha: 0.08),
+                foregroundColor: Colors.white,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(18),
+                  side: BorderSide(color: Colors.white.withValues(alpha: 0.16)),
+                ),
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              ),
+              onPressed: () => showImportPlaylistDialog(context, ref),
+              icon: const Icon(Icons.download_rounded, size: 16, color: Colors.white),
+              label: const Text('Импорт', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+            ),
+          ),
+          Padding(
             padding: const EdgeInsets.only(right: 10),
             child: TextButton.icon(
               style: TextButton.styleFrom(
@@ -781,3 +798,157 @@ Widget _trackArt(Track track) => ClipRRect(
               child: const Icon(Icons.music_note, color: Color(0xFF7C4DFF), size: 18),
             ),
     );
+
+Future<void> showImportPlaylistDialog(BuildContext context, WidgetRef ref) {
+  return showDialog<void>(
+    context: context,
+    builder: (ctx) => _ImportPlaylistDialog(ref: ref),
+  );
+}
+
+class _ImportPlaylistDialog extends StatefulWidget {
+  final WidgetRef ref;
+  const _ImportPlaylistDialog({required this.ref});
+
+  @override
+  State<_ImportPlaylistDialog> createState() => _ImportPlaylistDialogState();
+}
+
+class _ImportPlaylistDialogState extends State<_ImportPlaylistDialog> {
+  final _urlController = TextEditingController();
+  final _nameController = TextEditingController();
+  bool _loading = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    _urlController.dispose();
+    _nameController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    final url = _urlController.text.trim();
+    if (url.isEmpty || (!url.startsWith('https://') && !url.startsWith('http://'))) {
+      setState(() => _error = 'Вставьте ссылку вида https://...');
+      return;
+    }
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final created = await widget.ref
+          .read(playlistsProvider.notifier)
+          .importPlaylistFromUrl(url, name: _nameController.text.trim());
+      if (!mounted) return;
+      if (created == null) {
+        setState(() {
+          _loading = false;
+          _error = 'Не удалось перенести плейлист';
+        });
+        return;
+      }
+      Navigator.of(context).pop();
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Перенесено треков: ${created.tracks.length} («${created.name}»)'),
+          backgroundColor: const Color(0xFF1A1A24),
+        ),
+      );
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _loading = false;
+        _error = 'Ошибка импорта: проверьте, что плейлист публичный';
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      backgroundColor: const Color(0xFF14141A),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(18),
+        side: BorderSide(color: Colors.white.withValues(alpha: 0.12)),
+      ),
+      title: const Text(
+        'Импорт плейлиста',
+        style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w700),
+      ),
+      content: SizedBox(
+        width: 400,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'YouTube, Spotify, VK Музыка или SoundCloud (публичный плейлист/альбом).',
+              style: TextStyle(color: Colors.white.withValues(alpha: 0.65), fontSize: 12.5),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _urlController,
+              enabled: !_loading,
+              style: const TextStyle(color: Colors.white, fontSize: 13.5),
+              decoration: InputDecoration(
+                hintText: 'https://open.spotify.com/playlist/...',
+                hintStyle: TextStyle(color: Colors.white.withValues(alpha: 0.35)),
+                filled: true,
+                fillColor: Colors.black.withValues(alpha: 0.35),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: BorderSide(color: Colors.white.withValues(alpha: 0.15)),
+                ),
+              ),
+            ),
+            const SizedBox(height: 10),
+            TextField(
+              controller: _nameController,
+              enabled: !_loading,
+              maxLength: 60,
+              style: const TextStyle(color: Colors.white, fontSize: 13.5),
+              decoration: InputDecoration(
+                hintText: 'Своё название (необязательно)',
+                hintStyle: TextStyle(color: Colors.white.withValues(alpha: 0.35)),
+                counterStyle: TextStyle(color: Colors.white.withValues(alpha: 0.35), fontSize: 10),
+                filled: true,
+                fillColor: Colors.black.withValues(alpha: 0.35),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: BorderSide(color: Colors.white.withValues(alpha: 0.15)),
+                ),
+              ),
+            ),
+            if (_error != null) ...[
+              const SizedBox(height: 6),
+              Text(_error!, style: const TextStyle(color: Color(0xFFFB7185), fontSize: 12)),
+            ],
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: _loading ? null : () => Navigator.of(context).pop(),
+          child: const Text('Отмена', style: TextStyle(color: Colors.white70)),
+        ),
+        ElevatedButton(
+          style: ElevatedButton.styleFrom(
+            backgroundColor: Colors.white,
+            foregroundColor: const Color(0xFF0A0A0D),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+          ),
+          onPressed: _loading ? null : _submit,
+          child: _loading
+              ? const SizedBox(
+                  width: 16,
+                  height: 16,
+                  child: CircularProgressIndicator(strokeWidth: 2, color: Color(0xFF0A0A0D)),
+                )
+              : const Text('Перенести', style: TextStyle(fontWeight: FontWeight.w700)),
+        ),
+      ],
+    );
+  }
+}
