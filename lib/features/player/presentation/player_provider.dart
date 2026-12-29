@@ -310,20 +310,23 @@ class PlayerNotifier extends StateNotifier<PlayerState> {
         }),
       );
 
-      // Прогреваем следующий трек в очереди уже ПОСЛЕ старта текущего, чтобы не отнимать слоты на сервере
+      // Прогреваем до 3 следующих треков в очереди уже ПОСЛЕ старта текущего, чтобы не отнимать слоты на сервере
       final prewarmNext = Hive.isBoxOpen('user_prefs')
           ? (Hive.box('user_prefs').get('pref_prewarm_next', defaultValue: true) as bool)
           : true;
       if (prewarmNext && currentIndex >= 0 && currentIndex < effectiveQueue.length - 1) {
-        final nextTrack = effectiveQueue[currentIndex + 1];
-        if (!nextTrack.isLocal &&
-            nextTrack.youtubeId != null &&
-            nextTrack.youtubeId!.isNotEmpty) {
-          _musicService.prewarm(
-            nextTrack.youtubeId!,
-            title: nextTrack.title,
-            artist: nextTrack.artist,
-          );
+        final endIdx = (currentIndex + 3).clamp(0, effectiveQueue.length - 1);
+        for (var i = currentIndex + 1; i <= endIdx; i++) {
+          final nextTrack = effectiveQueue[i];
+          if (!nextTrack.isLocal &&
+              nextTrack.youtubeId != null &&
+              nextTrack.youtubeId!.isNotEmpty) {
+            _musicService.prewarm(
+              nextTrack.youtubeId!,
+              title: nextTrack.title,
+              artist: nextTrack.artist,
+            );
+          }
         }
       }
     } catch (e) {

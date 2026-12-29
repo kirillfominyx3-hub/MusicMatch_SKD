@@ -10,6 +10,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"sort"
+	"strconv"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -20,10 +21,31 @@ import (
 )
 
 const (
-	maxAudioCacheBytes    int64 = 190 * 1024 * 1024 // 190 MB (гарантирует >250 MB свободного места на 500 MB volume)
-	targetAudioCacheBytes int64 = 140 * 1024 * 1024
-	maxSingleAudioBytes   int64 = 18 * 1024 * 1024 // Не хранить 2-часовые миксы (>18 MB)
+	defaultMaxAudioCacheMB int64 = 190              // 190 MB (гарантирует >250 MB свободного места на 500 MB volume)
+	maxSingleAudioBytes    int64 = 18 * 1024 * 1024 // Не хранить 2-часовые миксы (>18 MB)
 )
+
+var (
+	maxAudioCacheBytes    = resolveMaxAudioCacheBytes()
+	targetAudioCacheBytes = resolveTargetAudioCacheBytes(maxAudioCacheBytes)
+)
+
+func resolveMaxAudioCacheBytes() int64 {
+	if raw := strings.TrimSpace(os.Getenv("MAX_AUDIO_CACHE_MB")); raw != "" {
+		if mb, err := strconv.ParseInt(raw, 10, 64); err == nil && mb >= 50 {
+			return mb * 1024 * 1024
+		}
+	}
+	return defaultMaxAudioCacheMB * 1024 * 1024
+}
+
+func resolveTargetAudioCacheBytes(maxBytes int64) int64 {
+	if maxBytes == defaultMaxAudioCacheMB*1024*1024 {
+		return 140 * 1024 * 1024
+	}
+	// LRU-цель ~75% от максимума при пользовательском MAX_AUDIO_CACHE_MB
+	return (maxBytes * 3) / 4
+}
 
 var activeUserStreams int32
 var audioCacheCleanupOnce sync.Once
@@ -134,7 +156,7 @@ var (
 	inflight   = make(map[string]*callGroup)
 
 	// Семафор для ограничения числа одновременных процессов yt-dlp (защита CPU/RAM)
-	ytdlpSem = make(chan struct{}, 6)
+	ytdlpSem = make(chan struct{}, 10)
 
 	// Кеш ленты рекомендаций и трендов в RAM с TTL 30 минут
 	homeFeedCache   = make(map[string]homeFeedCacheItem)
