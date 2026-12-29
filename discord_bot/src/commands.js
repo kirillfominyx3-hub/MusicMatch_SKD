@@ -47,6 +47,7 @@ export function buildSlashCommands() {
           .setName('query')
           .setDescription('Название трека, исполнитель или ссылка')
           .setRequired(true)
+          .setAutocomplete(true)
       )
       .addBooleanOption((opt) =>
         opt
@@ -364,7 +365,9 @@ export class InteractionRouter {
 
   async handleInteraction(interaction) {
     try {
-      if (interaction.isChatInputCommand()) {
+      if (interaction.isAutocomplete()) {
+        await this.handleAutocomplete(interaction);
+      } else if (interaction.isChatInputCommand()) {
         await this.handleSlashCommand(interaction);
       } else if (interaction.isButton()) {
         await this.handleButton(interaction);
@@ -387,6 +390,62 @@ export class InteractionRouter {
       } catch {
         // interaction expired or already handled
       }
+    }
+  }
+
+  async handleAutocomplete(interaction) {
+    if (interaction.commandName !== 'play') {
+      await interaction.respond([]).catch(() => {});
+      return;
+    }
+    const raw = String(interaction.options.getFocused() || '').trim();
+    if (raw.length < 2 || /^https?:\/\//i.test(raw)) {
+      await interaction.respond([]).catch(() => {});
+      return;
+    }
+    const cacheKey = raw.toLowerCase();
+    if (!this._acCache) this._acCache = new Map();
+    const cached = this._acCache.get(cacheKey);
+    if (cached && cached.expiresAt > Date.now()) {
+      await interaction.respond(cached.choices).catch(() => {});
+      return;
+    }
+    try {
+      const tracks = await searchTracks(raw, 10, {
+        apiUrl: this.apiUrl,
+        timeoutMs: 2200,
+      });
+      const seen = new Set();
+      const choices = [];
+      for (const t of tracks || []) {
+        const title = String(t.title || '').trim();
+        const artist = String(t.artist || '').trim();
+        if (!title) continue;
+        const vid = String(t.videoId || t.id || '').trim();
+        const durSec = Math.floor(Number(t.durationSeconds || t.duration || 0));
+        const durStr =
+          durSec > 0
+            ? ` (${Math.floor(durSec / 60)}:${String(durSec % 60).padStart(2, '0')})`
+            : '';
+        const labelBase = artist ? `${title} — ${artist}` : title;
+        const maxBase = Math.max(10, 100 - durStr.length);
+        const name = (labelBase.length > maxBase ? labelBase.slice(0, maxBase - 1) + '…' : labelBase) + durStr;
+        const value = /^[A-Za-z0-9_-]{11}$/.test(vid)
+          ? `https://www.youtube.com/watch?v=${vid}`
+          : labelBase.slice(0, 100);
+        if (!value || seen.has(value)) continue;
+        seen.add(value);
+        choices.push({ name: name.slice(0, 100), value: value.slice(0, 100) });
+        if (choices.length >= 10) break;
+      }
+      if (this._acCache.size > 150) {
+        const firstKey = this._acCache.keys().next().value;
+        this._acCache.delete(firstKey);
+      }
+      this._acCache.set(cacheKey, { choices, expiresAt: Date.now() + 15_000 });
+      await interaction.respond(choices).catch(() => {});
+    } catch {
+      await interaction.respond([]).catch(() => {});
     }
   }
 
