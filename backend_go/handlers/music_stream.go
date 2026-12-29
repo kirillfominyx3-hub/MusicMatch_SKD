@@ -213,16 +213,21 @@ func extractAudioURLWithOptions(videoID, titleHint, artistHint string, allowSoun
 
 	videoURL := fmt.Sprintf("https://www.youtube.com/watch?v=%s", videoID)
 	runYTDLPExtract := func(parent context.Context, proxyURL, cookiesFile string) (string, string, error) {
-		ctx, cancel := context.WithTimeout(parent, proxyRaceAttemptTO)
-		defer cancel()
-
 		select {
 		case ytdlpSem <- struct{}{}:
-		case <-ctx.Done():
+		case <-parent.Done():
 			return "", "", fmt.Errorf("сервер перегружен, попробуйте позже")
 		}
+		defer func() { <-ytdlpSem }()
 
-		clientArgs := "youtube:player_client=tv,android_vr,web_safari,mweb"
+		attemptTO := proxyRaceAttemptTO
+		if !allowSoundCloudFallback {
+			attemptTO = 16 * time.Second
+		}
+		ctx, cancel := context.WithTimeout(parent, attemptTO)
+		defer cancel()
+
+		clientArgs := "youtube:player_client=tv,android_vr"
 		if cookiesFile != "" {
 			clientArgs = "youtube:player_client=tv,web_embedded,web_safari"
 		}
@@ -246,7 +251,6 @@ func extractAudioURLWithOptions(videoID, titleHint, artistHint string, allowSoun
 		cmd.Stderr = &errBuf
 
 		err := cmd.Run()
-		<-ytdlpSem
 
 		urlOut := ""
 		if err == nil {
@@ -271,9 +275,9 @@ func extractAudioURLWithOptions(videoID, titleHint, artistHint string, allowSoun
 		raceTotalTO := proxyRaceAttemptTO
 		raceHedge := proxyHedgeDelay
 		if !allowSoundCloudFallback {
-			raceLimit = 10
-			raceTotalTO = 28 * time.Second
-			raceHedge = 2 * time.Second
+			raceLimit = 6
+			raceTotalTO = 35 * time.Second
+			raceHedge = 3 * time.Second
 		}
 		candidates := rotateProxies(getAvailableYouTubeProxies())
 		if len(candidates) > raceLimit {
