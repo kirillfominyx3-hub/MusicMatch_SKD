@@ -96,7 +96,11 @@ func importYTDLPPlaylist(platform, rawURL string, limit int) (string, []models.T
 
 	var parsed ytdlpFlatPlaylistJSON
 	if err := json.Unmarshal(outBuf.Bytes(), &parsed); err != nil {
+		log.Printf("[PlaylistImport] %s JSON parse failed for %s: %v (stderr=%s)", platform, rawURL, err, strings.TrimSpace(truncateRunes(errBuf.String(), 200)))
 		return "", nil, nil, 0, fmt.Errorf("не удалось разобрать ответ плейлиста")
+	}
+	if len(parsed.Entries) == 0 {
+		log.Printf("[PlaylistImport] %s returned 0 entries for %s (stderr=%s)", platform, rawURL, strings.TrimSpace(truncateRunes(errBuf.String(), 200)))
 	}
 
 	tracks := make([]models.Track, 0, len(parsed.Entries))
@@ -485,16 +489,34 @@ func PlaylistImportHandler(w http.ResponseWriter, r *http.Request) {
 	// Normalize YouTube watch URLs that carry a playlist ID (?list=PL..., ?list=RD..., etc.)
 	if platform == "youtube" {
 		if listID := strings.TrimSpace(parsedURL.Query().Get("list")); listID != "" {
-			if strings.HasPrefix(listID, "RD") && limit > 50 {
-				limit = 50
+			if strings.HasPrefix(listID, "RD") {
+				if limit > 50 {
+					limit = 50
+				}
+				// Для YouTube Mix/Radio (RD...) нужен /watch?v=...&list=RD... (а не /playlist?list=RD...)
+				seedVID := strings.TrimSpace(parsedURL.Query().Get("v"))
+				if seedVID == "" && len(listID) > 2 {
+					candidate := strings.TrimPrefix(listID, "RD")
+					if validVideoIDRegex.MatchString(candidate) {
+						seedVID = candidate
+					}
+				}
+				if seedVID != "" {
+					parsedURL = &url.URL{
+						Scheme:   "https",
+						Host:     "www.youtube.com",
+						Path:     "/watch",
+						RawQuery: url.Values{"v": {seedVID}, "list": {listID}, "start_radio": {"1"}}.Encode(),
+					}
+				}
+			} else {
+				parsedURL = &url.URL{
+					Scheme:   "https",
+					Host:     "www.youtube.com",
+					Path:     "/playlist",
+					RawQuery: url.Values{"list": {listID}}.Encode(),
+				}
 			}
-			u := &url.URL{
-				Scheme:   "https",
-				Host:     "www.youtube.com",
-				Path:     "/playlist",
-				RawQuery: url.Values{"list": {listID}}.Encode(),
-			}
-			parsedURL = u
 		}
 	}
 
