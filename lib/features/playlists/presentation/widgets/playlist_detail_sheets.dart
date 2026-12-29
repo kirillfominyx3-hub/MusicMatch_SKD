@@ -91,7 +91,7 @@ class _PlaylistDetailPage extends ConsumerWidget {
                 const SizedBox(height: 12),
                 TextButton.icon(
                   onPressed: onBack,
-                  icon: const Icon(Icons.arrow_back_rounded, size: 18),
+                  icon: const Icon(Icons.arrow_back, size: 18),
                   label: const Text('К плейлистам'),
                 ),
               ],
@@ -159,7 +159,7 @@ class _PlaylistDetailPage extends ConsumerWidget {
                       ),
                     ),
                     onPressed: onBack,
-                    icon: const Icon(Icons.arrow_back_rounded, size: 18),
+                    icon: const Icon(Icons.arrow_back, size: 18),
                     label: const Text(
                       'Плейлисты',
                       style: TextStyle(
@@ -352,7 +352,7 @@ class _PlaylistHeroPanel extends ConsumerWidget {
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             _CircleActionBtn(
-              icon: Icons.download_rounded,
+              icon: Icons.download,
               tooltip: 'Скачать ZIP',
               onTap: tracks.isEmpty
                   ? null
@@ -365,7 +365,7 @@ class _PlaylistHeroPanel extends ConsumerWidget {
             ),
             const SizedBox(width: 10),
             _CircleActionBtn(
-              icon: Icons.shuffle_rounded,
+              icon: Icons.shuffle,
               tooltip: 'Перемешать',
               onTap: tracks.isEmpty
                   ? null
@@ -390,7 +390,7 @@ class _PlaylistHeroPanel extends ConsumerWidget {
                     width: compact ? 48 : 56,
                     height: compact ? 48 : 56,
                     child: Icon(
-                      Icons.play_arrow_rounded,
+                      Icons.play_arrow,
                       color: tracks.isEmpty ? Colors.white38 : Colors.black,
                       size: compact ? 28 : 34,
                     ),
@@ -464,8 +464,8 @@ class _PlaylistHeroPanel extends ConsumerWidget {
                       )
                     : Icon(
                         isSent
-                            ? Icons.check_circle_rounded
-                            : Icons.headset_mic_rounded,
+                            ? Icons.check_circle
+                            : Icons.headset_mic,
                         size: 16,
                       ),
                 label: Text(
@@ -516,7 +516,7 @@ class _PlaylistCoverArt extends StatelessWidget {
           ),
         ),
         child: Icon(
-          Icons.favorite_rounded,
+          Icons.favorite,
           color: Colors.white,
           size: size * 0.36,
         ),
@@ -566,7 +566,7 @@ class _PlaylistCoverArt extends StatelessWidget {
             ),
           ),
           child: Icon(
-            Icons.queue_music_rounded,
+            Icons.queue_music,
             color: Colors.white,
             size: size * 0.36,
           ),
@@ -675,7 +675,7 @@ class _PlaylistMoreButton extends ConsumerWidget {
           borderRadius: BorderRadius.circular(16),
           side: BorderSide(color: Colors.white.withValues(alpha: 0.1)),
         ),
-        icon: const Icon(Icons.more_vert_rounded, color: Colors.white, size: 19),
+        icon: const Icon(Icons.more_vert, color: Colors.white, size: 19),
         onSelected: (val) async {
           if (val == 'add' && onAddTracks != null) {
             onAddTracks!();
@@ -712,7 +712,7 @@ class _PlaylistMoreButton extends ConsumerWidget {
               value: 'add',
               child: Row(
                 children: [
-                  Icon(Icons.add_rounded, color: Colors.white70, size: 18),
+                  Icon(Icons.add, color: Colors.white70, size: 18),
                   SizedBox(width: 12),
                   Text(
                     'Добавить треки',
@@ -727,7 +727,7 @@ class _PlaylistMoreButton extends ConsumerWidget {
               child: Row(
                 children: [
                   Icon(
-                    Icons.headset_mic_rounded,
+                    Icons.headset_mic,
                     color: kDiscordBlurple,
                     size: 18,
                   ),
@@ -757,7 +757,7 @@ class _PlaylistMoreButton extends ConsumerWidget {
               child: Row(
                 children: [
                   Icon(
-                    Icons.content_copy_rounded,
+                    Icons.content_copy,
                     color: Colors.white70,
                     size: 18,
                   ),
@@ -777,7 +777,7 @@ class _PlaylistMoreButton extends ConsumerWidget {
               child: Row(
                 children: [
                   Icon(
-                    Icons.delete_outline_rounded,
+                    Icons.delete_outline,
                     color: Colors.redAccent,
                     size: 18,
                   ),
@@ -832,8 +832,8 @@ class _PlaylistTrackListPanel extends ConsumerWidget {
                 ),
                 child: Icon(
                   isLiked
-                      ? Icons.favorite_border_rounded
-                      : Icons.music_note_rounded,
+                      ? Icons.favorite_border
+                      : Icons.music_note,
                   color: Colors.white38,
                   size: 30,
                 ),
@@ -873,7 +873,7 @@ class _PlaylistTrackListPanel extends ConsumerWidget {
                     ),
                   ),
                   onPressed: onAddTracks,
-                  icon: const Icon(Icons.add_rounded, size: 18),
+                  icon: const Icon(Icons.add, size: 18),
                   label: const Text(
                     'Добавить треки',
                     style: TextStyle(fontWeight: FontWeight.w700),
@@ -894,7 +894,7 @@ class _PlaylistTrackListPanel extends ConsumerWidget {
           padding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
           child: Row(
             children: [
-              const Icon(Icons.sort_rounded, color: Colors.white54, size: 18),
+              const Icon(Icons.sort, color: Colors.white54, size: 18),
               const SizedBox(width: 8),
               Text(
                 _pluralTracks(tracks.length),
@@ -922,7 +922,7 @@ class _PlaylistTrackListPanel extends ConsumerWidget {
                     ),
                   ),
                   onPressed: onAddTracks,
-                  icon: const Icon(Icons.add_rounded, size: 17),
+                  icon: const Icon(Icons.add, size: 17),
                   label: const Text(
                     'Добавить треки',
                     style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
@@ -1004,6 +1004,9 @@ class _PlaylistTrackRow extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final dur = _formatTrackDuration(track.duration);
+    final isLiked = ref.watch(
+      likedTracksProvider.select((s) => s.isLiked(track.id)),
+    );
     return Material(
       color: isActive
           ? Colors.white.withValues(alpha: 0.08)
@@ -1030,8 +1033,8 @@ class _PlaylistTrackRow extends ConsumerWidget {
                   child: const Padding(
                     padding: EdgeInsets.only(right: 10),
                     child: Icon(
-                      Icons.drag_indicator_rounded,
-                      color: Colors.white24,
+                      Icons.drag_handle,
+                      color: Colors.white30,
                       size: 18,
                     ),
                   ),
@@ -1069,22 +1072,30 @@ class _PlaylistTrackRow extends ConsumerWidget {
               const SizedBox(width: 8),
               IconButton(
                 icon: Icon(
-                  isLikedView
-                      ? Icons.favorite_rounded
-                      : Icons.remove_circle_outline_rounded,
-                  color: isLikedView
-                      ? Colors.pinkAccent
-                      : Colors.white38,
+                  isLiked ? Icons.favorite : Icons.favorite_border,
+                  color: isLiked ? const Color(0xFFFF4081) : Colors.white54,
                   size: 18,
                 ),
-                tooltip: isLikedView ? 'Убрать лайк' : 'Убрать из плейлиста',
-                onPressed: onRemoveOrUnlike,
+                tooltip: isLiked ? 'Убрать из любимых' : 'Нравится',
+                onPressed: () =>
+                    ref.read(likedTracksProvider.notifier).toggleLike(track),
                 visualDensity: VisualDensity.compact,
               ),
+              if (!isLikedView)
+                IconButton(
+                  icon: const Icon(
+                    Icons.remove_circle_outline,
+                    color: Colors.white38,
+                    size: 18,
+                  ),
+                  tooltip: 'Убрать из плейлиста',
+                  onPressed: onRemoveOrUnlike,
+                  visualDensity: VisualDensity.compact,
+                ),
               IconButton(
                 icon: const Icon(
-                  Icons.more_vert_rounded,
-                  color: Colors.white38,
+                  Icons.more_vert,
+                  color: Colors.white54,
                   size: 18,
                 ),
                 tooltip: 'Опции',
