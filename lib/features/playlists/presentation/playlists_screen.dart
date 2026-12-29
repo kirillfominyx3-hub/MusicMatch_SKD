@@ -755,7 +755,7 @@ class _PlaylistsScreenState extends ConsumerState<PlaylistsScreen> {
                                   value: 'edit',
                                   child: Row(
                                     children: [
-                                      Icon(Icons.edit_rounded, color: Colors.white70, size: 18),
+                                      Icon(Icons.edit_outlined, color: Colors.white70, size: 18),
                                       SizedBox(width: 12),
                                       Text('Редактировать', style: TextStyle(color: Colors.white, fontSize: 14)),
                                     ],
