@@ -14,6 +14,7 @@ import '../../../core/utils/web_actions.dart';
 import '../../playlists/presentation/playlists_screen.dart';
 import 'liked_tracks_provider.dart';
 import 'player_provider.dart';
+import 'package:musicmatch/mobile_features/index.dart';
 
 Map<String, dynamic> trackToChatCardMap(Track track) => {
       'id': track.id,
@@ -389,6 +390,14 @@ Future<void> showTrackOptionsSheet(
                         type: added ? AppToastType.success : AppToastType.info,
                       );
                     }
+                  },
+                ),
+                ListTile(
+                  leading: const Icon(Icons.bedtime_outlined, color: Colors.white70),
+                  title: const Text('Таймер сна', style: TextStyle(color: Colors.white)),
+                  onTap: () {
+                    Navigator.pop(sheetCtx);
+                    showSleepTimerSheet(context);
                   },
                 ),
                 ListTile(

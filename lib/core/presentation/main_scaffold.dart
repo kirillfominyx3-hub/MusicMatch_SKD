@@ -11,6 +11,7 @@ import '../services/app_update_service.dart';
 import '../services/music_preferences_service.dart';
 import 'home_launch_gate.dart';
 import 'liquid_glass.dart';
+import 'package:musicmatch/mobile_features/index.dart';
 
 class MainScaffold extends ConsumerWidget {
   final Widget child;
@@ -123,6 +124,7 @@ class MainScaffold extends ConsumerWidget {
                             : Column(
                                 children: [
                                   Expanded(child: child),
+                                  const OfflineProgressBanner(),
                                   const RepaintBoundary(
                                     child: MiniPlayerBar(),
                                   ),

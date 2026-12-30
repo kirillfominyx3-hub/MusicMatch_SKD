@@ -17,6 +17,7 @@ import '../../../../core/services/music_preferences_service.dart';
 import '../../../../core/services/music_service.dart';
 import '../../../../core/services/offline_cache_service.dart';
 import '../../../player/presentation/player_provider.dart';
+import 'package:musicmatch/mobile_features/index.dart';
 
 /// Отдельная страница «Настройки», открываемая по шестерёнке из Профиля.
 class ProfileSettingsPage extends ConsumerStatefulWidget {
@@ -924,6 +925,36 @@ class _OfflineCacheSettingsCard extends ConsumerWidget {
                 ),
               ),
             ],
+          ),
+        ),
+        ListTile(
+          leading: const Icon(
+            Icons.offline_pin_rounded,
+            color: Colors.white70,
+            size: 20,
+          ),
+          title: const Text(
+            'Открыть скачанные треки',
+            style: TextStyle(color: Colors.white, fontSize: 14),
+          ),
+          trailing: const Icon(Icons.chevron_right_rounded, color: Colors.white38, size: 18),
+          onTap: () => Navigator.of(context).push(
+            MaterialPageRoute(builder: (_) => const OfflineLibraryScreen()),
+          ),
+        ),
+        ListTile(
+          leading: const Icon(
+            Icons.history_rounded,
+            color: Colors.white70,
+            size: 20,
+          ),
+          title: const Text(
+            'История прослушиваний',
+            style: TextStyle(color: Colors.white, fontSize: 14),
+          ),
+          trailing: const Icon(Icons.chevron_right_rounded, color: Colors.white38, size: 18),
+          onTap: () => Navigator.of(context).push(
+            MaterialPageRoute(builder: (_) => const ListeningHistoryScreen()),
           ),
         ),
         ListTile(
