@@ -657,6 +657,10 @@ func MusicSearchHandler(w http.ResponseWriter, r *http.Request) {
 
 	source := normalizeSearchSource(r.URL.Query().Get("source"))
 	tracks, err := searchMusicWithSource(q, source, limit)
+	if err != nil && strings.Contains(err.Error(), "треки не найдены") {
+		tracks = []models.Track{}
+		err = nil
+	}
 	if err != nil {
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusInternalServerError)
