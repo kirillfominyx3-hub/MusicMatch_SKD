@@ -202,7 +202,7 @@ class LocalTracksNotifier extends StateNotifier<LocalTracksState> {
       // и сами отфильтровываем поддерживаемые аудиоформаты и .zip.
       final picked = await FilePicker.platform.pickFiles(
         type: FileType.any,
-        allowMultiple: true,
+        allowMultiple: false,
       );
       if (picked == null || picked.files.isEmpty) return 0;
 
