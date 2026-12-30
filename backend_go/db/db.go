@@ -327,6 +327,7 @@ func InitDB(dataSourceName string) error {
 		deleted_at INTEGER NOT NULL
 	)`)
 
+	_ = EnsureAIUsageMetricsTable(DB)
 	return nil
 }
 
