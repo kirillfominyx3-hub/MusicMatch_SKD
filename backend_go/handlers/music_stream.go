@@ -1157,6 +1157,7 @@ func finalizeCachedAudioFile(cacheID, tmpPath string) (string, error) {
 	streamCacheMu.Unlock()
 	db.SetCachedStreamURL(cacheID, resURL, exp.Unix())
 	db.MarkTrackLocalCached(cacheID, true)
+	uploadAudioToS3Async(cacheID, localPath)
 	go cleanupOldAudioCache()
 	return resURL, nil
 }
@@ -1619,11 +1620,22 @@ func MusicStreamProxyHandler(w http.ResponseWriter, r *http.Request) {
 		}
 		if isAdmin {
 			_ = os.Remove(filepath.Join(getAudioCacheDir(), videoID+".m4a"))
+			deleteAudioFromS3(videoID)
 			streamCacheMu.Lock()
 			delete(streamCache, videoID)
 			streamCacheMu.Unlock()
 			db.DeleteCachedStreamURL(videoID)
 			db.MarkTrackLocalCached(videoID, false)
+		}
+	}
+
+	isDownload := r.URL.Query().Get("download") == "1" || strings.HasPrefix(r.URL.Path, "/music/download/")
+	if !isDownload && isS3CacheEnabled() {
+		if pubURL, ok := lookupS3AudioURL(videoID); ok {
+			w.Header().Set("Access-Control-Allow-Origin", "*")
+			w.Header().Set("Cache-Control", "public, max-age=3600")
+			http.Redirect(w, r, pubURL, http.StatusFound)
+			return
 		}
 	}
 
@@ -1637,6 +1649,9 @@ func MusicStreamProxyHandler(w http.ResponseWriter, r *http.Request) {
 		localPath := filepath.Join(getAudioCacheDir(), filepath.Base(strings.TrimPrefix(audioURL, "local:")))
 		now := time.Now()
 		_ = os.Chtimes(localPath, now, now)
+		if isS3CacheEnabled() {
+			uploadAudioToS3Async(videoID, localPath)
+		}
 		serveLocalAudioFile(w, r, videoID, localPath)
 		return
 	}

@@ -1,0 +1,282 @@
+package handlers
+
+import (
+	"bytes"
+	"context"
+	"crypto/hmac"
+	"crypto/sha256"
+	"encoding/hex"
+	"fmt"
+	"io"
+	"log"
+	"net/http"
+	"net/url"
+	"os"
+	"strings"
+	"sync"
+	"time"
+)
+
+type s3Config struct {
+	endpoint  string
+	bucket    string
+	region    string
+	accessKey string
+	secretKey string
+	publicURL string
+}
+
+var (
+	s3HTTPClient = &http.Client{Timeout: 45 * time.Second}
+	s3HeadClient = &http.Client{Timeout: 2500 * time.Millisecond}
+
+	s3KnownMu sync.RWMutex
+	s3Known   = make(map[string]bool) // videoID -> known present in S3/B2
+)
+
+func loadS3Config() (s3Config, bool) {
+	endpoint := strings.TrimRight(strings.TrimSpace(os.Getenv("S3_ENDPOINT")), "/")
+	bucket := strings.TrimSpace(os.Getenv("S3_BUCKET"))
+	accessKey := strings.TrimSpace(os.Getenv("S3_ACCESS_KEY_ID"))
+	secretKey := strings.TrimSpace(os.Getenv("S3_SECRET_ACCESS_KEY"))
+	publicURL := strings.TrimRight(strings.TrimSpace(os.Getenv("S3_PUBLIC_URL")), "/")
+	region := strings.TrimSpace(os.Getenv("S3_REGION"))
+
+	if endpoint == "" || bucket == "" || accessKey == "" || secretKey == "" {
+		return s3Config{}, false
+	}
+	if !strings.HasPrefix(endpoint, "http://") && !strings.HasPrefix(endpoint, "https://") {
+		endpoint = "https://" + endpoint
+	}
+	if region == "" {
+		region = inferS3Region(endpoint)
+	}
+	if publicURL == "" {
+		// Автоподстановка публичного URL для Backblaze B2 (s3.us-east-005.backblazeb2.com -> https://f005.backblazeb2.com/file/<bucket>)
+		if u, err := url.Parse(endpoint); err == nil {
+			host := strings.ToLower(u.Host)
+			if strings.HasPrefix(host, "s3.") && strings.Contains(host, ".backblazeb2.com") {
+				parts := strings.Split(host, ".")
+				if len(parts) >= 2 {
+					seg := strings.Split(parts[1], "-")
+					num := seg[len(seg)-1]
+					if num != "" {
+						publicURL = fmt.Sprintf("https://f%s.backblazeb2.com/file/%s", num, bucket)
+					}
+				}
+			}
+		}
+	}
+	if publicURL == "" {
+		publicURL = fmt.Sprintf("%s/%s", endpoint, bucket)
+	}
+
+	return s3Config{
+		endpoint:  endpoint,
+		bucket:    bucket,
+		region:    region,
+		accessKey: accessKey,
+		secretKey: secretKey,
+		publicURL: publicURL,
+	}, true
+}
+
+func inferS3Region(endpoint string) string {
+	u, err := url.Parse(endpoint)
+	if err != nil {
+		return "us-east-1"
+	}
+	host := strings.ToLower(u.Host)
+	// s3.eu-central-003.backblazeb2.com -> eu-central-003
+	if strings.HasPrefix(host, "s3.") {
+		rest := strings.TrimPrefix(host, "s3.")
+		if idx := strings.IndexByte(rest, '.'); idx > 0 {
+			return rest[:idx]
+		}
+	}
+	return "us-east-1"
+}
+
+func s3ObjectKey(videoID string) string {
+	return "audio/" + videoID + ".m4a"
+}
+
+func s3PublicAudioURL(cfg s3Config, videoID string) string {
+	return cfg.publicURL + "/" + s3ObjectKey(videoID)
+}
+
+func s3SHA256Hex(data []byte) string {
+	sum := sha256.Sum256(data)
+	return hex.EncodeToString(sum[:])
+}
+
+func s3HMACSHA256(key []byte, data string) []byte {
+	mac := hmac.New(sha256.New, key)
+	mac.Write([]byte(data))
+	return mac.Sum(nil)
+}
+
+func signS3Request(req *http.Request, cfg s3Config, payloadHash string, now time.Time) {
+	amzDate := now.UTC().Format("20060102T150405Z")
+	dateStamp := now.UTC().Format("20060102")
+
+	req.Header.Set("Host", req.URL.Host)
+	req.Header.Set("X-Amz-Date", amzDate)
+	req.Header.Set("X-Amz-Content-Sha256", payloadHash)
+
+	canonicalURI := req.URL.EscapedPath()
+	if canonicalURI == "" {
+		canonicalURI = "/"
+	}
+	canonicalHeaders := fmt.Sprintf(
+		"host:%s\nx-amz-content-sha256:%s\nx-amz-date:%s\n",
+		req.URL.Host, payloadHash, amzDate,
+	)
+	signedHeaders := "host;x-amz-content-sha256;x-amz-date"
+
+	canonicalRequest := strings.Join([]string{
+		req.Method,
+		canonicalURI,
+		req.URL.RawQuery,
+		canonicalHeaders,
+		signedHeaders,
+		payloadHash,
+	}, "\n")
+
+	credentialScope := fmt.Sprintf("%s/%s/s3/aws4_request", dateStamp, cfg.region)
+	stringToSign := strings.Join([]string{
+		"AWS4-HMAC-SHA256",
+		amzDate,
+		credentialScope,
+		s3SHA256Hex([]byte(canonicalRequest)),
+	}, "\n")
+
+	kDate := s3HMACSHA256([]byte("AWS4"+cfg.secretKey), dateStamp)
+	kRegion := s3HMACSHA256(kDate, cfg.region)
+	kService := s3HMACSHA256(kRegion, "s3")
+	kSigning := s3HMACSHA256(kService, "aws4_request")
+	signature := hex.EncodeToString(s3HMACSHA256(kSigning, stringToSign))
+
+	auth := fmt.Sprintf(
+		"AWS4-HMAC-SHA256 Credential=%s/%s, SignedHeaders=%s, Signature=%s",
+		cfg.accessKey, credentialScope, signedHeaders, signature,
+	)
+	req.Header.Set("Authorization", auth)
+}
+
+func isS3CacheEnabled() bool {
+	_, ok := loadS3Config()
+	return ok
+}
+
+// lookupS3AudioURL проверяет наличие аудиофайла в Backblaze B2 / S3 и возвращает публичный CDN URL.
+func lookupS3AudioURL(videoID string) (string, bool) {
+	cfg, ok := loadS3Config()
+	if !ok || videoID == "" {
+		return "", false
+	}
+	pubURL := s3PublicAudioURL(cfg, videoID)
+
+	s3KnownMu.RLock()
+	known, has := s3Known[videoID]
+	s3KnownMu.RUnlock()
+	if has && known {
+		return pubURL, true
+	}
+	if has && !known {
+		return "", false
+	}
+
+	req, err := http.NewRequest(http.MethodHead, pubURL, nil)
+	if err != nil {
+		return "", false
+	}
+	resp, err := s3HeadClient.Do(req)
+	if err != nil {
+		return "", false
+	}
+	_ = resp.Body.Close()
+
+	exists := resp.StatusCode == http.StatusOK
+	s3KnownMu.Lock()
+	s3Known[videoID] = exists
+	s3KnownMu.Unlock()
+	if exists {
+		return pubURL, true
+	}
+	return "", false
+}
+
+// uploadAudioToS3Async в фоне загружает закэшированный локальный .m4a файл в Backblaze B2 / S3.
+func uploadAudioToS3Async(videoID, localPath string) {
+	cfg, ok := loadS3Config()
+	if !ok || videoID == "" || localPath == "" {
+		return
+	}
+	go func() {
+		s3KnownMu.RLock()
+		already := s3Known[videoID]
+		s3KnownMu.RUnlock()
+		if already {
+			return
+		}
+
+		data, err := os.ReadFile(localPath)
+		if err != nil || len(data) < 10000 || int64(len(data)) > maxSingleAudioBytes {
+			return
+		}
+
+		objURL := fmt.Sprintf("%s/%s/%s", cfg.endpoint, cfg.bucket, s3ObjectKey(videoID))
+		ctx, cancel := context.WithTimeout(context.Background(), 45*time.Second)
+		defer cancel()
+
+		req, err := http.NewRequestWithContext(ctx, http.MethodPut, objURL, bytes.NewReader(data))
+		if err != nil {
+			return
+		}
+		req.Header.Set("Content-Type", "audio/mp4")
+		req.Header.Set("Cache-Control", "public, max-age=3600")
+		req.ContentLength = int64(len(data))
+		signS3Request(req, cfg, s3SHA256Hex(data), time.Now())
+
+		resp, err := s3HTTPClient.Do(req)
+		if err != nil {
+			log.Printf("[S3 Cache] Ошибка загрузки %s: %v", videoID, err)
+			return
+		}
+		defer resp.Body.Close()
+		_, _ = io.Copy(io.Discard, io.LimitReader(resp.Body, 4096))
+
+		if resp.StatusCode >= 200 && resp.StatusCode < 300 {
+			s3KnownMu.Lock()
+			s3Known[videoID] = true
+			s3KnownMu.Unlock()
+			log.Printf("[S3 Cache] Загружен %s (%d байт) -> %s", videoID, len(data), s3PublicAudioURL(cfg, videoID))
+		} else {
+			log.Printf("[S3 Cache] PUT %s вернул HTTP %d", videoID, resp.StatusCode)
+		}
+	}()
+}
+
+// deleteAudioFromS3 удаляет файл из S3/B2 (используется при admin refresh=1).
+func deleteAudioFromS3(videoID string) {
+	cfg, ok := loadS3Config()
+	if !ok || videoID == "" {
+		return
+	}
+	s3KnownMu.Lock()
+	delete(s3Known, videoID)
+	s3KnownMu.Unlock()
+
+	go func() {
+		objURL := fmt.Sprintf("%s/%s/%s", cfg.endpoint, cfg.bucket, s3ObjectKey(videoID))
+		req, err := http.NewRequest(http.MethodDelete, objURL, nil)
+		if err != nil {
+			return
+		}
+		signS3Request(req, cfg, s3SHA256Hex(nil), time.Now())
+		if resp, err := s3HTTPClient.Do(req); err == nil {
+			_ = resp.Body.Close()
+		}
+	}()
+}
