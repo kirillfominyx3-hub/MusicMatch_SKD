@@ -275,6 +275,8 @@ func handlePlaylistZipDownload(w http.ResponseWriter, r *http.Request, playlistI
 			Name:     res.entryName,
 			Method:   zip.Store,
 			Modified: time.Now(),
+			NonUTF8:  false,
+			Flags:    0x800, // Явный UTF-8 флаг (Bit 11) для корректной распаковки кириллицы/японского на Android
 		}
 		entryWriter, zerr := zw.CreateHeader(hdr)
 		if zerr == nil {

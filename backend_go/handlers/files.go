@@ -61,20 +61,35 @@ func verifyFileSignature(fileID, expStr, sig string) bool {
 }
 
 func sanitizeDownloadFilename(name string) string {
-	name = filepath.Base(strings.TrimSpace(name))
+	name = strings.TrimSpace(name)
 	var sb strings.Builder
+	prevSpace := false
+	runeCount := 0
 	for _, r := range name {
-		if r == '"' || r == '\\' || r == '/' || r == '\r' || r == '\n' || r < 32 {
+		if r < 32 || r == 127 ||
+			r == '"' || r == '\\' || r == '/' || r == ':' ||
+			r == '*' || r == '?' || r == '<' || r == '>' || r == '|' ||
+			r == '\r' || r == '\n' {
 			continue
 		}
+		if r == ' ' || r == '\t' {
+			if prevSpace {
+				continue
+			}
+			prevSpace = true
+			r = ' '
+		} else {
+			prevSpace = false
+		}
+		if runeCount >= 80 {
+			break
+		}
 		sb.WriteRune(r)
+		runeCount++
 	}
-	res := strings.TrimSpace(sb.String())
+	res := strings.TrimRight(strings.TrimSpace(sb.String()), ". ")
 	if res == "" || res == "." || res == ".." {
 		return "file"
-	}
-	if len(res) > 120 {
-		res = res[:120]
 	}
 	return res
 }
