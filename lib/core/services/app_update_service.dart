@@ -18,7 +18,7 @@ import 'api_config.dart';
 import 'app_update_cache_stub.dart' if (dart.library.io) 'app_update_cache_io.dart';
 
 /// Текущая версия сборки (обновляйте при выпуске нового релиза).
-const String kAppVersion = '1.2.12';
+const String kAppVersion = '1.2.13';
 
 final appUpdateServiceProvider = Provider<AppUpdateService>((ref) {
   final baseUrl = ref.watch(apiBaseUrlProvider);

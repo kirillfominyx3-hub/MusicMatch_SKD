@@ -9,6 +9,7 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:just_audio/just_audio.dart';
+import 'package:musicmatch/mobile_features/index.dart';
 import 'package:just_audio_background/just_audio_background.dart';
 
 import '../../../core/domain/track.dart';
@@ -102,6 +103,7 @@ class PlayerNotifier extends StateNotifier<PlayerState> {
   final Ref _ref;
   final MusicService _musicService;
   final AudioPlayer _player = AudioPlayer();
+  int get androidAudioSessionId => _player.androidAudioSessionId ?? 0;
   final List<StreamSubscription<dynamic>> _subscriptions = [];
   Timer? _listeningTimer;
   int _pendingListeningSeconds = 0;
@@ -158,6 +160,7 @@ class PlayerNotifier extends StateNotifier<PlayerState> {
     _listeningTimer?.cancel();
     _listeningTimer = Timer.periodic(const Duration(seconds: 5), (_) {
       if (state.isPlaying && state.currentTrack != null && !state.isLoading) {
+        ResumePlaybackHelper.save(state.currentTrack!, _player.position);
         _pendingListeningSeconds += 5;
         if (_pendingListeningSeconds >= 30) {
           final toSend = _pendingListeningSeconds;

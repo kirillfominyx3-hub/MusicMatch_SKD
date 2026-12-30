@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../features/auth/screens/music_preferences_screen.dart';
 import '../../features/player/presentation/mini_player_bar.dart';
+import '../../features/player/presentation/player_provider.dart';
 import '../../features/player/presentation/player_keyboard_handler.dart';
 import '../../features/playlists/presentation/playlists_provider.dart';
 import '../../features/playlists/presentation/widgets/ai_playlist_sheet.dart';
@@ -16,7 +18,7 @@ import 'package:musicmatch/mobile_features/index.dart';
 
 bool _nativeBridgeInitialized = false;
 
-void _initAndroidNativeHandlers(BuildContext context) {
+void _initAndroidNativeHandlers(BuildContext context, WidgetRef ref) {
   if (_nativeBridgeInitialized) return;
   _nativeBridgeInitialized = true;
 
@@ -42,10 +44,11 @@ void _initAndroidNativeHandlers(BuildContext context) {
 
   void handleSharedText(String text) {
     if (!context.mounted) return;
+    Clipboard.setData(ClipboardData(text: text));
     final preview = text.length > 60 ? '${text.substring(0, 60)}…' : text;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text('Получено из «Поделиться»: $preview'),
+        content: Text('Скопировано из «Поделиться»: $preview'),
         action: SnackBarAction(
           label: 'Поиск',
           onPressed: () {
@@ -67,6 +70,26 @@ void _initAndroidNativeHandlers(BuildContext context) {
   AndroidNativeBridge.consumeInitialSharedText().then((t) {
     if (t != null && t.isNotEmpty) handleSharedText(t);
   });
+
+  final saved = ResumePlaybackHelper.load();
+  if (saved != null && !ref.read(playerProvider).hasTrack && context.mounted) {
+    final notifier = ref.read(playerProvider.notifier);
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        duration: const Duration(seconds: 6),
+        content: Text('Продолжить: ${saved.track.title}?'),
+        action: SnackBarAction(
+          label: 'Включить',
+          onPressed: () async {
+            await notifier.play(saved.track);
+            if (saved.position > Duration.zero) {
+              await notifier.seek(saved.position);
+            }
+          },
+        ),
+      ),
+    );
+  }
 }
 class MainScaffold extends ConsumerWidget {
   final Widget child;
@@ -125,7 +148,7 @@ class MainScaffold extends ConsumerWidget {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (context.mounted) {
           checkAndPromptStartupUpdate(context, ref);
-          _initAndroidNativeHandlers(context);
+          _initAndroidNativeHandlers(context, ref);
         }
       });
     }

@@ -39,6 +39,32 @@ Future<void> downloadTrack(
       .read(musicServiceProvider)
       .getDownloadUrl(videoId, title: '${track.artist} - ${track.title}');
 
+  final isUnmetered = await AndroidNativeBridge.isUnmeteredNetwork();
+  if (!isUnmetered && context.mounted) {
+    final allow = await showDialog<bool>(
+      context: context,
+      builder: (dlgCtx) => AlertDialog(
+        backgroundColor: const Color(0xFF141624),
+        title: const Text('Мобильный интернет', style: TextStyle(color: Colors.white)),
+        content: const Text(
+          'Сейчас используется мобильная сеть. Всё равно скачать трек?',
+          style: TextStyle(color: Colors.white70),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dlgCtx, false),
+            child: const Text('Отмена', style: TextStyle(color: Colors.white60)),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dlgCtx, true),
+            child: const Text('Скачать'),
+          ),
+        ],
+      ),
+    );
+    if (allow != true) return;
+  }
+
   if (context.mounted) {
     AppToast.info(context, 'Скачивание: ${track.title}...');
   }
@@ -437,7 +463,7 @@ Future<void> showTrackOptionsSheet(
                   title: const Text('Системный эквалайзер', style: TextStyle(color: Colors.white)),
                   onTap: () {
                     Navigator.pop(sheetCtx);
-                    AndroidNativeBridge.openSystemEqualizer();
+                    AndroidNativeBridge.openSystemEqualizer(audioSessionId: cRef.read(playerProvider.notifier).androidAudioSessionId);
                   },
                 ),
                 ListTile(
