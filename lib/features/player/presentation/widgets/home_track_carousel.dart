@@ -229,7 +229,6 @@ class _HoverTrackCardState extends ConsumerState<_HoverTrackCard> {
                                   width: 134,
                                   height: 134,
                                   memCacheWidth: 268,
-                                  memCacheHeight: 268,
                                   fit: BoxFit.cover,
                                   errorWidget: (_, __, ___) => _artFallback(),
                                 )

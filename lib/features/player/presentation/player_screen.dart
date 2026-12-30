@@ -866,7 +866,6 @@ class _PlayerAnimatedBackdropState extends State<_PlayerAnimatedBackdrop>
                         child: CachedNetworkImage(
                           imageUrl: widget.imageUrl!,
                           memCacheWidth: 160,
-                          memCacheHeight: 160,
                           fit: BoxFit.cover,
                           errorWidget: (_, __, ___) => const SizedBox.shrink(),
                         ),

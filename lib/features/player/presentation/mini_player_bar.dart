@@ -878,7 +878,6 @@ class _MiniArtwork extends StatelessWidget {
             ? CachedNetworkImage(
                 imageUrl: imageUrl!,
                 memCacheWidth: (size * 2).round(),
-                memCacheHeight: (size * 2).round(),
                 fadeInDuration: const Duration(milliseconds: 120),
                 fit: BoxFit.cover,
                 placeholder: (_, __) => _placeholder(),
