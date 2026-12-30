@@ -2,7 +2,6 @@
 // ПОЛНОЭКРАННЫЙ ПЛЕЕР (Apple Music / Spotify / Tidal style)
 // ============================================================
 
-import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:cached_network_image/cached_network_image.dart';
@@ -24,7 +23,6 @@ import 'player_provider.dart';
 import 'player_queue_sheet.dart';
 import 'track_actions_sheet.dart';
 import 'vinyl_disc_widget.dart';
-import 'widgets/home_wave_hero.dart' show currentTrackAccentProvider;
 import 'widgets/transport_bounce_button.dart';
 
 class PlayerScreen extends ConsumerStatefulWidget {
@@ -142,10 +140,9 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
         body: Stack(
           fit: StackFit.expand,
           children: [
-            // 1. Живой анимированный фон (обложка + перетекающие пятна + дыхание + виньетка)
+            // 1. Чистый фон (размытая обложка + мягкая виньетка, без цветных пятен)
             _PlayerAnimatedBackdrop(
               imageUrl: track.thumbnailUrl,
-              accentColor: ref.watch(currentTrackAccentProvider),
               isPlaying: state.isPlaying,
             ),
 
@@ -774,133 +771,33 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
 
 /// Анимированный фон плеера (Комбо: «живая» обложка + мягкое северное сияние).
 /// Размытый слой изолирован в RepaintBoundary, чтобы GPU трансформировал его в 60 FPS.
-class _PlayerAnimatedBackdrop extends StatefulWidget {
+class _PlayerAnimatedBackdrop extends StatelessWidget {
   final String? imageUrl;
-  final Color accentColor;
   final bool isPlaying;
 
   const _PlayerAnimatedBackdrop({
     required this.imageUrl,
-    required this.accentColor,
     required this.isPlaying,
   });
 
   @override
-  State<_PlayerAnimatedBackdrop> createState() =>
-      _PlayerAnimatedBackdropState();
-}
-
-class _PlayerAnimatedBackdropState extends State<_PlayerAnimatedBackdrop>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _controller;
-
-  late Widget _orbPrimary;
-  late Widget _orbSecondary;
-  late Widget _orbTertiary;
-  late Widget _orbBreathing;
-
-  @override
-  void initState() {
-    super.initState();
-    _rebuildOrbs(widget.accentColor);
-    _controller = AnimationController(
-      vsync: this,
-      duration: const Duration(seconds: 16),
-    );
-    if (widget.isPlaying) {
-      _controller.repeat();
-    }
-  }
-
-  /// Предсоздаём сферы сияния только при смене акцента (0 аллокаций Gradient/Shader на кадр).
-  void _rebuildOrbs(Color base) {
-    final hsv = HSVColor.fromColor(base);
-    final primary = hsv
-        .withSaturation((hsv.saturation * 1.35).clamp(0.62, 0.92))
-        .withValue(0.95)
-        .toColor();
-    final secondary = hsv
-        .withHue((hsv.hue + 48) % 360)
-        .withSaturation((hsv.saturation * 1.25).clamp(0.55, 0.88))
-        .withValue(0.92)
-        .toColor();
-    final tertiary = hsv
-        .withHue((hsv.hue - 42 + 360) % 360)
-        .withSaturation((hsv.saturation * 1.30).clamp(0.58, 0.90))
-        .withValue(0.88)
-        .toColor();
-
-    _orbPrimary = RepaintBoundary(
-      child: _StaticGlowOrb(
-        size: 820,
-        color: primary.withValues(alpha: 0.56),
-      ),
-    );
-    _orbSecondary = RepaintBoundary(
-      child: _StaticGlowOrb(
-        size: 760,
-        color: secondary.withValues(alpha: 0.46),
-      ),
-    );
-    _orbTertiary = RepaintBoundary(
-      child: _StaticGlowOrb(
-        size: 680,
-        color: tertiary.withValues(alpha: 0.40),
-      ),
-    );
-    _orbBreathing = RepaintBoundary(
-      child: _StaticGlowOrb(
-        size: 780,
-        color: primary.withValues(alpha: 0.48),
-      ),
-    );
-  }
-
-  @override
-  void didUpdateWidget(covariant _PlayerAnimatedBackdrop oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (widget.accentColor != oldWidget.accentColor) {
-      _rebuildOrbs(widget.accentColor);
-    }
-    if (widget.isPlaying != oldWidget.isPlaying) {
-      if (widget.isPlaying) {
-        if (!_controller.isAnimating) {
-          _controller.repeat();
-        }
-      } else {
-        if (_controller.isAnimating) {
-          _controller.stop(canceled: false);
-        }
-      }
-    }
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
-    // Статичный шелковистый блюр обложки: растеризуется ОДИН РАЗ при смене трека
-    // (НЕ трансформируется каждый кадр, поэтому WebGL не плодит FBO-текстуры в памяти GPU).
     final staticBlurredArtwork =
-        (widget.imageUrl != null && widget.imageUrl!.isNotEmpty)
+        (imageUrl != null && imageUrl!.isNotEmpty)
             ? RepaintBoundary(
                 child: AnimatedSwitcher(
                   duration: const Duration(milliseconds: 650),
                   child: SizedBox.expand(
-                    key: ValueKey(widget.imageUrl),
+                    key: ValueKey(imageUrl),
                     child: ImageFiltered(
                       imageFilter: ui.ImageFilter.blur(
-                        sigmaX: kIsWeb ? 16 : 36,
-                        sigmaY: kIsWeb ? 16 : 36,
+                        sigmaX: kIsWeb ? 18 : 36,
+                        sigmaY: kIsWeb ? 18 : 36,
                       ),
                       child: Opacity(
                         opacity: 0.42,
                         child: CachedNetworkImage(
-                          imageUrl: widget.imageUrl!,
+                          imageUrl: imageUrl!,
                           memCacheWidth: 160,
                           fit: BoxFit.cover,
                           errorWidget: (_, __, ___) => const SizedBox.shrink(),
@@ -916,152 +813,47 @@ class _PlayerAnimatedBackdropState extends State<_PlayerAnimatedBackdrop>
       child: Stack(
         fit: StackFit.expand,
         children: [
-          // 1. Глубокая ночная подложка
-          const DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [
-                  Color(0xFF140F2B),
-                  Color(0xFF0B0917),
-                  Color(0xFF06050D),
-                ],
-              ),
-            ),
-          ),
+          // 1. Чистая глубокая тёмная подложка без цветных пятен
+          const ColoredBox(color: Color(0xFF0A0A0D)),
 
-          // 2. Шелковистый размытый фон обложки (статичный слой — 0 утечек GPU)
+          // 2. Размытая обложка текущего трека
           if (staticBlurredArtwork != null)
             ClipRect(child: staticBlurredArtwork),
 
-          // 3. Живые перетекающие цветовые пятна + заметное дыхание в центре
-          ClipRect(
-            child: IgnorePointer(
-              child: AnimatedBuilder(
-                animation: _controller,
-                builder: (context, _) {
-                  final t = _controller.value * 2 * math.pi;
-                  // Заметный цикл дыхания (~4с на вдох/выдох при цикле 16с)
-                  final pulse = widget.isPlaying
-                      ? (0.5 + 0.5 * math.sin(t * 4))
-                      : 0.30;
-                  final breatheScale = 0.82 + 0.38 * pulse;
-                  final breatheOpacity = 0.42 + 0.54 * pulse;
-
-                  return Stack(
-                    children: [
-                      // Пятно 1 (левая верхняя видимая зона)
-                      Align(
-                        alignment: const Alignment(-0.62, -0.42),
-                        child: Transform.translate(
-                          offset: Offset(
-                            160 * math.cos(t),
-                            110 * math.sin(t + 0.4),
-                          ),
-                          child: _orbPrimary,
-                        ),
-                      ),
-                      // Пятно 2 (правая нижняя видимая зона)
-                      Align(
-                        alignment: const Alignment(0.62, 0.42),
-                        child: Transform.translate(
-                          offset: Offset(
-                            150 * math.sin(t + 1.5),
-                            115 * math.cos(t + 0.9),
-                          ),
-                          child: _orbSecondary,
-                        ),
-                      ),
-                      // Пятно 3 (плавающий акцент между обложкой и очередью)
-                      Align(
-                        alignment: const Alignment(0.18, -0.22),
-                        child: Transform.translate(
-                          offset: Offset(
-                            190 * math.cos(t * 2 + 2.2),
-                            120 * math.sin(t + 2.6),
-                          ),
-                          child: _orbTertiary,
-                        ),
-                      ),
-                      // Дышащее свечение за обложкой / центром
-                      Align(
-                        alignment: const Alignment(-0.22, -0.05),
-                        child: Opacity(
-                          opacity: breatheOpacity,
-                          child: Transform.scale(
-                            scale: breatheScale,
-                            child: _orbBreathing,
-                          ),
-                        ),
-                      ),
-                    ],
-                  );
-                },
-              ),
-            ),
-          ),
-
-          // 4. Лёгкий тёмный scrim — сохраняет читаемость, но не гасит цветовые пятна
+          // 3. Нейтральный тёмный scrim для читаемости текста и контролов
           DecoratedBox(
             decoration: BoxDecoration(
               gradient: LinearGradient(
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
                 colors: [
-                  const Color(0xFF090714).withValues(alpha: 0.18),
-                  const Color(0xFF090714).withValues(alpha: 0.30),
-                  const Color(0xFF080712).withValues(alpha: 0.68),
+                  const Color(0xFF0A0A0D).withValues(alpha: 0.36),
+                  const Color(0xFF0A0A0D).withValues(alpha: 0.56),
+                  const Color(0xFF08080B).withValues(alpha: 0.90),
                 ],
-                stops: const [0.0, 0.50, 1.0],
+                stops: const [0.0, 0.52, 1.0],
               ),
             ),
           ),
 
-          // 5. Мягкая радиальная виньетка по краям — собирает фокус на обложке и очереди
+          // 4. Мягкая радиальная виньетка по краям
           IgnorePointer(
             child: DecoratedBox(
               decoration: BoxDecoration(
                 gradient: RadialGradient(
                   center: const Alignment(0.0, -0.06),
-                  radius: 1.22,
+                  radius: 1.18,
                   colors: [
                     Colors.transparent,
-                    const Color(0xFF06040D).withValues(alpha: 0.18),
-                    const Color(0xFF05040B).withValues(alpha: 0.62),
+                    const Color(0xFF08080B).withValues(alpha: 0.32),
+                    const Color(0xFF060608).withValues(alpha: 0.80),
                   ],
-                  stops: const [0.48, 0.80, 1.0],
+                  stops: const [0.42, 0.76, 1.0],
                 ),
               ),
             ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _StaticGlowOrb extends StatelessWidget {
-  final double size;
-  final Color color;
-
-  const _StaticGlowOrb({required this.size, required this.color});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: size,
-      height: size,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        gradient: RadialGradient(
-          colors: [
-            color,
-            color.withValues(alpha: color.a * 0.35),
-            Colors.transparent,
-          ],
-          stops: const [0.0, 0.48, 1.0],
-        ),
       ),
     );
   }
