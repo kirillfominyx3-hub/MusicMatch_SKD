@@ -24,6 +24,7 @@ import 'player_provider.dart';
 import 'player_queue_sheet.dart';
 import 'track_actions_sheet.dart';
 import 'vinyl_disc_widget.dart';
+import 'widgets/home_wave_hero.dart' show currentTrackAccentProvider;
 import 'widgets/transport_bounce_button.dart';
 
 class PlayerScreen extends ConsumerStatefulWidget {
@@ -141,9 +142,10 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
         body: Stack(
           fit: StackFit.expand,
           children: [
-            // 1. Живой анимированный фон (живая обложка + сияние)
+            // 1. Живой анимированный фон (обложка + перетекающие пятна + дыхание + виньетка)
             _PlayerAnimatedBackdrop(
               imageUrl: track.thumbnailUrl,
+              accentColor: ref.watch(currentTrackAccentProvider),
               isPlaying: state.isPlaying,
             ),
 
@@ -774,10 +776,12 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
 /// Размытый слой изолирован в RepaintBoundary, чтобы GPU трансформировал его в 60 FPS.
 class _PlayerAnimatedBackdrop extends StatefulWidget {
   final String? imageUrl;
+  final Color accentColor;
   final bool isPlaying;
 
   const _PlayerAnimatedBackdrop({
     required this.imageUrl,
+    required this.accentColor,
     required this.isPlaying,
   });
 
@@ -790,21 +794,74 @@ class _PlayerAnimatedBackdropState extends State<_PlayerAnimatedBackdrop>
     with SingleTickerProviderStateMixin {
   late final AnimationController _controller;
 
+  late Widget _orbPrimary;
+  late Widget _orbSecondary;
+  late Widget _orbTertiary;
+  late Widget _orbBreathing;
+
   @override
   void initState() {
     super.initState();
+    _rebuildOrbs(widget.accentColor);
     _controller = AnimationController(
       vsync: this,
-      duration: const Duration(seconds: 26),
+      duration: const Duration(seconds: 22),
     );
     if (widget.isPlaying) {
       _controller.repeat();
     }
   }
 
+  /// Предсоздаём сферы сияния только при смене акцента (0 аллокаций Gradient/Shader на кадр).
+  void _rebuildOrbs(Color base) {
+    final hsv = HSVColor.fromColor(base);
+    final primary = hsv
+        .withSaturation((hsv.saturation * 1.15).clamp(0.45, 0.85))
+        .withValue(0.88)
+        .toColor();
+    final secondary = hsv
+        .withHue((hsv.hue + 44) % 360)
+        .withSaturation((hsv.saturation * 1.05).clamp(0.38, 0.78))
+        .withValue(0.82)
+        .toColor();
+    final tertiary = hsv
+        .withHue((hsv.hue - 34 + 360) % 360)
+        .withSaturation((hsv.saturation * 1.1).clamp(0.42, 0.80))
+        .withValue(0.76)
+        .toColor();
+
+    _orbPrimary = RepaintBoundary(
+      child: _StaticGlowOrb(
+        size: 680,
+        color: primary.withValues(alpha: 0.34),
+      ),
+    );
+    _orbSecondary = RepaintBoundary(
+      child: _StaticGlowOrb(
+        size: 620,
+        color: secondary.withValues(alpha: 0.26),
+      ),
+    );
+    _orbTertiary = RepaintBoundary(
+      child: _StaticGlowOrb(
+        size: 520,
+        color: tertiary.withValues(alpha: 0.22),
+      ),
+    );
+    _orbBreathing = RepaintBoundary(
+      child: _StaticGlowOrb(
+        size: 760,
+        color: primary.withValues(alpha: 0.24),
+      ),
+    );
+  }
+
   @override
   void didUpdateWidget(covariant _PlayerAnimatedBackdrop oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (widget.accentColor != oldWidget.accentColor) {
+      _rebuildOrbs(widget.accentColor);
+    }
     if (widget.isPlaying != oldWidget.isPlaying) {
       if (widget.isPlaying) {
         if (!_controller.isAnimating) {
@@ -824,27 +881,6 @@ class _PlayerAnimatedBackdropState extends State<_PlayerAnimatedBackdrop>
     super.dispose();
   }
 
-  // Статичные предсозданные сферы сияния (0 аллокаций Gradient/Shader на кадр —
-  // чтобы процесс GPU в Firefox не раздувался в WebGL).
-  static final Widget _orbViolet = RepaintBoundary(
-    child: _StaticGlowOrb(
-      size: 620,
-      color: const Color(0xFF7C4DFF).withValues(alpha: 0.28),
-    ),
-  );
-  static final Widget _orbCyan = RepaintBoundary(
-    child: _StaticGlowOrb(
-      size: 560,
-      color: Colors.white70.withValues(alpha: 0.20),
-    ),
-  );
-  static final Widget _orbMagenta = RepaintBoundary(
-    child: _StaticGlowOrb(
-      size: 460,
-      color: const Color(0xFFE040FB).withValues(alpha: 0.16),
-    ),
-  );
-
   @override
   Widget build(BuildContext context) {
     // Статичный шелковистый блюр обложки: растеризуется ОДИН РАЗ при смене трека
@@ -858,11 +894,11 @@ class _PlayerAnimatedBackdropState extends State<_PlayerAnimatedBackdrop>
                     key: ValueKey(widget.imageUrl),
                     child: ImageFiltered(
                       imageFilter: ui.ImageFilter.blur(
-                        sigmaX: kIsWeb ? 14 : 32,
-                        sigmaY: kIsWeb ? 14 : 32,
+                        sigmaX: kIsWeb ? 16 : 36,
+                        sigmaY: kIsWeb ? 16 : 36,
                       ),
                       child: Opacity(
-                        opacity: 0.44,
+                        opacity: 0.42,
                         child: CachedNetworkImage(
                           imageUrl: widget.imageUrl!,
                           memCacheWidth: 160,
@@ -899,43 +935,64 @@ class _PlayerAnimatedBackdropState extends State<_PlayerAnimatedBackdrop>
           if (staticBlurredArtwork != null)
             ClipRect(child: staticBlurredArtwork),
 
-          // 3. Мягкие световые волны сияния (только Transform.translate статичных текстур — 0 аллокаций)
+          // 3. Живые перетекающие цветовые пятна + мягкое дыхание в центре
           ClipRect(
             child: IgnorePointer(
               child: AnimatedBuilder(
                 animation: _controller,
                 builder: (context, _) {
                   final t = _controller.value * 2 * math.pi;
+                  // Плавный цикл дыхания (~4.4с на вдох/выдох при цикле 22с)
+                  final pulse = widget.isPlaying
+                      ? (0.5 + 0.5 * math.sin(t * 5))
+                      : 0.25;
+                  final breatheScale = 0.90 + 0.18 * pulse;
+                  final breatheOpacity = 0.48 + 0.44 * pulse;
+
                   return Stack(
                     children: [
+                      // Пятно 1 (верхний левый сектор)
                       Align(
                         alignment: Alignment.topLeft,
                         child: Transform.translate(
                           offset: Offset(
-                            -120 + 90 * math.cos(t),
-                            -120 + 60 * math.sin(t),
+                            -140 + 130 * math.cos(t),
+                            -120 + 90 * math.sin(t * 1.0 + 0.4),
                           ),
-                          child: _orbViolet,
+                          child: _orbPrimary,
                         ),
                       ),
+                      // Пятно 2 (нижний правый сектор)
                       Align(
                         alignment: Alignment.bottomRight,
                         child: Transform.translate(
                           offset: Offset(
-                            120 + 80 * math.sin(t + 1.4),
-                            120 + 60 * math.cos(t + 0.8),
+                            140 + 120 * math.sin(t + 1.5),
+                            120 + 90 * math.cos(t + 0.9),
                           ),
-                          child: _orbCyan,
+                          child: _orbSecondary,
                         ),
                       ),
+                      // Пятно 3 (плавающий акцент в середине)
                       Align(
                         alignment: Alignment.center,
                         child: Transform.translate(
                           offset: Offset(
-                            100 * math.cos(t * 2 + 2.2),
-                            70 * math.sin(t + 2.6),
+                            160 * math.cos(t * 2 + 2.2),
+                            95 * math.sin(t + 2.6),
                           ),
-                          child: _orbMagenta,
+                          child: _orbTertiary,
+                        ),
+                      ),
+                      // Дышащее свечение за обложкой / центром
+                      Align(
+                        alignment: const Alignment(-0.22, -0.05),
+                        child: Opacity(
+                          opacity: breatheOpacity,
+                          child: Transform.scale(
+                            scale: breatheScale,
+                            child: _orbBreathing,
+                          ),
                         ),
                       ),
                     ],
@@ -952,11 +1009,29 @@ class _PlayerAnimatedBackdropState extends State<_PlayerAnimatedBackdrop>
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
                 colors: [
-                  const Color(0xFF090714).withValues(alpha: 0.36),
-                  const Color(0xFF090714).withValues(alpha: 0.54),
-                  const Color(0xFF080712).withValues(alpha: 0.88),
+                  const Color(0xFF090714).withValues(alpha: 0.30),
+                  const Color(0xFF090714).withValues(alpha: 0.46),
+                  const Color(0xFF080712).withValues(alpha: 0.84),
                 ],
                 stops: const [0.0, 0.52, 1.0],
+              ),
+            ),
+          ),
+
+          // 5. Мягкая радиальная виньетка по краям — собирает фокус на обложке и очереди
+          IgnorePointer(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: RadialGradient(
+                  center: const Alignment(0.0, -0.08),
+                  radius: 1.18,
+                  colors: [
+                    Colors.transparent,
+                    const Color(0xFF06040D).withValues(alpha: 0.28),
+                    const Color(0xFF05040B).withValues(alpha: 0.78),
+                  ],
+                  stops: const [0.42, 0.76, 1.0],
+                ),
               ),
             ),
           ),
