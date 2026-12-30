@@ -805,7 +805,7 @@ class _PlayerAnimatedBackdropState extends State<_PlayerAnimatedBackdrop>
     _rebuildOrbs(widget.accentColor);
     _controller = AnimationController(
       vsync: this,
-      duration: const Duration(seconds: 22),
+      duration: const Duration(seconds: 16),
     );
     if (widget.isPlaying) {
       _controller.repeat();
@@ -816,42 +816,42 @@ class _PlayerAnimatedBackdropState extends State<_PlayerAnimatedBackdrop>
   void _rebuildOrbs(Color base) {
     final hsv = HSVColor.fromColor(base);
     final primary = hsv
-        .withSaturation((hsv.saturation * 1.15).clamp(0.45, 0.85))
-        .withValue(0.88)
+        .withSaturation((hsv.saturation * 1.35).clamp(0.62, 0.92))
+        .withValue(0.95)
         .toColor();
     final secondary = hsv
-        .withHue((hsv.hue + 44) % 360)
-        .withSaturation((hsv.saturation * 1.05).clamp(0.38, 0.78))
-        .withValue(0.82)
+        .withHue((hsv.hue + 48) % 360)
+        .withSaturation((hsv.saturation * 1.25).clamp(0.55, 0.88))
+        .withValue(0.92)
         .toColor();
     final tertiary = hsv
-        .withHue((hsv.hue - 34 + 360) % 360)
-        .withSaturation((hsv.saturation * 1.1).clamp(0.42, 0.80))
-        .withValue(0.76)
+        .withHue((hsv.hue - 42 + 360) % 360)
+        .withSaturation((hsv.saturation * 1.30).clamp(0.58, 0.90))
+        .withValue(0.88)
         .toColor();
 
     _orbPrimary = RepaintBoundary(
       child: _StaticGlowOrb(
-        size: 680,
-        color: primary.withValues(alpha: 0.34),
+        size: 820,
+        color: primary.withValues(alpha: 0.56),
       ),
     );
     _orbSecondary = RepaintBoundary(
       child: _StaticGlowOrb(
-        size: 620,
-        color: secondary.withValues(alpha: 0.26),
+        size: 760,
+        color: secondary.withValues(alpha: 0.46),
       ),
     );
     _orbTertiary = RepaintBoundary(
       child: _StaticGlowOrb(
-        size: 520,
-        color: tertiary.withValues(alpha: 0.22),
+        size: 680,
+        color: tertiary.withValues(alpha: 0.40),
       ),
     );
     _orbBreathing = RepaintBoundary(
       child: _StaticGlowOrb(
-        size: 760,
-        color: primary.withValues(alpha: 0.24),
+        size: 780,
+        color: primary.withValues(alpha: 0.48),
       ),
     );
   }
@@ -935,51 +935,51 @@ class _PlayerAnimatedBackdropState extends State<_PlayerAnimatedBackdrop>
           if (staticBlurredArtwork != null)
             ClipRect(child: staticBlurredArtwork),
 
-          // 3. Живые перетекающие цветовые пятна + мягкое дыхание в центре
+          // 3. Живые перетекающие цветовые пятна + заметное дыхание в центре
           ClipRect(
             child: IgnorePointer(
               child: AnimatedBuilder(
                 animation: _controller,
                 builder: (context, _) {
                   final t = _controller.value * 2 * math.pi;
-                  // Плавный цикл дыхания (~4.4с на вдох/выдох при цикле 22с)
+                  // Заметный цикл дыхания (~4с на вдох/выдох при цикле 16с)
                   final pulse = widget.isPlaying
-                      ? (0.5 + 0.5 * math.sin(t * 5))
-                      : 0.25;
-                  final breatheScale = 0.90 + 0.18 * pulse;
-                  final breatheOpacity = 0.48 + 0.44 * pulse;
+                      ? (0.5 + 0.5 * math.sin(t * 4))
+                      : 0.30;
+                  final breatheScale = 0.82 + 0.38 * pulse;
+                  final breatheOpacity = 0.42 + 0.54 * pulse;
 
                   return Stack(
                     children: [
-                      // Пятно 1 (верхний левый сектор)
+                      // Пятно 1 (левая верхняя видимая зона)
                       Align(
-                        alignment: Alignment.topLeft,
+                        alignment: const Alignment(-0.62, -0.42),
                         child: Transform.translate(
                           offset: Offset(
-                            -140 + 130 * math.cos(t),
-                            -120 + 90 * math.sin(t * 1.0 + 0.4),
+                            160 * math.cos(t),
+                            110 * math.sin(t + 0.4),
                           ),
                           child: _orbPrimary,
                         ),
                       ),
-                      // Пятно 2 (нижний правый сектор)
+                      // Пятно 2 (правая нижняя видимая зона)
                       Align(
-                        alignment: Alignment.bottomRight,
+                        alignment: const Alignment(0.62, 0.42),
                         child: Transform.translate(
                           offset: Offset(
-                            140 + 120 * math.sin(t + 1.5),
-                            120 + 90 * math.cos(t + 0.9),
+                            150 * math.sin(t + 1.5),
+                            115 * math.cos(t + 0.9),
                           ),
                           child: _orbSecondary,
                         ),
                       ),
-                      // Пятно 3 (плавающий акцент в середине)
+                      // Пятно 3 (плавающий акцент между обложкой и очередью)
                       Align(
-                        alignment: Alignment.center,
+                        alignment: const Alignment(0.18, -0.22),
                         child: Transform.translate(
                           offset: Offset(
-                            160 * math.cos(t * 2 + 2.2),
-                            95 * math.sin(t + 2.6),
+                            190 * math.cos(t * 2 + 2.2),
+                            120 * math.sin(t + 2.6),
                           ),
                           child: _orbTertiary,
                         ),
@@ -1002,18 +1002,18 @@ class _PlayerAnimatedBackdropState extends State<_PlayerAnimatedBackdrop>
             ),
           ),
 
-          // 4. Тёмный градиентный scrim для идеальной читаемости текста и контролов
+          // 4. Лёгкий тёмный scrim — сохраняет читаемость, но не гасит цветовые пятна
           DecoratedBox(
             decoration: BoxDecoration(
               gradient: LinearGradient(
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
                 colors: [
+                  const Color(0xFF090714).withValues(alpha: 0.18),
                   const Color(0xFF090714).withValues(alpha: 0.30),
-                  const Color(0xFF090714).withValues(alpha: 0.46),
-                  const Color(0xFF080712).withValues(alpha: 0.84),
+                  const Color(0xFF080712).withValues(alpha: 0.68),
                 ],
-                stops: const [0.0, 0.52, 1.0],
+                stops: const [0.0, 0.50, 1.0],
               ),
             ),
           ),
@@ -1023,14 +1023,14 @@ class _PlayerAnimatedBackdropState extends State<_PlayerAnimatedBackdrop>
             child: DecoratedBox(
               decoration: BoxDecoration(
                 gradient: RadialGradient(
-                  center: const Alignment(0.0, -0.08),
-                  radius: 1.18,
+                  center: const Alignment(0.0, -0.06),
+                  radius: 1.22,
                   colors: [
                     Colors.transparent,
-                    const Color(0xFF06040D).withValues(alpha: 0.28),
-                    const Color(0xFF05040B).withValues(alpha: 0.78),
+                    const Color(0xFF06040D).withValues(alpha: 0.18),
+                    const Color(0xFF05040B).withValues(alpha: 0.62),
                   ],
-                  stops: const [0.42, 0.76, 1.0],
+                  stops: const [0.48, 0.80, 1.0],
                 ),
               ),
             ),
