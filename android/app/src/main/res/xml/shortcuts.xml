@@ -3,8 +3,8 @@
     <shortcut
         android:shortcutId="wave"
         android:enabled="true"
-        android:shortcutShortLabel="Волна"
-        android:shortcutLongLabel="Запустить Мою Волну">
+        android:shortcutShortLabel="@string/shortcut_wave_short"
+        android:shortcutLongLabel="@string/shortcut_wave_long">
         <intent
             android:action="android.intent.action.VIEW"
             android:targetPackage="com.musicmatch.musicmatch"
@@ -15,8 +15,8 @@
     <shortcut
         android:shortcutId="offline"
         android:enabled="true"
-        android:shortcutShortLabel="Оффлайн"
-        android:shortcutLongLabel="Открыть оффлайн-музыку">
+        android:shortcutShortLabel="@string/shortcut_offline_short"
+        android:shortcutLongLabel="@string/shortcut_offline_long">
         <intent
             android:action="android.intent.action.VIEW"
             android:targetPackage="com.musicmatch.musicmatch"
@@ -27,8 +27,8 @@
     <shortcut
         android:shortcutId="liked"
         android:enabled="true"
-        android:shortcutShortLabel="Любимые"
-        android:shortcutLongLabel="Открыть любимые треки">
+        android:shortcutShortLabel="@string/shortcut_liked_short"
+        android:shortcutLongLabel="@string/shortcut_liked_long">
         <intent
             android:action="android.intent.action.VIEW"
             android:targetPackage="com.musicmatch.musicmatch"
@@ -39,8 +39,8 @@
     <shortcut
         android:shortcutId="search"
         android:enabled="true"
-        android:shortcutShortLabel="Поиск"
-        android:shortcutLongLabel="Поиск музыки">
+        android:shortcutShortLabel="@string/shortcut_search_short"
+        android:shortcutLongLabel="@string/shortcut_search_long">
         <intent
             android:action="android.intent.action.VIEW"
             android:targetPackage="com.musicmatch.musicmatch"

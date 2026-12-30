@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="shortcut_wave_short">Волна</string>
+    <string name="shortcut_wave_long">Запустить Мою Волну</string>
+    <string name="shortcut_offline_short">Оффлайн</string>
+    <string name="shortcut_offline_long">Открыть оффлайн-музыку</string>
+    <string name="shortcut_liked_short">Любимые</string>
+    <string name="shortcut_liked_long">Открыть любимые треки</string>
+    <string name="shortcut_search_short">Поиск</string>
+    <string name="shortcut_search_long">Поиск музыки</string>
+</resources>
