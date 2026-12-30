@@ -17,59 +17,6 @@ Future<void> showAiPlaylistGeneratorSheet(BuildContext context) {
   );
 }
 
-class _MoodPreset {
-  final String emoji;
-  final String label;
-  final String prompt;
-  final List<Color> colors;
-
-  const _MoodPreset({
-    required this.emoji,
-    required this.label,
-    required this.prompt,
-    required this.colors,
-  });
-}
-
-const _moodPresets = <_MoodPreset>[
-  _MoodPreset(
-    emoji: '🌙',
-    label: 'Ночная поездка',
-    prompt: 'ночная поездка по пустому городу, синтвейв и атмосферный фонк',
-    colors: [Color(0xFF7C4DFF), Color(0xFF00C2FF)],
-  ),
-  _MoodPreset(
-    emoji: '🔥',
-    label: 'Зал и драйв',
-    prompt: 'мощная энергичная музыка для тренировки в зале, бас и драйв',
-    colors: [Color(0xFFFF2E63), Color(0xFFFF7A18)],
-  ),
-  _MoodPreset(
-    emoji: '🌧️',
-    label: 'Дождь и Lo-Fi',
-    prompt: 'спокойный lo-fi и мягкая электроника для вечера под дождём',
-    colors: [Color(0xFF14B8A6), Color(0xFF6366F1)],
-  ),
-  _MoodPreset(
-    emoji: '🎧',
-    label: 'Фокус и работа',
-    prompt: 'ненавязчивая электроника и инструментал для глубокой концентрации',
-    colors: [Color(0xFF06B6D4), Color(0xFF2563EB)],
-  ),
-  _MoodPreset(
-    emoji: '☕',
-    label: 'Утренний инди',
-    prompt: 'лёгкий инди-рок и тёплый поп для хорошего утра',
-    colors: [Color(0xFFF59E0B), Color(0xFFEC4899)],
-  ),
-  _MoodPreset(
-    emoji: '🖤',
-    label: 'Грустный пост-панк',
-    prompt: 'атмосферный русский пост-панк и меланхоличная альтернатива',
-    colors: [Color(0xFF64748B), Color(0xFF7C3AED)],
-  ),
-];
-
 class _AiPlaylistGeneratorSheet extends ConsumerStatefulWidget {
   const _AiPlaylistGeneratorSheet();
 
@@ -254,8 +201,6 @@ class _AiPlaylistGeneratorSheetState
                         children: [
                           _buildPromptSection(),
                           const SizedBox(height: 14),
-                          _buildMoodPresets(),
-                          const SizedBox(height: 14),
                           _buildTastesToggle(),
                           if (_error != null) ...[
                             const SizedBox(height: 14),
@@ -410,44 +355,6 @@ class _AiPlaylistGeneratorSheetState
             child: const Icon(Icons.auto_awesome_rounded, size: 19),
           ),
         ),
-      ],
-    );
-  }
-
-  Widget _buildMoodPresets() {
-    return Wrap(
-      spacing: 8,
-      runSpacing: 8,
-      children: [
-        for (final preset in _moodPresets)
-          GestureDetector(
-            onTap: _generating ? null : () => _generate(preset.prompt),
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-              decoration: BoxDecoration(
-                color: const Color(0xFF18181F),
-                borderRadius: BorderRadius.circular(10),
-                border: Border.all(
-                  color: Colors.white.withValues(alpha: 0.08),
-                ),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(preset.emoji, style: const TextStyle(fontSize: 13)),
-                  const SizedBox(width: 6),
-                  Text(
-                    preset.label,
-                    style: TextStyle(
-                      color: Colors.white.withValues(alpha: 0.88),
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
       ],
     );
   }
