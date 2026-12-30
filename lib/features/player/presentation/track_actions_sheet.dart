@@ -393,6 +393,30 @@ Future<void> showTrackOptionsSheet(
                   },
                 ),
                 ListTile(
+                  leading: const Icon(Icons.speed_rounded, color: Colors.white70),
+                  title: const Text('Скорость и тон', style: TextStyle(color: Colors.white)),
+                  onTap: () {
+                    Navigator.pop(sheetCtx);
+                    showPlaybackSpeedSheet(context);
+                  },
+                ),
+                ListTile(
+                  leading: const Icon(Icons.bookmark_outline_rounded, color: Colors.white70),
+                  title: const Text('Закладки по времени', style: TextStyle(color: Colors.white)),
+                  onTap: () {
+                    Navigator.pop(sheetCtx);
+                    showTimecodeBookmarksSheet(context, track);
+                  },
+                ),
+                ListTile(
+                  leading: const Icon(Icons.directions_car_outlined, color: Colors.white70),
+                  title: const Text('Режим «В дороге»', style: TextStyle(color: Colors.white)),
+                  onTap: () {
+                    Navigator.pop(sheetCtx);
+                    Navigator.of(context).push(MaterialPageRoute(builder: (_) => const DriveModeScreen()));
+                  },
+                ),
+                ListTile(
                   leading: const Icon(Icons.bedtime_outlined, color: Colors.white70),
                   title: const Text('Таймер сна', style: TextStyle(color: Colors.white)),
                   onTap: () {

@@ -3,3 +3,8 @@ export 'sleep_timer/sleep_timer_provider.dart';
 export 'sleep_timer/sleep_timer_sheet.dart';
 export 'listening_history/listening_history_screen.dart';
 export 'offline_progress_banner/offline_progress_banner.dart';
+export 'playback_speed/playback_speed_sheet.dart';
+export 'lyrics_offline_cache/lyrics_offline_cache.dart';
+export 'timecode_bookmarks/timecode_bookmarks_sheet.dart';
+export 'drive_mode/drive_mode_screen.dart';
+export 'settings_backup/settings_backup_sheet.dart';

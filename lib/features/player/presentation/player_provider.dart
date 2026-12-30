@@ -588,6 +588,15 @@ class PlayerNotifier extends StateNotifier<PlayerState> {
     }
   }
 
+  Future<void> setSpeed(double speed) async {
+    await _player.setSpeed(speed.clamp(0.5, 2.0));
+  }
+
+  Future<void> setPitch(double pitch) async {
+    if (kIsWeb) return;
+    await _player.setPitch(pitch.clamp(0.5, 2.0));
+  }
+
   @override
   void dispose() {
     for (final sub in _subscriptions) {

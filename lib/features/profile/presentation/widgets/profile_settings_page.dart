@@ -426,6 +426,18 @@ class _ProfileSettingsPageState extends ConsumerState<ProfileSettingsPage> {
                     ),
                     onTap: _resetAllPreferences,
                   ),
+                  ListTile(
+                    leading: const Icon(
+                      Icons.backup_outlined,
+                      color: Colors.white70,
+                      size: 20,
+                    ),
+                    title: const Text(
+                      'Бэкап настроек (JSON)',
+                      style: TextStyle(color: Colors.white, fontSize: 14),
+                    ),
+                    onTap: () => showSettingsBackupSheet(context),
+                  ),
                 ],
               ),
               const SizedBox(height: 20),
