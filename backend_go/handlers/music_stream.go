@@ -1539,12 +1539,23 @@ func MusicPrewarmHandler(w http.ResponseWriter, r *http.Request) {
 			streamCacheMu.RUnlock()
 		}
 		if !alreadyCached {
+			// Под высокой нагрузкой (100+ онлайн) не забиваем слоты yt-dlp фоновым прогревом —
+			// оставляем минимум 3 слота свободными для живых кликов пользователей.
+			if len(ytdlpSem) >= cap(ytdlpSem)-3 {
+				w.Header().Set("Content-Type", "application/json")
+				w.WriteHeader(http.StatusOK)
+				json.NewEncoder(w).Encode(map[string]bool{"queued": false})
+				return
+			}
 			queued = true
 			go func(id, title, artist string) {
 				// Уступаем приоритет текущему живому воспроизведению пользователя
 				deadline := time.Now().Add(6 * time.Second)
 				for atomic.LoadInt32(&activeUserStreams) > 0 && time.Now().Before(deadline) {
 					time.Sleep(250 * time.Millisecond)
+				}
+				if len(ytdlpSem) >= cap(ytdlpSem)-3 {
+					return
 				}
 				// Строгий exact-режим при предзагрузке, чтобы никогда не закэшировать подменённый трек под чужим ID
 				_, _ = extractAudioURLWithOptions(id, title, artist, false)

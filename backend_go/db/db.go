@@ -20,8 +20,8 @@ func InitDB(dataSourceName string) error {
 		return fmt.Errorf("ошибка открытия БД: %w", err)
 	}
 
-	// Оптимизация SQLite для многопоточного чтения и записи (WAL mode + busy_timeout)
-	if _, err := DB.Exec("PRAGMA journal_mode=WAL; PRAGMA synchronous=NORMAL; PRAGMA busy_timeout=5000;"); err != nil {
+	// Оптимизация SQLite под высокую нагрузку (WAL mode, busy_timeout, 64MB page cache, temp в RAM, mmap)
+	if _, err := DB.Exec("PRAGMA journal_mode=WAL; PRAGMA synchronous=NORMAL; PRAGMA busy_timeout=5000; PRAGMA cache_size=-64000; PRAGMA temp_store=MEMORY; PRAGMA mmap_size=268435456;"); err != nil {
 		log.Printf("Предупреждение PRAGMA WAL: %v", err)
 	}
 	DB.SetMaxOpenConns(1)

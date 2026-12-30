@@ -3,7 +3,7 @@ import { ACTIVITY_HTML } from './worker_activity.js';
 const API_ORIGIN = 'https://musicmatch-api-production-eda6995b.up.railway.app';
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const url = new URL(request.url);
     const isLocal = url.hostname === 'localhost' || url.hostname === '127.0.0.1';
     if (!isLocal && (url.protocol === 'http:' || url.hostname === 'www.musicmatch.bond')) {
@@ -188,6 +188,33 @@ export default {
         });
       }
 
+      // Cloudflare Edge Cache для публичных GET-ответов (ленты, подсказки, обложки),
+      // чтобы 100+ одновременных пользователей обслуживались с CDN без нагрузки на Railway.
+      const edgeCacheTTL =
+        request.method === 'GET' && !request.headers.get('Range')
+          ? targetPath === '/music/artwork'
+            ? 86400
+            : targetPath === '/music/trending' ||
+                targetPath === '/music/vk-hits' ||
+                targetPath === '/music/soundcloud-viral' ||
+                targetPath === '/music/recommendations'
+              ? 120
+              : targetPath === '/music/suggest' && !request.headers.get('Authorization')
+                ? 60
+                : 0
+          : 0;
+      const cacheKey = edgeCacheTTL > 0 ? new Request(url.toString(), { method: 'GET' }) : null;
+      if (cacheKey) {
+        const hit = await caches.default.match(cacheKey);
+        if (hit) {
+          const hitHeaders = new Headers(hit.headers);
+          hitHeaders.set('Access-Control-Allow-Origin', url.origin);
+          hitHeaders.set('Vary', 'Origin');
+          hitHeaders.set('X-Edge-Cache', 'HIT');
+          return new Response(hit.body, { status: hit.status, headers: hitHeaders });
+        }
+      }
+
       const headers = new Headers(request.headers);
       headers.delete('host');
       headers.delete('cf-connecting-ip');
@@ -211,6 +238,15 @@ export default {
         respHeaders.set('Access-Control-Expose-Headers', 'Content-Range, Accept-Ranges, Content-Length');
 
         const nullBody = [101, 204, 205, 304].includes(resp.status);
+        if (cacheKey && !nullBody && resp.status === 200) {
+          const cacheHeaders = new Headers(respHeaders);
+          cacheHeaders.set('Cache-Control', `public, max-age=${edgeCacheTTL}, s-maxage=${edgeCacheTTL}`);
+          cacheHeaders.delete('Set-Cookie');
+          const outResp = new Response(resp.body, { status: resp.status, headers: cacheHeaders });
+          outResp.headers.set('X-Edge-Cache', 'MISS');
+          ctx.waitUntil(caches.default.put(cacheKey, outResp.clone()));
+          return outResp;
+        }
         return new Response(nullBody ? null : resp.body, {
           status: resp.status,
           statusText: resp.statusText,
