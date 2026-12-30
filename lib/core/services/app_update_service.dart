@@ -15,6 +15,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'api_config.dart';
+import 'app_update_cache_stub.dart' if (dart.library.io) 'app_update_cache_io.dart';
 
 /// Текущая версия сборки (обновляйте при выпуске нового релиза).
 const String kAppVersion = '1.2.9';
@@ -136,6 +137,15 @@ class AppUpdateService {
     return launchUrl(uri, mode: LaunchMode.externalApplication);
   }
 
+  /// Возвращает путь к уже скачанному APK для [version], если файл цел.
+  Future<String?> getCachedApkPath(String version) async {
+    if (kIsWeb) return null;
+    final dir = await getTemporaryDirectory();
+    final safeVer = version.replaceAll(RegExp(r'[^0-9A-Za-z._-]'), '_');
+    final destPath = '${dir.path}/musicmatch_update_$safeVer.apk';
+    return findCachedApkFile(destPath);
+  }
+
   /// Скачивает APK прямо в кэш приложения с прогрессом (без браузера!).
   Future<String> downloadApkToCache({
     required String url,
@@ -146,6 +156,8 @@ class AppUpdateService {
     final dir = await getTemporaryDirectory();
     final safeVer = version.replaceAll(RegExp(r'[^0-9A-Za-z._-]'), '_');
     final destPath = '${dir.path}/musicmatch_update_$safeVer.apk';
+    final cached = await findCachedApkFile(destPath);
+    if (cached != null) return cached;
     final downloadDio = Dio(
       BaseOptions(
         connectTimeout: const Duration(seconds: 20),
@@ -210,6 +222,25 @@ class _AppUpdateDialogState extends State<_AppUpdateDialog> {
   String? _statusMessage;
   String? _errorMessage;
   CancelToken? _cancelToken;
+
+  @override
+  void initState() {
+    super.initState();
+    _checkExistingApk();
+  }
+
+  Future<void> _checkExistingApk() async {
+    if (kIsWeb) return;
+    final existing =
+        await widget.service.getCachedApkPath(widget.info.latestVersion);
+    if (existing != null && mounted) {
+      setState(() {
+        _downloadedApkPath = existing;
+        _progress = 1.0;
+        _statusMessage = 'Обновление уже скачано — готово к установке.';
+      });
+    }
+  }
 
   @override
   void dispose() {

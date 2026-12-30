@@ -822,9 +822,15 @@ class _UpdateCenterCardState extends ConsumerState<_UpdateCenterCard> {
                   const SizedBox(width: 10),
                   Expanded(
                     child: FilledButton.icon(
-                      onPressed: () => service.openDownload(
-                        info?.downloadUrl ?? service.permanentDownloadUrl,
-                      ),
+                      onPressed: _checking
+                          ? null
+                          : () {
+                              if (info != null) {
+                                showAppUpdateDialog(context, service, info);
+                              } else {
+                                _checkUpdates();
+                              }
+                            },
                       style: FilledButton.styleFrom(
                         backgroundColor: hasUpdate
                             ? const Color(0xFF10B981)
