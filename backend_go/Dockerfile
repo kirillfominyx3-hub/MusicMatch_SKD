@@ -28,7 +28,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     unzip \
     tzdata \
     && rm -rf /var/lib/apt/lists/* \
-    && pip3 install --no-cache-dir --break-system-packages -U --pre "yt-dlp[default,curl-cffi]" \
+    && pip3 install --no-cache-dir --break-system-packages -U --pre "yt-dlp[default,curl-cffi,deno]" \
     && curl -fsSL https://github.com/jim60105/bgutil-ytdlp-pot-provider-rs/releases/latest/download/bgutil-pot-linux-x86_64 -o /usr/local/bin/bgutil-pot \
     && chmod a+rx /usr/local/bin/bgutil-pot \
     && mkdir -p /etc/yt-dlp/plugins/bgutil-ytdlp-pot-provider /root/.config/yt-dlp \
