@@ -218,17 +218,26 @@ class _HoverTrackCardState extends ConsumerState<_HoverTrackCard> {
                     borderRadius: BorderRadius.circular(10),
                     child: Stack(
                       children: [
-                        hasArt
-                            ? CachedNetworkImage(
-                                imageUrl: track.thumbnailUrl!,
-                                width: 134,
-                                height: 134,
-                                memCacheWidth: 268,
-                                memCacheHeight: 268,
-                                fit: BoxFit.cover,
-                                errorWidget: (_, __, ___) => _artFallback(),
-                              )
-                            : _artFallback(),
+                        () {
+                          final isLetterboxedYtThumb = hasArt &&
+                              (track.thumbnailUrl!.contains('i.ytimg.com/vi/') ||
+                                  track.thumbnailUrl!.contains('img.youtube.com/vi/')) &&
+                              !track.thumbnailUrl!.contains('maxresdefault');
+                          final img = hasArt
+                              ? CachedNetworkImage(
+                                  imageUrl: track.thumbnailUrl!,
+                                  width: 134,
+                                  height: 134,
+                                  memCacheWidth: 268,
+                                  memCacheHeight: 268,
+                                  fit: BoxFit.cover,
+                                  errorWidget: (_, __, ___) => _artFallback(),
+                                )
+                              : _artFallback();
+                          return isLetterboxedYtThumb
+                              ? Transform.scale(scale: 1.36, child: img)
+                              : img;
+                        }(),
                         if (track.isPreview)
                           Positioned(
                             left: 6,
