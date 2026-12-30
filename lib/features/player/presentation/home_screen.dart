@@ -3,6 +3,7 @@
 // ============================================================
 
 import 'package:flutter/material.dart';
+import '../../../core/presentation/main_scaffold.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:go_router/go_router.dart';
@@ -65,6 +66,16 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       }
     }
     _loadData();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final shared = ref.read(pendingSharedSearchProvider);
+      if (shared != null && shared.trim().isNotEmpty) {
+        final q = shared.trim();
+        ref.read(pendingSharedSearchProvider.notifier).state = null;
+        _searchCtrl.text = q;
+        _runSearch(q);
+      }
+    });
   }
 
   @override
@@ -600,6 +611,14 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
+    ref.listen<String?>(pendingSharedSearchProvider, (prev, next) {
+      if (next != null && next.trim().isNotEmpty && mounted) {
+        final q = next.trim();
+        ref.read(pendingSharedSearchProvider.notifier).state = null;
+        _searchCtrl.text = q;
+        _runSearch(q);
+      }
+    });
     ref.listen<bool>(needsTasteOnboardingProvider, (prev, next) {
       if (prev == true && next == false && mounted) {
         setState(() {
@@ -1285,6 +1304,7 @@ class _LivingGreetingTextState extends ConsumerState<_LivingGreetingText>
 
   @override
   Widget build(BuildContext context) {
+    
     final accent = ref.watch(currentTrackAccentProvider);
     final softAccent = Color.lerp(Colors.white, accent, 0.35) ?? Colors.white;
     final mutedWhite = Colors.white.withValues(alpha: 0.72);

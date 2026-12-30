@@ -16,6 +16,8 @@ import 'liquid_glass.dart';
 import 'package:musicmatch/mobile_features/index.dart';
 
 
+final pendingSharedSearchProvider = StateProvider<String?>((ref) => null);
+
 bool _nativeBridgeInitialized = false;
 
 void _initAndroidNativeHandlers(BuildContext context, WidgetRef ref) {
@@ -44,19 +46,11 @@ void _initAndroidNativeHandlers(BuildContext context, WidgetRef ref) {
 
   void handleSharedText(String text) {
     if (!context.mounted) return;
-    Clipboard.setData(ClipboardData(text: text));
-    final preview = text.length > 60 ? '${text.substring(0, 60)}…' : text;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('Скопировано из «Поделиться»: $preview'),
-        action: SnackBarAction(
-          label: 'Поиск',
-          onPressed: () {
-            if (context.mounted) context.go('/search');
-          },
-        ),
-      ),
-    );
+    final trimmed = text.trim();
+    if (trimmed.isEmpty) return;
+    Clipboard.setData(ClipboardData(text: trimmed));
+    ref.read(pendingSharedSearchProvider.notifier).state = trimmed;
+    context.go('/home');
   }
 
   AndroidNativeBridge.listen(
