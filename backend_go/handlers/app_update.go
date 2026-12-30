@@ -12,9 +12,9 @@ import (
 )
 
 const (
-	defaultAppVersion     = "1.0.0"
-	defaultReleaseRepo    = "gribocek/MusicMatch"
-	defaultReleasePageURL = "https://github.com/gribocek/MusicMatch/releases/latest"
+	defaultAppVersion     = "1.2.3"
+	defaultReleaseRepo    = "kirillfominyx3-hub/MusicMatch_SKD"
+	defaultReleasePageURL = "https://github.com/kirillfominyx3-hub/MusicMatch_SKD/releases/latest"
 )
 
 type AppVersionInfo struct {
