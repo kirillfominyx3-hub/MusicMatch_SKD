@@ -197,21 +197,24 @@ class LocalTracksNotifier extends StateNotifier<LocalTracksState> {
     if (kIsWeb || state.isImporting) return 0;
     state = state.copyWith(isImporting: true);
     try {
+      // На части Android-прошивок (MIUI/HyperOS/Samsung) FileType.custom с allowedExtensions
+      // отключает множественный выбор файлов в системном пикере. Используем FileType.any
+      // и сами отфильтровываем поддерживаемые аудиоформаты и .zip.
       final picked = await FilePicker.platform.pickFiles(
-        type: FileType.custom,
-        allowedExtensions: const [
-          'mp3',
-          'm4a',
-          'wav',
-          'flac',
-          'ogg',
-          'aac',
-          'opus',
-          'zip',
-        ],
+        type: FileType.any,
         allowMultiple: true,
       );
       if (picked == null || picked.files.isEmpty) return 0;
+
+      const supportedAudio = {
+        'mp3',
+        'm4a',
+        'wav',
+        'flac',
+        'ogg',
+        'aac',
+        'opus',
+      };
 
       final added = <LocalTrackEntry>[];
       final nowMs = DateTime.now().millisecondsSinceEpoch;
@@ -220,7 +223,10 @@ class LocalTracksNotifier extends StateNotifier<LocalTracksState> {
         final srcPath = f.path;
         if (srcPath == null || srcPath.isEmpty) continue;
 
-        final ext = (f.extension ?? 'mp3').toLowerCase();
+        final extFromName = f.name.contains('.')
+            ? f.name.substring(f.name.lastIndexOf('.') + 1).toLowerCase()
+            : '';
+        final ext = (f.extension ?? extFromName).toLowerCase();
         if (ext == 'zip') {
           final extracted = await extractAudioFromZipToAppStorage(
             zipPath: srcPath,
@@ -242,6 +248,7 @@ class LocalTracksNotifier extends StateNotifier<LocalTracksState> {
           }
           continue;
         }
+        if (!supportedAudio.contains(ext)) continue;
 
         final id = 'loc_${nowMs}_$i';
         final copied = await copyAudioToAppStorage(
