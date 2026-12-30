@@ -14,6 +14,7 @@ import (
 	"os"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 )
 
@@ -352,4 +353,104 @@ func deleteAudioFromS3(videoID string) {
 			_ = resp.Body.Close()
 		}
 	}()
+}
+
+var (
+	s3PrewarmOnce sync.Once
+	s3PrewarmedN  int64
+)
+
+const (
+	// Безопасный лимит авто-прогрева под бесплатные 10 ГБ Backblaze B2 (~2 000 треков × ~3.5 МБ ≈ 7 ГБ).
+	s3PrewarmMaxTracks = 2000
+	s3PrewarmInterval  = 8 * time.Second
+)
+
+// startS3BackgroundPrewarmer мягко прогревает популярные треки из топов в Backblaze B2:
+// - 1 трек каждые 8 секунд (без нагрузки и без бана YouTube)
+// - мгновенно уступает, если сейчас слушают пользователи или занят yt-dlp
+// - останавливается при достижении безопасного порога бесплатного тарифа B2.
+func startS3BackgroundPrewarmer() {
+	if !isS3CacheEnabled() {
+		return
+	}
+	s3PrewarmOnce.Do(func() {
+		go func() {
+			// Даём серверу спокойно прогреть ленты и обслужить первые запросы
+			time.Sleep(90 * time.Second)
+			log.Printf("[S3 Prewarm] Запущен мягкий фоновый прогрев топов в Backblaze B2 (интервал=%s, лимит=%d треков)", s3PrewarmInterval, s3PrewarmMaxTracks)
+
+			for {
+				if atomic.LoadInt64(&s3PrewarmedN) >= s3PrewarmMaxTracks {
+					log.Printf("[S3 Prewarm] Достигнут безопасный лимит бесплатного B2 (%d треков) — прогрев остановлен", s3PrewarmMaxTracks)
+					return
+				}
+
+				if atomic.LoadInt32(&activeUserStreams) > 0 || len(ytdlpSem) > 0 {
+					time.Sleep(s3PrewarmInterval)
+					continue
+				}
+
+				// Берём кандидатов из свежих топов (mixed -> spotify -> vk -> youtube -> soundcloud)
+				var candidates []string
+				seen := make(map[string]struct{})
+				homeFeedCacheMu.RLock()
+				for _, key := range []string{"mixed", "spotify", "vk", "youtube", "soundcloud", "anime"} {
+					item, ok := homeFeedCache[key]
+					if !ok {
+						continue
+					}
+					for _, t := range item.tracks {
+						id := strings.TrimSpace(t.VideoID)
+						if id == "" {
+							id = strings.TrimSpace(t.ID)
+						}
+						if id == "" || strings.HasPrefix(id, "sc_") || strings.HasPrefix(id, "vk_") || !validVideoIDRegex.MatchString(id) {
+							continue
+						}
+						if _, dup := seen[id]; dup {
+							continue
+						}
+						seen[id] = struct{}{}
+						candidates = append(candidates, id)
+					}
+				}
+				homeFeedCacheMu.RUnlock()
+
+				nextID := ""
+				for _, id := range candidates {
+					s3KnownMu.RLock()
+					already, checked := s3Known[id]
+					s3KnownMu.RUnlock()
+					if checked && already {
+						continue
+					}
+					if _, ok := lookupS3AudioURL(id); ok {
+						continue
+					}
+					nextID = id
+					break
+				}
+
+				if nextID == "" {
+					// Все текущие топы уже в B2 — спим 15 минут до следующего обновления лент
+					time.Sleep(15 * time.Minute)
+					continue
+				}
+
+				if atomic.LoadInt32(&activeUserStreams) == 0 && len(ytdlpSem) == 0 {
+					if _, err := extractAudioURLWithOptions(nextID, "", "", false); err == nil {
+						n := atomic.AddInt64(&s3PrewarmedN, 1)
+						log.Printf("[S3 Prewarm] Прогрет трек %s (%d/%d)", nextID, n, s3PrewarmMaxTracks)
+					} else {
+						// Помечаем как проверенный, чтобы не долбить проблемный ID по кругу
+						s3KnownMu.Lock()
+						s3Known[nextID] = false
+						s3KnownMu.Unlock()
+					}
+				}
+				time.Sleep(s3PrewarmInterval)
+			}
+		}()
+	})
 }

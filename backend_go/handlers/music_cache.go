@@ -482,10 +482,10 @@ func InitStreamCache() {
 	log.Printf("[Music Cache] Загружено %d валидных потоковых ссылок из SQLite (dir=%s)", loaded, cacheDir)
 
 	// Мгновенно поднимаем сохранённые ленты главной страницы из SQLite после рестарта
-	skipFeedHydrate := db.GetAdminSetting("FEED_CLEANUP_V1") != "1"
+	skipFeedHydrate := db.GetAdminSetting("FEED_CLEANUP_V2") != "1"
 	if skipFeedHydrate {
-		db.SetAdminSetting("FEED_CLEANUP_V1", "1")
-		log.Printf("[Music Cache] Одноразовый сброс старых лент рекомендаций (FEED_CLEANUP_V1) для фильтрации спама")
+		db.SetAdminSetting("FEED_CLEANUP_V2", "1")
+		log.Printf("[Music Cache] Одноразовый сброс старых лент (FEED_CLEANUP_V2) для обновления кураторских топов")
 	}
 	hydratedFeeds := 0
 	for _, feedKey := range []string{"mixed", "vk", "spotify", "soundcloud", "youtube", "anime"} {
@@ -517,6 +517,7 @@ func InitStreamCache() {
 	// Сразу при старте очищаем незавершённые tmp/part/ytdl файлы и проверяем лимит диска
 	purgeAllTempAudioFiles()
 	cleanupOldAudioCache()
+	startS3BackgroundPrewarmer()
 
 	// Фоновый LRU-контроль размера audio_cache на диске (однократный запуск, без утечки при restore БД)
 	audioCacheCleanupOnce.Do(func() {
