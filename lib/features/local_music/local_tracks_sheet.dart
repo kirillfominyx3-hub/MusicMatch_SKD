@@ -650,7 +650,7 @@ class _LocalTracksSheetState extends ConsumerState<_LocalTracksSheet> {
             ),
             const SizedBox(height: 6),
             Text(
-              'Загружайте MP3, FLAC, M4A, WAV или OGG прямо с телефона. Треки сохраняются внутри MusicMatch и играют даже без интернета.',
+              'Загружайте MP3, FLAC, M4A, WAV, OGG или целые ZIP-архивы прямо с телефона. Треки сохраняются внутри MusicMatch и играют даже без интернета.',
               textAlign: TextAlign.center,
               style: TextStyle(
                 color: Colors.white.withValues(alpha: 0.56),

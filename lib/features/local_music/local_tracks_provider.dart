@@ -207,6 +207,7 @@ class LocalTracksNotifier extends StateNotifier<LocalTracksState> {
           'ogg',
           'aac',
           'opus',
+          'zip',
         ],
         allowMultiple: true,
       );
@@ -220,6 +221,28 @@ class LocalTracksNotifier extends StateNotifier<LocalTracksState> {
         if (srcPath == null || srcPath.isEmpty) continue;
 
         final ext = (f.extension ?? 'mp3').toLowerCase();
+        if (ext == 'zip') {
+          final extracted = await extractAudioFromZipToAppStorage(
+            zipPath: srcPath,
+            idPrefix: 'loc_${nowMs}_$i',
+          );
+          for (final item in extracted) {
+            final parsed = parseAudioFilename(item.fileName);
+            added.add(
+              LocalTrackEntry(
+                id: item.id,
+                title: parsed.title,
+                artist: parsed.artist,
+                filePath: item.storedPath,
+                extension: item.extension,
+                sizeBytes: item.sizeBytes,
+                addedAt: DateTime.now(),
+              ),
+            );
+          }
+          continue;
+        }
+
         final id = 'loc_${nowMs}_$i';
         final copied = await copyAudioToAppStorage(
           sourcePath: srcPath,
