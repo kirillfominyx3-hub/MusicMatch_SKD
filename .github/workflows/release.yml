@@ -1,4 +1,4 @@
-name: Build & Release (Android APK + iOS IPA)
+name: Build & Release (Android APK)
 
 on:
   push:
@@ -67,53 +67,15 @@ jobs:
           name: MusicMatch-android
           path: MusicMatch-android.apk
 
-  build-ios:
-    name: Build iOS IPA (unsigned)
-    runs-on: macos-latest
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Setup Flutter
-        uses: subosito/flutter-action@v2
-        with:
-          channel: 'stable'
-          cache: true
-
-      - name: Prepare assets & dependencies
-        run: |
-          mkdir -p assets/images assets/animations
-          flutter pub get
-
-      - name: Build iOS (no-codesign)
-        run: flutter build ios --release --no-codesign
-
-      - name: Package IPA
-        run: |
-          mkdir -p Payload
-          cp -r build/ios/iphoneos/Runner.app Payload/
-          zip -r -q MusicMatch-ios-unsigned.ipa Payload
-
-      - name: Upload iOS IPA artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: MusicMatch-ios
-          path: MusicMatch-ios-unsigned.ipa
-
   release:
     name: Publish GitHub Release
-    needs: [build-android, build-ios]
+    needs: [build-android]
     runs-on: ubuntu-latest
     steps:
       - name: Download Android artifact
         uses: actions/download-artifact@v4
         with:
           name: MusicMatch-android
-
-      - name: Download iOS artifact
-        uses: actions/download-artifact@v4
-        with:
-          name: MusicMatch-ios
 
       - name: Determine release tag
         id: meta
@@ -132,4 +94,3 @@ jobs:
           generate_release_notes: true
           files: |
             MusicMatch-android.apk
-            MusicMatch-ios-unsigned.ipa
