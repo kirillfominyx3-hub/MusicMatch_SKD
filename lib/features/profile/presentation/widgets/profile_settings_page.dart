@@ -1,5 +1,6 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -14,6 +15,7 @@ import '../../../../core/services/auth_service.dart';
 import '../../../../core/services/e2e_service.dart';
 import '../../../../core/services/music_preferences_service.dart';
 import '../../../../core/services/music_service.dart';
+import '../../../../core/services/offline_cache_service.dart';
 import '../../../player/presentation/player_provider.dart';
 
 /// Отдельная страница «Настройки», открываемая по шестерёнке из Профиля.
@@ -376,6 +378,12 @@ class _ProfileSettingsPageState extends ConsumerState<ProfileSettingsPage> {
                   ),
                 ],
               ),
+              if (!kIsWeb) ...[
+                const SizedBox(height: 20),
+                const _SettingsGroupTitle('Оффлайн и скачанное'),
+                const SizedBox(height: 8),
+                const _OfflineCacheSettingsCard(),
+              ],
               const SizedBox(height: 20),
               const _SettingsGroupTitle('Данные и кэш'),
               const SizedBox(height: 8),
@@ -830,6 +838,179 @@ class _UpdateCenterCardState extends ConsumerState<_UpdateCenterCard> {
               ),
             ],
           ),
+        ),
+      ],
+    );
+  }
+}
+
+class _OfflineCacheSettingsCard extends ConsumerWidget {
+  const _OfflineCacheSettingsCard();
+
+  static const List<int> _limitOptionsMB = [512, 1024, 2048, 5120];
+
+  String _formatMB(int bytes) {
+    final mb = bytes / (1024 * 1024);
+    if (mb >= 1024) {
+      return '${(mb / 1024).toStringAsFixed(2)} ГБ';
+    }
+    return '${mb.toStringAsFixed(1)} МБ';
+  }
+
+  String _formatLimit(int mb) {
+    if (mb >= 1024) {
+      final gb = mb / 1024;
+      return '${gb == gb.roundToDouble() ? gb.toInt() : gb.toStringAsFixed(1)} ГБ';
+    }
+    return '$mb МБ';
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final state = ref.watch(offlineCacheProvider);
+    final trackCount = state.entries.length;
+    final usedBytes = state.totalBytes;
+    final limitBytes = state.limitMB * 1024 * 1024;
+    final ratio =
+        limitBytes > 0 ? (usedBytes / limitBytes).clamp(0.0, 1.0) : 0.0;
+    final selectedLimit = _limitOptionsMB.contains(state.limitMB)
+        ? state.limitMB
+        : _limitOptionsMB[1];
+
+    return _SettingsCard(
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  const Icon(
+                    Icons.offline_pin_outlined,
+                    color: Colors.white70,
+                    size: 20,
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      '$trackCount треков сохранено',
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                  Text(
+                    '${_formatMB(usedBytes)} / ${_formatLimit(state.limitMB)}',
+                    style: const TextStyle(
+                      color: Colors.white54,
+                      fontSize: 12,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(4),
+                child: LinearProgressIndicator(
+                  value: ratio,
+                  minHeight: 5,
+                  backgroundColor: Colors.white12,
+                  valueColor: AlwaysStoppedAnimation<Color>(
+                    ratio > 0.88 ? Colors.orangeAccent : Colors.white70,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        ListTile(
+          leading: const Icon(
+            Icons.storage_rounded,
+            color: Colors.white60,
+            size: 20,
+          ),
+          title: const Text(
+            'Лимит оффлайн-памяти',
+            style: TextStyle(color: Colors.white, fontSize: 14),
+          ),
+          subtitle: const Text(
+            'Старые треки удаляются автоматически',
+            style: TextStyle(color: Colors.white54, fontSize: 11.5),
+          ),
+          trailing: DropdownButton<int>(
+            value: selectedLimit,
+            dropdownColor: const Color(0xFF141419),
+            underline: const SizedBox.shrink(),
+            style: const TextStyle(color: Colors.white, fontSize: 13),
+            items: _limitOptionsMB
+                .map(
+                  (mb) => DropdownMenuItem<int>(
+                    value: mb,
+                    child: Text(_formatLimit(mb)),
+                  ),
+                )
+                .toList(),
+            onChanged: (mb) {
+              if (mb != null) {
+                ref.read(offlineCacheProvider.notifier).setLimitMB(mb);
+              }
+            },
+          ),
+        ),
+        ListTile(
+          leading: const Icon(
+            Icons.delete_outline_rounded,
+            color: Colors.redAccent,
+            size: 20,
+          ),
+          title: Text(
+            'Очистить скачанные треки',
+            style: TextStyle(
+              color: trackCount == 0 ? Colors.white38 : Colors.redAccent,
+              fontSize: 14,
+            ),
+          ),
+          enabled: trackCount > 0,
+          onTap: () async {
+            final confirm = await showDialog<bool>(
+              context: context,
+              builder: (ctx) => AlertDialog(
+                backgroundColor: const Color(0xFF141419),
+                title: const Text(
+                  'Удалить все оффлайн-треки?',
+                  style: TextStyle(color: Colors.white, fontSize: 16),
+                ),
+                content: Text(
+                  'Будет освобождено ${_formatMB(usedBytes)} ($trackCount треков). Плейлисты в аккаунте останутся.',
+                  style: const TextStyle(color: Colors.white70, fontSize: 13),
+                ),
+                actions: [
+                  TextButton(
+                    onPressed: () => Navigator.pop(ctx, false),
+                    child: const Text(
+                      'Отмена',
+                      style: TextStyle(color: Colors.white54),
+                    ),
+                  ),
+                  ElevatedButton(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Colors.redAccent,
+                    ),
+                    onPressed: () => Navigator.pop(ctx, true),
+                    child: const Text('Удалить'),
+                  ),
+                ],
+              ),
+            );
+            if (confirm != true) return;
+            await ref.read(offlineCacheProvider.notifier).clearAll();
+            if (context.mounted) {
+              AppToast.show(context, 'Оффлайн-кэш очищен');
+            }
+          },
         ),
       ],
     );

@@ -11,6 +11,8 @@ import 'offline_cache_stub.dart'
     if (dart.library.io) 'offline_cache_io.dart' as io;
 
 const String _kOfflineIndexKey = 'offline_tracks_index_v1';
+const String _kOfflineLimitKey = 'offline_cache_limit_mb';
+const int kDefaultOfflineLimitMB = 1024;
 
 class OfflineTrackEntry {
   final String trackId;
@@ -65,11 +67,13 @@ class OfflineCacheState {
   final Map<String, OfflineTrackEntry> entries;
   final Set<String> downloadingIds;
   final String? activePlaylistProgress; // e.g. "12 / 39"
+  final int limitMB;
 
   const OfflineCacheState({
     this.entries = const {},
     this.downloadingIds = const {},
     this.activePlaylistProgress,
+    this.limitMB = kDefaultOfflineLimitMB,
   });
 
   bool isSupported() => !kIsWeb;
@@ -85,6 +89,7 @@ class OfflineCacheState {
     Map<String, OfflineTrackEntry>? entries,
     Set<String>? downloadingIds,
     String? activePlaylistProgress,
+    int? limitMB,
     bool clearProgress = false,
   }) {
     return OfflineCacheState(
@@ -93,6 +98,7 @@ class OfflineCacheState {
       activePlaylistProgress: clearProgress
           ? null
           : (activePlaylistProgress ?? this.activePlaylistProgress),
+      limitMB: limitMB ?? this.limitMB,
     );
   }
 }
@@ -120,10 +126,21 @@ class OfflineCacheNotifier extends StateNotifier<OfflineCacheState> {
   void _loadIndex() {
     if (kIsWeb || !Hive.isBoxOpen('user_prefs')) return;
     try {
-      final raw = Hive.box('user_prefs').get(_kOfflineIndexKey);
-      if (raw is! String || raw.isEmpty) return;
+      final box = Hive.box('user_prefs');
+      final savedLimit = (box.get(_kOfflineLimitKey) as num?)?.toInt();
+      final limitMB = (savedLimit != null && savedLimit >= 100)
+          ? savedLimit
+          : kDefaultOfflineLimitMB;
+      final raw = box.get(_kOfflineIndexKey);
+      if (raw is! String || raw.isEmpty) {
+        state = state.copyWith(limitMB: limitMB);
+        return;
+      }
       final decoded = jsonDecode(raw);
-      if (decoded is! Map) return;
+      if (decoded is! Map) {
+        state = state.copyWith(limitMB: limitMB);
+        return;
+      }
       final map = <String, OfflineTrackEntry>{};
       decoded.forEach((k, v) {
         if (v is Map) {
@@ -135,8 +152,36 @@ class OfflineCacheNotifier extends StateNotifier<OfflineCacheState> {
           }
         }
       });
-      state = state.copyWith(entries: map);
+      state = state.copyWith(entries: map, limitMB: limitMB);
     } catch (_) {}
+  }
+
+  Future<void> setLimitMB(int mb) async {
+    if (mb < 100) return;
+    if (!kIsWeb && Hive.isBoxOpen('user_prefs')) {
+      Hive.box('user_prefs').put(_kOfflineLimitKey, mb);
+    }
+    state = state.copyWith(limitMB: mb);
+    await _evictIfOverLimit();
+  }
+
+  Future<void> _evictIfOverLimit() async {
+    if (kIsWeb) return;
+    final maxBytes = state.limitMB * 1024 * 1024;
+    var currentBytes = state.totalBytes;
+    if (currentBytes <= maxBytes) return;
+
+    final sorted = state.entries.values.toList()
+      ..sort((a, b) => a.savedAtMs.compareTo(b.savedAtMs));
+    final next = Map<String, OfflineTrackEntry>.from(state.entries);
+    for (final entry in sorted) {
+      if (currentBytes <= maxBytes) break;
+      await io.deleteOfflineFile(entry.localPath);
+      next.remove(entry.trackId);
+      currentBytes -= entry.sizeBytes;
+    }
+    _persistIndex(next);
+    state = state.copyWith(entries: next);
   }
 
   void _persistIndex(Map<String, OfflineTrackEntry> map) {
@@ -216,6 +261,7 @@ class OfflineCacheNotifier extends StateNotifier<OfflineCacheState> {
         ..[key] = entry;
       _persistIndex(next);
       state = state.copyWith(entries: next);
+      await _evictIfOverLimit();
       return true;
     } catch (_) {
       return false;
