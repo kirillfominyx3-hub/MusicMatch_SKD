@@ -252,8 +252,20 @@ func mergeUniqueFeedTracks(maxPool int, batches ...[]models.Track) []models.Trac
 	seenSig := make(map[string]struct{}, maxPool)
 	out := make([]models.Track, 0, maxPool)
 
+	// Round-robin: сначала берём лучший (#1) результат от каждого запроса,
+	// чтобы первые 30 карточек не забивались ремиксами одного и того же трека.
+	maxBatchLen := 0
 	for _, batch := range batches {
-		for _, t := range batch {
+		if len(batch) > maxBatchLen {
+			maxBatchLen = len(batch)
+		}
+	}
+	for pos := 0; pos < maxBatchLen; pos++ {
+		for _, batch := range batches {
+			if pos >= len(batch) {
+				continue
+			}
+			t := batch[pos]
 			id := strings.TrimSpace(t.ID)
 			if id == "" {
 				id = strings.TrimSpace(t.VideoID)
@@ -482,15 +494,15 @@ func InitStreamCache() {
 	log.Printf("[Music Cache] Загружено %d валидных потоковых ссылок из SQLite (dir=%s)", loaded, cacheDir)
 
 	// Мгновенно поднимаем сохранённые ленты главной страницы из SQLite после рестарта
-	skipFeedHydrate := db.GetAdminSetting("FEED_CLEANUP_V3") != "1"
+	skipFeedHydrate := db.GetAdminSetting("FEED_CLEANUP_V4") != "1"
 	if skipFeedHydrate {
 		if db.DB != nil {
 			if res, err := db.DB.Exec("DELETE FROM feed_cache"); err == nil {
 				n, _ := res.RowsAffected()
-				log.Printf("[Music Cache] Одноразовый сброс старых лент (FEED_CLEANUP_V3): удалено %d записей feed_cache", n)
+				log.Printf("[Music Cache] Одноразовый сброс старых лент (FEED_CLEANUP_V4): удалено %d записей feed_cache", n)
 			}
 		}
-		db.SetAdminSetting("FEED_CLEANUP_V3", "1")
+		db.SetAdminSetting("FEED_CLEANUP_V4", "1")
 	}
 	hydratedFeeds := 0
 	for _, feedKey := range []string{"mixed", "vk", "spotify", "soundcloud", "youtube", "anime"} {
