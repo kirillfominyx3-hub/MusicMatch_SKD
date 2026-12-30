@@ -169,28 +169,101 @@ func isS3CacheEnabled() bool {
 	return ok
 }
 
-// lookupS3AudioURL проверяет наличие аудиофайла в Backblaze B2 / S3 и возвращает публичный CDN URL.
+// s3PresignGetURL генерирует временную подписанную AWS SigV4 ссылку (подходит и для Private-бакетов Backblaze B2 / S3).
+// Клиент получает 302 Redirect и стримит аудио напрямую с B2/S3 (0 исходящего трафика на Railway!).
+func s3PresignGetURL(cfg s3Config, videoID string, ttl time.Duration) (string, error) {
+	now := time.Now().UTC()
+	amzDate := now.Format("20060102T150405Z")
+	dateStamp := now.Format("20060102")
+	expiresSec := int64(ttl.Seconds())
+	if expiresSec < 60 {
+		expiresSec = 60
+	}
+	if expiresSec > 86400 {
+		expiresSec = 86400
+	}
+
+	rawObjURL := fmt.Sprintf("%s/%s/%s", cfg.endpoint, cfg.bucket, s3ObjectKey(videoID))
+	u, err := url.Parse(rawObjURL)
+	if err != nil {
+		return "", err
+	}
+	credentialScope := fmt.Sprintf("%s/%s/s3/aws4_request", dateStamp, cfg.region)
+
+	q := url.Values{}
+	q.Set("X-Amz-Algorithm", "AWS4-HMAC-SHA256")
+	q.Set("X-Amz-Credential", cfg.accessKey+"/"+credentialScope)
+	q.Set("X-Amz-Date", amzDate)
+	q.Set("X-Amz-Expires", fmt.Sprintf("%d", expiresSec))
+	q.Set("X-Amz-SignedHeaders", "host")
+	canonicalQuery := q.Encode()
+
+	canonicalURI := u.EscapedPath()
+	if canonicalURI == "" {
+		canonicalURI = "/"
+	}
+	canonicalHeaders := fmt.Sprintf("host:%s\n", u.Host)
+	canonicalRequest := strings.Join([]string{
+		http.MethodGet,
+		canonicalURI,
+		canonicalQuery,
+		canonicalHeaders,
+		"host",
+		"UNSIGNED-PAYLOAD",
+	}, "\n")
+
+	stringToSign := strings.Join([]string{
+		"AWS4-HMAC-SHA256",
+		amzDate,
+		credentialScope,
+		s3SHA256Hex([]byte(canonicalRequest)),
+	}, "\n")
+
+	kDate := s3HMACSHA256([]byte("AWS4"+cfg.secretKey), dateStamp)
+	kRegion := s3HMACSHA256(kDate, cfg.region)
+	kService := s3HMACSHA256(kRegion, "s3")
+	kSigning := s3HMACSHA256(kService, "aws4_request")
+	signature := hex.EncodeToString(s3HMACSHA256(kSigning, stringToSign))
+
+	u.RawQuery = canonicalQuery + "&X-Amz-Signature=" + signature
+	return u.String(), nil
+}
+
+// lookupS3AudioURL проверяет наличие аудиофайла в Backblaze B2 / S3 и возвращает URL для 302 Redirect
+// (публичный URL, если задан S3_PUBLIC_URL, иначе временный подписанный presigned GET для Private-бакетов).
 func lookupS3AudioURL(videoID string) (string, bool) {
 	cfg, ok := loadS3Config()
 	if !ok || videoID == "" {
 		return "", false
 	}
-	pubURL := s3PublicAudioURL(cfg, videoID)
+	usePublic := strings.TrimSpace(os.Getenv("S3_PUBLIC_URL")) != ""
+	streamURLFor := func() (string, bool) {
+		if usePublic {
+			return s3PublicAudioURL(cfg, videoID), true
+		}
+		signed, err := s3PresignGetURL(cfg, videoID, 2*time.Hour)
+		if err != nil {
+			return "", false
+		}
+		return signed, true
+	}
 
 	s3KnownMu.RLock()
 	known, has := s3Known[videoID]
 	s3KnownMu.RUnlock()
 	if has && known {
-		return pubURL, true
+		return streamURLFor()
 	}
 	if has && !known {
 		return "", false
 	}
 
-	req, err := http.NewRequest(http.MethodHead, pubURL, nil)
+	objURL := fmt.Sprintf("%s/%s/%s", cfg.endpoint, cfg.bucket, s3ObjectKey(videoID))
+	req, err := http.NewRequest(http.MethodHead, objURL, nil)
 	if err != nil {
 		return "", false
 	}
+	signS3Request(req, cfg, s3SHA256Hex(nil), time.Now())
 	resp, err := s3HeadClient.Do(req)
 	if err != nil {
 		return "", false
@@ -202,7 +275,7 @@ func lookupS3AudioURL(videoID string) (string, bool) {
 	s3Known[videoID] = exists
 	s3KnownMu.Unlock()
 	if exists {
-		return pubURL, true
+		return streamURLFor()
 	}
 	return "", false
 }
