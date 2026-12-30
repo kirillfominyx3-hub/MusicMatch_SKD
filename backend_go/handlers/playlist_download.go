@@ -11,6 +11,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"time"
 
 	"musicmatch-backend/db"
@@ -123,40 +124,26 @@ func handlePlaylistZipDownload(w http.ResponseWriter, r *http.Request, playlistI
 
 	zw := zip.NewWriter(tmpFile)
 
-	usedNames := make(map[string]int, len(tracks))
-	var missing []string
-	added := 0
+	// Общий дедлайн сборки архива (75с), чтобы всегда успевать закрыть и отдать валидный ZIP
+	// до таймаута Cloudflare/Railway (~100с) без ошибки 502.
+	zipCtx, zipCancel := context.WithTimeout(r.Context(), 75*time.Second)
+	defer zipCancel()
 
+	type fetchedTrack struct {
+		idx       int
+		entryName string
+		localPath string
+		isTemp    bool
+		errReason string
+	}
+
+	results := make([]fetchedTrack, len(tracks))
+	usedNames := make(map[string]int, len(tracks))
 	for idx, tr := range tracks {
-		if r.Context().Err() != nil {
-			break
-		}
 		videoID := strings.TrimSpace(tr.VideoID)
 		if videoID == "" {
 			videoID = strings.TrimSpace(tr.ID)
 		}
-		if videoID == "" || !validVideoIDRegex.MatchString(videoID) {
-			missing = append(missing, fmt.Sprintf("%d. %s - %s (некорректный ID)", idx+1, tr.Artist, tr.Title))
-			continue
-		}
-
-		// Сначала проверяем готовый файл в Backblaze B2 / S3 (мгновенно, без yt-dlp)
-		var audioURL string
-		var err error
-		if isS3CacheEnabled() {
-			if s3URL, ok := lookupS3AudioURL(videoID); ok {
-				audioURL = s3URL
-			}
-		}
-		if audioURL == "" {
-			// Строгий exact=1 режим: никогда не подменяем треки из плейлиста
-			audioURL, err = extractAudioURLWithOptions(videoID, tr.Title, tr.Artist, false)
-			if err != nil || audioURL == "" {
-				missing = append(missing, fmt.Sprintf("%d. %s - %s (недоступен)", idx+1, tr.Artist, tr.Title))
-				continue
-			}
-		}
-
 		baseLabel := strings.TrimSpace(tr.Artist + " - " + tr.Title)
 		if baseLabel == "-" || baseLabel == "" {
 			baseLabel = videoID
@@ -167,65 +154,138 @@ func handlePlaylistZipDownload(w http.ResponseWriter, r *http.Request, playlistI
 			entryName = fmt.Sprintf("%s (%d).m4a", entryBase, cnt+1)
 		}
 		usedNames[entryName]++
+		results[idx] = fetchedTrack{idx: idx, entryName: entryName}
+	}
 
+	// Параллельно готовим до 4 треков одновременно (в 3–4 раза быстрее, чем по одному)
+	sem := make(chan struct{}, 4)
+	var wg sync.WaitGroup
+	for idx, tr := range tracks {
+		wg.Add(1)
+		go func(i int, tr models.Track) {
+			defer wg.Done()
+			select {
+			case sem <- struct{}{}:
+				defer func() { <-sem }()
+			case <-zipCtx.Done():
+				results[i].errReason = "таймаут сборки архива"
+				return
+			}
+
+			videoID := strings.TrimSpace(tr.VideoID)
+			if videoID == "" {
+				videoID = strings.TrimSpace(tr.ID)
+			}
+			if videoID == "" || !validVideoIDRegex.MatchString(videoID) {
+				results[i].errReason = "некорректный ID"
+				return
+			}
+
+			// 1. Локальный кэш на диске (0 мс)
+			diskPath := filepath.Join(getAudioCacheDir(), videoID+".m4a")
+			if fi, err := os.Stat(diskPath); err == nil && fi.Size() > 10000 {
+				results[i].localPath = diskPath
+				return
+			}
+
+			// 2. Backblaze B2 / S3 (НАПРЯМУЮ через s3HTTPClient, НЕ через прокси!)
+			var remoteURL string
+			if isS3CacheEnabled() {
+				if s3URL, ok := lookupS3AudioURL(videoID); ok {
+					remoteURL = s3URL
+				}
+			}
+
+			// 3. Строгий exact=1 yt-dlp / cache
+			isB2 := remoteURL != ""
+			if remoteURL == "" {
+				audioURL, err := extractAudioURLWithOptions(videoID, tr.Title, tr.Artist, false)
+				if err != nil || audioURL == "" {
+					results[i].errReason = fmt.Sprintf("недоступен (%v)", err)
+					return
+				}
+				if strings.HasPrefix(audioURL, "local:") {
+					results[i].localPath = filepath.Join(getAudioCacheDir(), filepath.Base(strings.TrimPrefix(audioURL, "local:")))
+					return
+				}
+				remoteURL = audioURL
+			}
+
+			reqCtx, cancel := context.WithTimeout(zipCtx, 30*time.Second)
+			defer cancel()
+			req, rerr := http.NewRequestWithContext(reqCtx, http.MethodGet, remoteURL, nil)
+			if rerr != nil {
+				results[i].errReason = "ошибка запроса"
+				return
+			}
+			req.Header.Set("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36")
+			client := audioProxyClient
+			if isB2 || strings.Contains(remoteURL, "backblazeb2.com") {
+				client = s3HTTPClient
+			}
+			resp, derr := client.Do(req)
+			if derr != nil || resp.StatusCode < 200 || resp.StatusCode >= 300 {
+				if resp != nil {
+					resp.Body.Close()
+				}
+				results[i].errReason = "поток недоступен"
+				return
+			}
+			partFile, perr := os.CreateTemp("", "mm_zip_tr_*.m4a")
+			if perr != nil {
+				resp.Body.Close()
+				results[i].errReason = "ошибка tmp"
+				return
+			}
+			n, cerr := io.Copy(partFile, resp.Body)
+			resp.Body.Close()
+			_ = partFile.Close()
+			if cerr != nil || n < 10000 {
+				_ = os.Remove(partFile.Name())
+				results[i].errReason = "обрыв загрузки"
+				return
+			}
+			results[i].localPath = partFile.Name()
+			results[i].isTemp = true
+		}(idx, tr)
+	}
+	wg.Wait()
+
+	var missing []string
+	added := 0
+	for i, res := range results {
+		tr := tracks[i]
+		if res.localPath == "" {
+			reason := res.errReason
+			if reason == "" {
+				reason = "недоступен"
+			}
+			missing = append(missing, fmt.Sprintf("%d. %s - %s (%s)", i+1, tr.Artist, tr.Title, reason))
+			continue
+		}
+		f, ferr := os.Open(res.localPath)
+		if ferr != nil {
+			if res.isTemp {
+				_ = os.Remove(res.localPath)
+			}
+			missing = append(missing, fmt.Sprintf("%d. %s - %s (ошибка чтения)", i+1, tr.Artist, tr.Title))
+			continue
+		}
 		hdr := &zip.FileHeader{
-			Name:     entryName,
-			Method:   zip.Store, // M4A уже сжат — стримим мгновенно без нагрузки на CPU
+			Name:     res.entryName,
+			Method:   zip.Store,
 			Modified: time.Now(),
 		}
-
-		if strings.HasPrefix(audioURL, "local:") {
-			localPath := filepath.Join(getAudioCacheDir(), filepath.Base(strings.TrimPrefix(audioURL, "local:")))
-			f, ferr := os.Open(localPath)
-			if ferr != nil {
-				missing = append(missing, fmt.Sprintf("%d. %s - %s (ошибка чтения кэша)", idx+1, tr.Artist, tr.Title))
-				continue
-			}
-			entryWriter, zerr := zw.CreateHeader(hdr)
-			if zerr != nil {
-				f.Close()
-				break
-			}
-			_, cerr := io.Copy(entryWriter, f)
-			f.Close()
-			if cerr != nil {
-				break
-			}
-			added++
-			continue
-		}
-
-		reqCtx, cancel := context.WithTimeout(r.Context(), 90*time.Second)
-		req, rerr := http.NewRequestWithContext(reqCtx, http.MethodGet, audioURL, nil)
-		if rerr != nil {
-			cancel()
-			missing = append(missing, fmt.Sprintf("%d. %s - %s (ошибка запроса)", idx+1, tr.Artist, tr.Title))
-			continue
-		}
-		req.Header.Set("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36")
-		resp, derr := audioProxyClient.Do(req)
-		if derr != nil || resp.StatusCode < 200 || resp.StatusCode >= 300 {
-			if resp != nil {
-				resp.Body.Close()
-			}
-			cancel()
-			missing = append(missing, fmt.Sprintf("%d. %s - %s (поток недоступен)", idx+1, tr.Artist, tr.Title))
-			continue
-		}
-
 		entryWriter, zerr := zw.CreateHeader(hdr)
-		if zerr != nil {
-			resp.Body.Close()
-			cancel()
-			break
+		if zerr == nil {
+			if _, cerr := io.Copy(entryWriter, f); cerr == nil {
+				added++
+			}
 		}
-		_, cerr := io.Copy(entryWriter, resp.Body)
-		resp.Body.Close()
-		cancel()
-		if cerr != nil {
-			break
+		_ = f.Close()
+		if res.isTemp {
+			_ = os.Remove(res.localPath)
 		}
-		added++
 	}
 
 	if len(missing) > 0 {

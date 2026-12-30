@@ -28,8 +28,22 @@ type s3Config struct {
 }
 
 var (
-	s3HTTPClient = &http.Client{Timeout: 45 * time.Second}
-	s3HeadClient = &http.Client{Timeout: 2500 * time.Millisecond}
+	s3HTTPClient = &http.Client{
+		Timeout: 45 * time.Second,
+		Transport: &http.Transport{
+			MaxIdleConns:        32,
+			MaxIdleConnsPerHost: 16,
+			IdleConnTimeout:     10 * time.Second,
+			DisableKeepAlives:   true,
+		},
+	}
+	s3HeadClient = &http.Client{
+		Timeout: 2500 * time.Millisecond,
+		Transport: &http.Transport{
+			IdleConnTimeout:   10 * time.Second,
+			DisableKeepAlives: true,
+		},
+	}
 
 	s3KnownMu  sync.RWMutex
 	s3Known    = make(map[string]bool) // videoID -> known present in S3/B2
