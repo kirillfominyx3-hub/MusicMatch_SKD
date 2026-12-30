@@ -1,4 +1,4 @@
-﻿package handlers
+package handlers
 
 import (
 	"bytes"
@@ -249,6 +249,21 @@ func moderateSubmittedLyrics(ctx context.Context, title, artist, plain string) l
 		return lyricsModerationVerdict{
 			Approved: false,
 			Reason:   "Текст не должен содержать ссылки или рекламу",
+		}
+	}
+
+	stage1 := GuardLyricsSubmissionStage1(plain)
+	if stage1.Status == "reject" {
+		return lyricsModerationVerdict{
+			Approved: false,
+			Reason:   "Текст не прошёл базовую проверку: " + stage1.ReasonCode,
+		}
+	}
+	if stage1.Status == "pending" {
+		return lyricsModerationVerdict{
+			Approved:  false,
+			Uncertain: true,
+			Reason:    "Отправлено на ручную модерацию (" + stage1.ReasonCode + ")",
 		}
 	}
 
@@ -764,6 +779,12 @@ func MusicLyricsTranscribeHandler(w http.ResponseWriter, r *http.Request) {
 		sb.WriteString(p.Text)
 	}
 	ans := strings.TrimSpace(sb.String())
+	cleanedAns, isInstrumental := FilterWhisperTranscript(ans)
+	if isInstrumental {
+		json.NewEncoder(w).Encode(LyricsResponse{Found: false})
+		return
+	}
+	ans = cleanedAns
 	if ans == "" || strings.Contains(strings.ToUpper(ans), "NOT_FOUND") || !isPlausibleLyricsText(ans) {
 		json.NewEncoder(w).Encode(LyricsResponse{Found: false})
 		return
