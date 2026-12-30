@@ -666,16 +666,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                           Row(
                             children: [
                               Expanded(
-                                child: Text(
-                                  greetingText,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 26,
-                                    fontWeight: FontWeight.w800,
-                                    letterSpacing: -0.7,
-                                  ),
+                                child: _LivingGreetingText(
+                                  text: greetingText,
+                                  fontSize: 26,
+                                  letterSpacing: -0.7,
                                 ),
                               ),
                               const SizedBox(width: 20),
@@ -691,16 +685,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                           Row(
                             children: [
                               Expanded(
-                                child: Text(
-                                  greetingText,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 22,
-                                    fontWeight: FontWeight.w800,
-                                    letterSpacing: -0.6,
-                                  ),
+                                child: _LivingGreetingText(
+                                  text: greetingText,
+                                  fontSize: 22,
+                                  letterSpacing: -0.6,
                                 ),
                               ),
                               _buildAccountMenu(),
@@ -1256,6 +1244,84 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _LivingGreetingText extends ConsumerStatefulWidget {
+  final String text;
+  final double fontSize;
+  final double letterSpacing;
+
+  const _LivingGreetingText({
+    required this.text,
+    required this.fontSize,
+    required this.letterSpacing,
+  });
+
+  @override
+  ConsumerState<_LivingGreetingText> createState() => _LivingGreetingTextState();
+}
+
+class _LivingGreetingTextState extends ConsumerState<_LivingGreetingText>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 5200),
+    )..repeat();
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final accent = ref.watch(currentTrackAccentProvider);
+    final softAccent = Color.lerp(Colors.white, accent, 0.35) ?? Colors.white;
+    final mutedWhite = Colors.white.withValues(alpha: 0.72);
+
+    return RepaintBoundary(
+      child: AnimatedBuilder(
+        animation: _controller,
+        builder: (context, child) {
+          final slide = _controller.value * 2.4 - 1.2;
+          return ShaderMask(
+            blendMode: BlendMode.srcIn,
+            shaderCallback: (bounds) => LinearGradient(
+              begin: Alignment(slide - 0.85, -0.2),
+              end: Alignment(slide + 0.85, 0.2),
+              colors: [
+                mutedWhite,
+                Colors.white,
+                softAccent,
+                Colors.white,
+                mutedWhite,
+              ],
+              stops: const [0.0, 0.32, 0.5, 0.68, 1.0],
+            ).createShader(bounds),
+            child: child,
+          );
+        },
+        child: Text(
+          widget.text,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(
+            color: Colors.white,
+            fontSize: widget.fontSize,
+            fontWeight: FontWeight.w800,
+            letterSpacing: widget.letterSpacing,
+          ),
+        ),
       ),
     );
   }
