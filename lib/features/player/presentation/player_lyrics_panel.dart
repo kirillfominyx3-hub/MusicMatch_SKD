@@ -4,6 +4,7 @@
 
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import 'package:musicmatch/mobile_features/index.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -92,6 +93,10 @@ class _PlayerLyricsPanelState extends ConsumerState<PlayerLyricsPanel> {
   }
 
   Future<void> _loadLyrics(Track track, {bool forceRefresh = false}) async {
+    if (!forceRefresh && !_cache.containsKey(track.id)) {
+      final offlineLyrics = LyricsOfflineCache.get(track.id);
+      if (offlineLyrics != null) _cache[track.id] = offlineLyrics;
+    }
     if (!forceRefresh && _cache.containsKey(track.id)) {
       if (mounted) {
         setState(() {
@@ -115,6 +120,7 @@ class _PlayerLyricsPanelState extends ConsumerState<PlayerLyricsPanel> {
 
     final result = await ref.read(musicServiceProvider).getLyrics(track);
     _cache[track.id] = result;
+    LyricsOfflineCache.save(track.id, result);
     if (!mounted || _loadedTrackId != track.id) return;
     setState(() {
       _lyrics = result;
@@ -148,6 +154,7 @@ class _PlayerLyricsPanelState extends ConsumerState<PlayerLyricsPanel> {
       if (!mounted || _loadedTrackId != track.id) return;
       if (result.found) {
         _cache[track.id] = result;
+    LyricsOfflineCache.save(track.id, result);
         setState(() {
           _lyrics = result;
           _isTranscribing = false;
@@ -306,6 +313,7 @@ class _PlayerLyricsPanelState extends ConsumerState<PlayerLyricsPanel> {
                             source: 'community',
                           );
                           _cache[track.id] = approvedLyrics;
+                          LyricsOfflineCache.save(track.id, approvedLyrics);
                           setState(() => _lyrics = approvedLyrics);
                           AppToast.success(
                             context,
