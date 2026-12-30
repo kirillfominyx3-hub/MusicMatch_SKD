@@ -109,16 +109,19 @@ func handlePlaylistZipDownload(w http.ResponseWriter, r *http.Request, playlistI
 		safeZipName += ".zip"
 	}
 
-	w.Header().Set("Content-Type", "application/zip")
-	w.Header().Set("Content-Disposition", fmt.Sprintf(`attachment; filename="%s"`, safeZipName))
-	w.Header().Set("Cache-Control", "no-store")
-	w.Header().Set("X-Content-Type-Options", "nosniff")
-	if w.Header().Get("Access-Control-Allow-Origin") == "" {
-		w.Header().Set("Access-Control-Allow-Origin", "*")
+	// Пишем ZIP сначала во временный файл, чтобы:
+	// 1) гарантированно записать Central Directory до отправки клиенту (иначе при таймауте телефон получает «повреждённый zip»);
+	// 2) отдать точный Content-Length для корректного скачивания на Android;
+	// 3) при 0 скачанных треков вернуть честную ошибку 502 вместо пустого архива.
+	tmpFile, terr := os.CreateTemp("", "mm_playlist_*.zip")
+	if terr != nil {
+		sendJSONError(w, "Не удалось подготовить архив", http.StatusInternalServerError)
+		return
 	}
+	tmpPath := tmpFile.Name()
+	defer os.Remove(tmpPath)
 
-	zw := zip.NewWriter(w)
-	defer zw.Close()
+	zw := zip.NewWriter(tmpFile)
 
 	usedNames := make(map[string]int, len(tracks))
 	var missing []string
@@ -137,11 +140,21 @@ func handlePlaylistZipDownload(w http.ResponseWriter, r *http.Request, playlistI
 			continue
 		}
 
-		// Строгий exact=1 режим: никогда не подменяем треки из плейлиста
-		audioURL, err := extractAudioURLWithOptions(videoID, tr.Title, tr.Artist, false)
-		if err != nil || audioURL == "" {
-			missing = append(missing, fmt.Sprintf("%d. %s - %s (недоступен)", idx+1, tr.Artist, tr.Title))
-			continue
+		// Сначала проверяем готовый файл в Backblaze B2 / S3 (мгновенно, без yt-dlp)
+		var audioURL string
+		var err error
+		if isS3CacheEnabled() {
+			if s3URL, ok := lookupS3AudioURL(videoID); ok {
+				audioURL = s3URL
+			}
+		}
+		if audioURL == "" {
+			// Строгий exact=1 режим: никогда не подменяем треки из плейлиста
+			audioURL, err = extractAudioURLWithOptions(videoID, tr.Title, tr.Artist, false)
+			if err != nil || audioURL == "" {
+				missing = append(missing, fmt.Sprintf("%d. %s - %s (недоступен)", idx+1, tr.Artist, tr.Title))
+				continue
+			}
 		}
 
 		baseLabel := strings.TrimSpace(tr.Artist + " - " + tr.Title)
@@ -221,5 +234,37 @@ func handlePlaylistZipDownload(w http.ResponseWriter, r *http.Request, playlistI
 		}
 	}
 
-	log.Printf("[PlaylistZip] user=%s id=%s added=%d missing=%d", callerID, playlistID, added, len(missing))
+	if err := zw.Close(); err != nil {
+		_ = tmpFile.Close()
+		sendJSONError(w, "Ошибка финализации ZIP-архива", http.StatusInternalServerError)
+		return
+	}
+	if added == 0 {
+		_ = tmpFile.Close()
+		sendJSONError(w, "Не удалось скачать ни одного трека из плейлиста (YouTube временно недоступен)", http.StatusBadGateway)
+		return
+	}
+	fi, serr := tmpFile.Stat()
+	if serr != nil || fi.Size() <= 0 {
+		_ = tmpFile.Close()
+		sendJSONError(w, "Ошибка чтения готового ZIP-архива", http.StatusInternalServerError)
+		return
+	}
+	if _, serr := tmpFile.Seek(0, io.SeekStart); serr != nil {
+		_ = tmpFile.Close()
+		sendJSONError(w, "Ошибка чтения готового ZIP-архива", http.StatusInternalServerError)
+		return
+	}
+	defer tmpFile.Close()
+
+	w.Header().Set("Content-Type", "application/zip")
+	w.Header().Set("Content-Disposition", fmt.Sprintf(`attachment; filename="%s"`, safeZipName))
+	w.Header().Set("Cache-Control", "no-store")
+	w.Header().Set("X-Content-Type-Options", "nosniff")
+	if w.Header().Get("Access-Control-Allow-Origin") == "" {
+		w.Header().Set("Access-Control-Allow-Origin", "*")
+	}
+	http.ServeContent(w, r, safeZipName, time.Now(), tmpFile)
+
+	log.Printf("[PlaylistZip] user=%s id=%s added=%d missing=%d size=%d", callerID, playlistID, added, len(missing), fi.Size())
 }
