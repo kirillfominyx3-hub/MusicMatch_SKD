@@ -463,6 +463,49 @@ func InitStreamCache() {
 		db.SetAdminSetting("AUDIO_CACHE_PURGE_EXACT_V5", "1")
 		log.Printf("[Music Cache] Одноразовая очистка exact v5: удалено файлов=%d, записей stream_urls=%d", removedFiles, removedRows)
 	}
+	// Одноразовая очистка кэша всех треков из плейлистов (+ scfb_* fallback-файлов) в диске, SQLite и Backblaze B2
+	if db.GetAdminSetting("AUDIO_CACHE_PURGE_PLAYLISTS_V1") != "1" {
+		ids := db.GetAllPlaylistTrackIDs()
+		removedLocal := 0
+		for _, id := range ids {
+			if os.Remove(filepath.Join(cacheDir, id+".m4a")) == nil {
+				removedLocal++
+			}
+			db.DeleteCachedStreamURL(id)
+			db.MarkTrackLocalCached(id, false)
+			db.DeleteTelegramCachedFileID(id)
+		}
+		removedFallback := 0
+		if entries, err := os.ReadDir(cacheDir); err == nil {
+			for _, e := range entries {
+				if e.IsDir() {
+					continue
+				}
+				name := e.Name()
+				if strings.HasPrefix(name, "scfb_") && (strings.HasSuffix(name, ".m4a") || strings.HasSuffix(name, ".raw")) {
+					if os.Remove(filepath.Join(cacheDir, name)) == nil {
+						removedFallback++
+					}
+					if vid := strings.TrimSuffix(name, ".m4a"); vid != name {
+						db.DeleteCachedStreamURL(vid)
+						db.MarkTrackLocalCached(vid, false)
+					}
+				}
+			}
+		}
+		if isS3CacheEnabled() && len(ids) > 0 {
+			s3Copy := append([]string(nil), ids...)
+			go func() {
+				for _, id := range s3Copy {
+					deleteAudioFromS3(id)
+					time.Sleep(40 * time.Millisecond)
+				}
+				log.Printf("[Music Cache] Удалены объекты плейлистов из Backblaze B2: %d треков", len(s3Copy))
+			}()
+		}
+		db.SetAdminSetting("AUDIO_CACHE_PURGE_PLAYLISTS_V1", "1")
+		log.Printf("[Music Cache] Очистка кэша плейлистов v1: треков=%d, локальных файлов=%d, scfb=%d", len(ids), removedLocal, removedFallback)
+	}
 	now := time.Now().Unix()
 	dbItems := db.LoadValidStreamCache(now)
 	streamCacheMu.Lock()

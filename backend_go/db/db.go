@@ -2,6 +2,7 @@ package db
 
 import (
 	"database/sql"
+	"encoding/json"
 	"fmt"
 	"log"
 	"strings"
@@ -953,4 +954,49 @@ func DeleteDiscordLinkByDiscordID(discordUserID string) error {
 	}
 	_, err := DB.Exec("DELETE FROM discord_links WHERE discord_user_id = ?", strings.TrimSpace(discordUserID))
 	return err
+}
+
+// GetAllPlaylistTrackIDs возвращает уникальные track_id (и video_id/id из track_json) из всех плейлистов.
+func GetAllPlaylistTrackIDs() []string {
+	if DB == nil {
+		return nil
+	}
+	rows, err := DB.Query("SELECT DISTINCT track_id, track_json FROM playlist_tracks")
+	if err != nil {
+		return nil
+	}
+	defer rows.Close()
+
+	seen := make(map[string]struct{})
+	add := func(id string) {
+		id = strings.TrimSpace(id)
+		if id == "" {
+			return
+		}
+		seen[id] = struct{}{}
+	}
+
+	for rows.Next() {
+		var tid, tjson string
+		if err := rows.Scan(&tid, &tjson); err != nil {
+			continue
+		}
+		add(tid)
+		if tjson != "" {
+			var m struct {
+				ID      string `json:"id"`
+				VideoID string `json:"video_id"`
+			}
+			if json.Unmarshal([]byte(tjson), &m) == nil {
+				add(m.ID)
+				add(m.VideoID)
+			}
+		}
+	}
+
+	out := make([]string, 0, len(seen))
+	for id := range seen {
+		out = append(out, id)
+	}
+	return out
 }

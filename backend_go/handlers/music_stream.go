@@ -1646,10 +1646,13 @@ func MusicStreamProxyHandler(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if strings.HasPrefix(audioURL, "local:") {
-		localPath := filepath.Join(getAudioCacheDir(), filepath.Base(strings.TrimPrefix(audioURL, "local:")))
+		localName := filepath.Base(strings.TrimPrefix(audioURL, "local:"))
+		localPath := filepath.Join(getAudioCacheDir(), localName)
 		now := time.Now()
 		_ = os.Chtimes(localPath, now, now)
-		if isS3CacheEnabled() {
+		// Загружаем в B2 только точный файл оригинала (<videoID>.m4a), чтобы fallback scfb_*
+		// никогда не перезаписал оригинальный трек в облачном кэше.
+		if isS3CacheEnabled() && localName == videoID+".m4a" {
 			uploadAudioToS3Async(videoID, localPath)
 		}
 		serveLocalAudioFile(w, r, videoID, localPath)
