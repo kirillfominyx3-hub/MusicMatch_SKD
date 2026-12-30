@@ -1,4 +1,4 @@
-package handlers
+﻿package handlers
 
 import (
 	"bytes"
@@ -252,7 +252,7 @@ func moderateSubmittedLyrics(ctx context.Context, title, artist, plain string) l
 		}
 	}
 
-	apiKey := strings.TrimSpace(os.Getenv("GEMINI_API_KEY"))
+	apiKey := strings.TrimSpace(GetAISetting("GEMINI_API_KEY"))
 	if apiKey == "" {
 		return lyricsModerationVerdict{
 			Approved:  false,
@@ -637,7 +637,7 @@ func MusicLyricsTranscribeHandler(w http.ResponseWriter, r *http.Request) {
 
 	rawGemKeys := strings.TrimSpace(db.GetAdminSetting("GEMINI_API_KEY"))
 	if rawGemKeys == "" {
-		rawGemKeys = strings.TrimSpace(os.Getenv("GEMINI_API_KEY"))
+		rawGemKeys = strings.TrimSpace(GetAISetting("GEMINI_API_KEY"))
 	}
 	gemKeys := splitAPIKeys(rawGemKeys)
 	if len(gemKeys) == 0 {

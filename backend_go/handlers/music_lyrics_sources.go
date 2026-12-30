@@ -1,4 +1,4 @@
-package handlers
+﻿package handlers
 
 import (
 	"bytes"
@@ -365,7 +365,7 @@ func pageTitleMatchesTrack(htmlBody, wantTitle, wantArtist string) bool {
 // queryGeminiLyrics — ИИ-поиск текста песни через Gemini с Google Search Grounding,
 // вызывается ТОЛЬКО если все бесплатные базы (LRCLIB, NetEase, Genius, Lyrics.ovh, Lyrist, DuckDuckGo) не нашли текст.
 func queryGeminiLyrics(ctx context.Context, client *http.Client, artist, title string) (LyricsResponse, bool) {
-	apiKey := strings.TrimSpace(os.Getenv("GEMINI_API_KEY"))
+	apiKey := strings.TrimSpace(GetAISetting("GEMINI_API_KEY"))
 	if apiKey == "" || strings.TrimSpace(title) == "" {
 		return LyricsResponse{}, false
 	}
