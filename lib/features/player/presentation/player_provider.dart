@@ -15,6 +15,7 @@ import '../../../core/domain/track.dart';
 import '../../../core/services/auth_service.dart';
 import '../../../core/services/leaderboard_service.dart';
 import '../../../core/services/music_service.dart';
+import '../../../core/services/offline_cache_service.dart';
 
 // Состояние плеера
 class PlayerState {
@@ -273,8 +274,13 @@ class PlayerNotifier extends StateNotifier<PlayerState> {
       );
 
       final AudioSource source;
+      final offlinePath = !kIsWeb && !track.isLocal
+          ? _ref.read(offlineCacheProvider.notifier).getLocalPathIfValid(track)
+          : null;
       if (track.isLocal && !kIsWeb && track.localPath != null) {
         source = AudioSource.file(track.localPath!, tag: mediaTag);
+      } else if (offlinePath != null) {
+        source = AudioSource.file(offlinePath, tag: mediaTag);
       } else {
         final rawTrackId = track.youtubeId?.trim() ?? '';
         if (rawTrackId.isEmpty ||

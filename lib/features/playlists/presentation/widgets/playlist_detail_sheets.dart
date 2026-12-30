@@ -363,6 +363,48 @@ class _PlaylistHeroPanel extends ConsumerWidget {
                         playlistName: title,
                       ),
             ),
+            if (!kIsWeb) ...[
+              const SizedBox(width: 10),
+              Builder(
+                builder: (_) {
+                  final offlineState = ref.watch(offlineCacheProvider);
+                  final allSaved = tracks.isNotEmpty &&
+                      tracks.every(
+                        (t) => offlineState.isSaved(
+                          OfflineCacheNotifier.keyForTrack(t),
+                        ),
+                      );
+                  final busy = offlineState.activePlaylistProgress != null;
+                  return _CircleActionBtn(
+                    icon: allSaved
+                        ? Icons.offline_pin_rounded
+                        : Icons.offline_pin_outlined,
+                    tooltip: busy
+                        ? 'Сохранение ${offlineState.activePlaylistProgress}'
+                        : allSaved
+                            ? 'Плейлист сохранён оффлайн'
+                            : 'Сохранить оффлайн',
+                    onTap: tracks.isEmpty || busy
+                        ? null
+                        : () async {
+                            AppToast.info(
+                              context,
+                              'Сохраняю плейлист оффлайн (${tracks.length} треков)...',
+                            );
+                            final res = await ref
+                                .read(offlineCacheProvider.notifier)
+                                .savePlaylist(tracks);
+                            if (context.mounted) {
+                              AppToast.success(
+                                context,
+                                'Оффлайн готово: ${res.saved} из ${res.total}',
+                              );
+                            }
+                          },
+                  );
+                },
+              ),
+            ],
             const SizedBox(width: 10),
             _CircleActionBtn(
               icon: Icons.shuffle,

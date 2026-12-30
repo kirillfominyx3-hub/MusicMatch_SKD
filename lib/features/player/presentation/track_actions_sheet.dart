@@ -1,4 +1,5 @@
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -7,6 +8,7 @@ import '../../../core/domain/track.dart';
 import '../../../core/presentation/app_toast.dart';
 import '../../../core/services/discord_service.dart';
 import '../../../core/services/music_service.dart';
+import '../../../core/services/offline_cache_service.dart';
 import '../../../core/services/telegram_service.dart';
 import '../../../core/utils/web_actions.dart';
 import '../../playlists/presentation/playlists_screen.dart';
@@ -187,6 +189,90 @@ Future<void> showTrackOptionsSheet(
                     downloadTrack(context, cRef, track);
                   },
                 ),
+                if (!kIsWeb && !track.isLocal)
+                  Builder(
+                    builder: (_) {
+                      final key = OfflineCacheNotifier.keyForTrack(track);
+                      final offlineState = cRef.watch(offlineCacheProvider);
+                      final isSaved = offlineState.isSaved(key);
+                      final isSaving = offlineState.isDownloading(key);
+                      return ListTile(
+                        leading: isSaving
+                            ? const SizedBox(
+                                width: 22,
+                                height: 22,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: Colors.white70,
+                                ),
+                              )
+                            : Icon(
+                                isSaved
+                                    ? Icons.offline_pin_rounded
+                                    : Icons.offline_pin_outlined,
+                                color: isSaved
+                                    ? const Color(0xFF10B981)
+                                    : Colors.white70,
+                              ),
+                        title: Text(
+                          isSaving
+                              ? 'Сохранение оффлайн...'
+                              : isSaved
+                                  ? 'Удалить из оффлайн'
+                                  : 'Сохранить оффлайн',
+                          style: const TextStyle(color: Colors.white),
+                        ),
+                        subtitle: Text(
+                          isSaved
+                              ? 'Доступно без интернета'
+                              : 'Слушать без сети и трафика',
+                          style: const TextStyle(
+                            color: Colors.white54,
+                            fontSize: 11,
+                          ),
+                        ),
+                        onTap: isSaving
+                            ? null
+                            : () async {
+                                Navigator.pop(sheetCtx);
+                                if (isSaved) {
+                                  await cRef
+                                      .read(offlineCacheProvider.notifier)
+                                      .removeTrack(key);
+                                  if (context.mounted) {
+                                    AppToast.info(
+                                      context,
+                                      'Удалено из оффлайн: ${track.title}',
+                                    );
+                                  }
+                                } else {
+                                  if (context.mounted) {
+                                    AppToast.info(
+                                      context,
+                                      'Сохраняю оффлайн: ${track.title}...',
+                                    );
+                                  }
+                                  final ok = await cRef
+                                      .read(offlineCacheProvider.notifier)
+                                      .saveTrack(track);
+                                  if (context.mounted) {
+                                    if (ok) {
+                                      AppToast.success(
+                                        context,
+                                        'Доступно оффлайн: ${track.title}',
+                                      );
+                                    } else {
+                                      AppToast.error(
+                                        context,
+                                        'Не удалось сохранить оффлайн',
+                                      );
+                                    }
+                                  }
+                                }
+                              },
+                      );
+                    },
+                  ),
                 Builder(
                   builder: (_) {
                     final vid = track.youtubeId ?? track.id;
