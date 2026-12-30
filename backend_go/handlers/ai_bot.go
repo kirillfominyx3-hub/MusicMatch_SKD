@@ -1458,8 +1458,17 @@ func handleBotMessage(senderID, rawPayload string) {
 	}
 
 	directives := parseAIDirectives(reply)
-	if directives.CleanText != "" {
-		sendBotChatPayload(senderID, "bot", directives.CleanText)
+	cleanText := directives.CleanText
+	if strings.HasPrefix(strings.TrimSpace(reply), "{") {
+		envRes := ExecuteEnvelopeWithRepair(ctx, reply, nil, func(_ string) string {
+			return directives.CleanText
+		})
+		if envRes.Envelope.Reply != "" {
+			cleanText = envRes.Envelope.Reply
+		}
+	}
+	if cleanText != "" {
+		sendBotChatPayload(senderID, "bot", cleanText)
 	}
 
 	// 1. Массовая сборка плейлиста (10–200 треков мгновенно из локальной базы)
