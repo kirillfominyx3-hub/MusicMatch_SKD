@@ -52,7 +52,9 @@ final appRouterProvider = Provider<GoRouter>((ref) {
 
   late final GoRouter router;
   router = GoRouter(
-    initialLocation: kIsWeb ? '/welcome' : '/splash',
+    initialLocation: savedUser != null
+        ? '/home'
+        : (kIsWeb ? '/welcome' : '/splash'),
     redirect: (context, state) {
       final isLoggedIn = ref.read(authUserProvider) != null;
       final forcedReason = ref.read(forcedLogoutReasonProvider);
@@ -76,7 +78,9 @@ final appRouterProvider = Provider<GoRouter>((ref) {
     routes: [
       GoRoute(
         path: '/',
-        redirect: (_, __) => kIsWeb ? '/welcome' : '/splash',
+        redirect: (_, __) => ref.read(authUserProvider) != null
+            ? '/home'
+            : (kIsWeb ? '/welcome' : '/splash'),
       ),
       GoRoute(
         path: '/splash',
