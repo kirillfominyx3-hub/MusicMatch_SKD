@@ -35,6 +35,7 @@ class _AdminScreenState extends ConsumerState<AdminScreen>
   // Metrics
   Map<String, dynamic>? _metrics;
   bool _loadingMetrics = false;
+  String? _metricsError;
   bool _autoRefresh = true;
   Timer? _refreshTimer;
 
@@ -250,18 +251,43 @@ class _AdminScreenState extends ConsumerState<AdminScreen>
   }
 
   Future<void> _loadMetrics({bool silent = false}) async {
-    if (!silent && mounted) setState(() => _loadingMetrics = true);
+    if (!silent && mounted) {
+      setState(() {
+        _loadingMetrics = true;
+        _metricsError = null;
+      });
+    }
     try {
       final resp = await _buildDio().get('/admin/metrics', options: _adminOptions());
       final data = _asMap(resp.data);
       if (mounted) {
         setState(() {
-          _metrics = data;
+          _metrics = data.isEmpty ? null : data;
+          _metricsError = data.isEmpty ? 'Пустой ответ от /admin/metrics' : null;
           _loadingMetrics = false;
         });
       }
-    } catch (_) {
-      if (mounted && !silent) setState(() => _loadingMetrics = false);
+    } on DioException catch (e) {
+      final code = e.response?.statusCode;
+      final detail = _asMap(e.response?.data)['detail']?.toString();
+      final msg = detail != null && detail.isNotEmpty
+          ? 'HTTP ${code ?? '?'}: $detail'
+          : (code != null
+              ? 'Ошибка сервера (HTTP $code)'
+              : 'Нет ответа от сервера (сеть или таймаут)');
+      if (mounted && !silent) {
+        setState(() {
+          _metricsError = msg;
+          _loadingMetrics = false;
+        });
+      }
+    } catch (e) {
+      if (mounted && !silent) {
+        setState(() {
+          _metricsError = 'Ошибка загрузки метрик: $e';
+          _loadingMetrics = false;
+        });
+      }
     }
   }
 
@@ -929,7 +955,51 @@ class _AdminScreenState extends ConsumerState<AdminScreen>
       return const Center(child: CircularProgressIndicator());
     }
     if (m == null) {
-      return const Center(child: Text('Нет данных', style: TextStyle(color: Colors.white54)));
+      final err = _metricsError;
+      final isAuthErr = err != null && (err.contains('401') || err.contains('403'));
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(Icons.cloud_off_rounded, color: Colors.white38, size: 36),
+              const SizedBox(height: 10),
+              Text(
+                err ?? 'Нет данных',
+                style: const TextStyle(color: Colors.white70, fontSize: 13.5),
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 14),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                alignment: WrapAlignment.center,
+                children: [
+                  OutlinedButton.icon(
+                    onPressed: _loadAllAdminData,
+                    icon: const Icon(Icons.refresh_rounded, size: 16),
+                    label: const Text('Повторить'),
+                  ),
+                  if (isAuthErr)
+                    TextButton.icon(
+                      onPressed: () {
+                        _saveAdminKey('');
+                        setState(() {
+                          _isAdmin = false;
+                          _metricsError = null;
+                          _accessError = 'Введите актуальный ключ владельца';
+                        });
+                      },
+                      icon: const Icon(Icons.vpn_key_rounded, size: 16),
+                      label: const Text('Ввести ключ заново'),
+                    ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      );
     }
     final go = _asMap(m['go']);
     final sys = _asMap(m['system']);
