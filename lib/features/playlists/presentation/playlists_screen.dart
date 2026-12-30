@@ -637,8 +637,7 @@ class _PlaylistsScreenState extends ConsumerState<PlaylistsScreen> {
                                       imageUrl: coverThumb,
                                       width: 54,
                                       height: 54,
-                                      memCacheWidth: 108,
-                                      memCacheHeight: 108,
+                                      memCacheWidth: 162,
                                       fadeInDuration:
                                           const Duration(milliseconds: 120),
                                       fit: BoxFit.cover,
@@ -851,8 +850,7 @@ Widget _trackArt(Track track) => ClipRRect(
               imageUrl: track.thumbnailUrl!,
               width: 40,
               height: 40,
-              memCacheWidth: 80,
-              memCacheHeight: 80,
+              memCacheWidth: 120,
               fadeInDuration: const Duration(milliseconds: 100),
               fit: BoxFit.cover,
               errorWidget: (_, __, ___) => Container(

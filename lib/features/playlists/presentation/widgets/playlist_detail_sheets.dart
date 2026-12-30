@@ -640,8 +640,7 @@ class _PlaylistCoverArt extends StatelessWidget {
   Widget _coverCell(String url) => CachedNetworkImage(
         imageUrl: url,
         fit: BoxFit.cover,
-        memCacheWidth: 256,
-        memCacheHeight: 256,
+        memCacheWidth: 320,
         fadeInDuration: const Duration(milliseconds: 120),
         errorWidget: (_, __, ___) => Container(
           color: const Color(0xFF1A1A24),

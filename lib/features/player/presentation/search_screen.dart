@@ -337,6 +337,8 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                         imageUrl: track.thumbnailUrl ?? '',
                         width: 40,
                         height: 40,
+                        memCacheWidth: 120,
+                        fadeInDuration: const Duration(milliseconds: 100),
                         fit: BoxFit.cover,
                         errorWidget: (_, __, ___) => Container(
                           width: 40,

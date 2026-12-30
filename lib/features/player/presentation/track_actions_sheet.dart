@@ -100,6 +100,8 @@ Future<void> showTrackOptionsSheet(
                             imageUrl: track.thumbnailUrl!,
                             width: 48,
                             height: 48,
+                            memCacheWidth: 144,
+                            fadeInDuration: const Duration(milliseconds: 100),
                             fit: BoxFit.cover,
                             errorWidget: (_, __, ___) => _placeholderCover(),
                           )

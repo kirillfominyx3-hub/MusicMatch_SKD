@@ -388,8 +388,7 @@ class _QuickAccessTileState extends State<_QuickAccessTile> {
                       ? CachedNetworkImage(
                           imageUrl: widget.coverUrl!,
                           fit: BoxFit.cover,
-                          memCacheWidth: 108,
-                          memCacheHeight: 108,
+                          memCacheWidth: 162,
                           errorWidget: (_, __, ___) => _tilePlaceholder(),
                         )
                       : _tilePlaceholder(),
