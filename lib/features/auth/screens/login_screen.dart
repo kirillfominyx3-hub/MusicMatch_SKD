@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -9,6 +10,8 @@ import 'package:go_router/go_router.dart';
 
 import 'package:musicmatch/core/services/auth_service.dart';
 import 'package:musicmatch/core/services/music_preferences_service.dart';
+import 'package:musicmatch/core/services/music_service.dart';
+import 'package:musicmatch/features/player/presentation/player_provider.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
   final int initialTab;
@@ -891,98 +894,314 @@ class _AuthFeatureRow extends StatelessWidget {
   }
 }
 
-class _ShowcaseMiniPlayerPreview extends StatelessWidget {
+class _ShowcaseMiniPlayerPreview extends ConsumerStatefulWidget {
   final AnimationController pulseCtrl;
 
   const _ShowcaseMiniPlayerPreview({required this.pulseCtrl});
 
   @override
+  ConsumerState<_ShowcaseMiniPlayerPreview> createState() =>
+      _ShowcaseMiniPlayerPreviewState();
+}
+
+class _ShowcaseMiniPlayerPreviewState
+    extends ConsumerState<_ShowcaseMiniPlayerPreview> {
+  bool _starting = false;
+  String? _errorText;
+
+  Future<void> _handlePlayPause() async {
+    if (_starting) return;
+    final pState = ref.read(playerProvider);
+    final notifier = ref.read(playerProvider.notifier);
+
+    if (pState.currentTrack != null) {
+      setState(() => _errorText = null);
+      await notifier.togglePlayPause();
+      return;
+    }
+
+    await _startWave();
+  }
+
+  Future<void> _startWave() async {
+    setState(() {
+      _starting = true;
+      _errorText = null;
+    });
+    try {
+      final musicService = ref.read(musicServiceProvider);
+      final tracks = await musicService.getTrending();
+      if (!mounted) return;
+      if (tracks.isEmpty) {
+        setState(() {
+          _starting = false;
+          _errorText = 'Подборка пока пуста — попробуй позже';
+        });
+        return;
+      }
+      await ref.read(playerProvider.notifier).play(tracks.first, queue: tracks);
+      if (mounted) {
+        setState(() => _starting = false);
+      }
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _starting = false;
+          _errorText = 'Не удалось загрузить поток — нажми ещё раз';
+        });
+      }
+    }
+  }
+
+  Future<void> _handleNext() async {
+    if (_starting) return;
+    final pState = ref.read(playerProvider);
+    if (pState.currentTrack == null) {
+      await _startWave();
+      return;
+    }
+    setState(() => _errorText = null);
+    await ref.read(playerProvider.notifier).skipNext();
+  }
+
+  Future<void> _handlePrev() async {
+    if (_starting) return;
+    final pState = ref.read(playerProvider);
+    if (pState.currentTrack == null) {
+      await _startWave();
+      return;
+    }
+    setState(() => _errorText = null);
+    await ref.read(playerProvider.notifier).skipPrevious();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final pState = ref.watch(playerProvider);
+    final track = pState.currentTrack;
+    final isPlaying = pState.isPlaying;
+    final isBusy = _starting || pState.isLoading;
+    final thumbUrl = track?.thumbnailUrl;
+
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: BoxDecoration(
-        color: const Color(0xFF111320).withValues(alpha: 0.90),
+        color: const Color(0xFF141414).withValues(alpha: 0.92),
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
+        border: Border.all(
+          color: Colors.white.withValues(alpha: isPlaying ? 0.18 : 0.10),
+        ),
       ),
-      child: Row(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
         children: [
-          Container(
-            width: 42,
-            height: 42,
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(11),
-              gradient: const LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [Color(0xFFFF2E63), Color(0xFF7C4DFF)],
+          Row(
+            children: [
+              // Обложка трека или аккуратная заглушка в выключенном состоянии
+              ClipRRect(
+                borderRadius: BorderRadius.circular(11),
+                child: SizedBox(
+                  width: 44,
+                  height: 44,
+                  child: (thumbUrl != null && thumbUrl.isNotEmpty)
+                      ? CachedNetworkImage(
+                          imageUrl: thumbUrl,
+                          fit: BoxFit.cover,
+                          memCacheWidth: 88,
+                          memCacheHeight: 88,
+                          errorWidget: (_, __, ___) => _coverPlaceholder(),
+                        )
+                      : _coverPlaceholder(),
+                ),
               ),
-            ),
-            child: const Icon(
-              Icons.music_note_rounded,
-              color: Colors.white,
-              size: 20,
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text(
-                  'Ночной эфир · Моя Волна',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 13,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  'Бесконечный поток под твой вкус',
-                  style: TextStyle(
-                    color: Colors.white.withValues(alpha: 0.52),
-                    fontSize: 11.5,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          // Лёгкий 4-полосный живой эквалайзер (только Transform.scaleY)
-          AnimatedBuilder(
-            animation: pulseCtrl,
-            builder: (_, __) {
-              final phase = pulseCtrl.value * math.pi * 2;
-              return Row(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: List.generate(4, (i) {
-                  final h = 0.35 + 0.65 * ((math.sin(phase + i * 1.1) + 1) / 2);
-                  return Container(
-                    width: 3,
-                    height: 18,
-                    margin: const EdgeInsets.symmetric(horizontal: 1.5),
-                    alignment: Alignment.bottomCenter,
-                    child: Transform.scale(
-                      scaleY: h,
-                      alignment: Alignment.bottomCenter,
-                      child: Container(
-                        width: 3,
-                        height: 18,
-                        decoration: BoxDecoration(
-                          color: i.isEven
-                              ? const Color(0xFF00E5FF)
-                              : const Color(0xFF7C4DFF),
-                          borderRadius: BorderRadius.circular(99),
-                        ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      track?.title ?? 'Ночной эфир · Моя Волна',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
-                  );
-                }),
-              );
-            },
+                    const SizedBox(height: 2),
+                    Text(
+                      _errorText ??
+                          (track != null
+                              ? track.artist
+                              : 'Нажми Play, чтобы послушать'),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: _errorText != null
+                            ? const Color(0xFFFF8A80)
+                            : Colors.white.withValues(alpha: 0.56),
+                        fontSize: 11.5,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              // Живой эквалайзер работает только во время воспроизведения
+              if (isPlaying) ...[
+                AnimatedBuilder(
+                  animation: widget.pulseCtrl,
+                  builder: (_, __) {
+                    final phase = widget.pulseCtrl.value * math.pi * 2;
+                    return Row(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: List.generate(3, (i) {
+                        final h = 0.30 +
+                            0.70 * ((math.sin(phase + i * 1.2) + 1) / 2);
+                        return Container(
+                          width: 2.5,
+                          height: 16,
+                          margin: const EdgeInsets.symmetric(horizontal: 1.2),
+                          alignment: Alignment.bottomCenter,
+                          child: Transform.scale(
+                            scaleY: h,
+                            alignment: Alignment.bottomCenter,
+                            child: Container(
+                              width: 2.5,
+                              height: 16,
+                              decoration: BoxDecoration(
+                                color: Colors.white.withValues(alpha: 0.90),
+                                borderRadius: BorderRadius.circular(99),
+                              ),
+                            ),
+                          ),
+                        );
+                      }),
+                    );
+                  },
+                ),
+                const SizedBox(width: 6),
+              ],
+              // Кнопки управления: Назад / Play-Pause / Вперёд
+              IconButton(
+                tooltip: 'Предыдущий трек',
+                visualDensity: VisualDensity.compact,
+                padding: EdgeInsets.zero,
+                constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
+                icon: Icon(
+                  Icons.skip_previous_rounded,
+                  color: Colors.white.withValues(alpha: 0.72),
+                  size: 19,
+                ),
+                onPressed: _handlePrev,
+              ),
+              const SizedBox(width: 2),
+              Material(
+                color: Colors.white,
+                shape: const CircleBorder(),
+                child: InkWell(
+                  customBorder: const CircleBorder(),
+                  onTap: _handlePlayPause,
+                  child: SizedBox(
+                    width: 34,
+                    height: 34,
+                    child: Center(
+                      child: isBusy
+                          ? const SizedBox(
+                              width: 15,
+                              height: 15,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: Color(0xFF141414),
+                              ),
+                            )
+                          : Icon(
+                              isPlaying
+                                  ? Icons.pause_rounded
+                                  : Icons.play_arrow_rounded,
+                              color: const Color(0xFF141414),
+                              size: 20,
+                            ),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 2),
+              IconButton(
+                tooltip: 'Следующий трек',
+                visualDensity: VisualDensity.compact,
+                padding: EdgeInsets.zero,
+                constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
+                icon: Icon(
+                  Icons.skip_next_rounded,
+                  color: Colors.white.withValues(alpha: 0.72),
+                  size: 19,
+                ),
+                onPressed: _handleNext,
+              ),
+            ],
           ),
+          if (track != null) ...[
+            const SizedBox(height: 10),
+            const _ShowcaseMiniProgressBar(),
+          ],
         ],
+      ),
+    );
+  }
+
+  Widget _coverPlaceholder() {
+    return Container(
+      decoration: const BoxDecoration(
+        color: Color(0xFF242424),
+      ),
+      child: Icon(
+        Icons.music_note_rounded,
+        color: Colors.white.withValues(alpha: 0.72),
+        size: 20,
+      ),
+    );
+  }
+}
+
+class _ShowcaseMiniProgressBar extends ConsumerWidget {
+  const _ShowcaseMiniProgressBar();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final pos = ref.watch(playerPositionProvider);
+    final dur = ref.watch(playerProvider.select((s) => s.duration));
+    final totalMs = dur.inMilliseconds;
+    final progress = totalMs > 0
+        ? (pos.inMilliseconds / totalMs).clamp(0.0, 1.0)
+        : 0.0;
+
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTapDown: (details) {
+        if (totalMs <= 0) return;
+        final box = context.findRenderObject() as RenderBox?;
+        if (box == null || box.size.width <= 0) return;
+        final frac = (details.localPosition.dx / box.size.width).clamp(0.0, 1.0);
+        ref
+            .read(playerProvider.notifier)
+            .seek(Duration(milliseconds: (totalMs * frac).round()));
+      },
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 4),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(99),
+          child: SizedBox(
+            height: 3,
+            child: LinearProgressIndicator(
+              value: progress,
+              backgroundColor: Colors.white.withValues(alpha: 0.14),
+              valueColor: const AlwaysStoppedAnimation<Color>(Colors.white),
+            ),
+          ),
+        ),
       ),
     );
   }
