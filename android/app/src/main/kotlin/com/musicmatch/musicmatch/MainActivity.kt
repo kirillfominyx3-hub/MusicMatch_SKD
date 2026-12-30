@@ -10,6 +10,9 @@ import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.media.audiofx.AudioEffect
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import android.net.Uri
 import android.os.Build
 import android.os.Environment
@@ -25,11 +28,42 @@ import java.io.FileInputStream
 class MainActivity : AudioServiceActivity() {
     companion object {
         private const val CHANNEL_NAME = "musicmatch/downloads"
+        private const val NATIVE_CHANNEL_NAME = "musicmatch/native"
         private const val NOTIF_CHANNEL_ID = "musicmatch_downloads_channel"
         private const val REQ_POST_NOTIFICATIONS = 1001
     }
 
     private var pendingApkPath: String? = null
+    private var pendingSharedText: String? = null
+    private var pendingShortcut: String? = null
+    private var nativeChannel: MethodChannel? = null
+
+    override fun onCreate(savedInstanceState: android.os.Bundle?) {
+        super.onCreate(savedInstanceState)
+        captureIncomingIntent(intent)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        captureIncomingIntent(intent)
+    }
+
+    private fun captureIncomingIntent(intent: Intent?) {
+        if (intent == null) return
+        if (intent.action == Intent.ACTION_SEND && intent.type == "text/plain") {
+            val shared = intent.getStringExtra(Intent.EXTRA_TEXT)?.trim()
+            if (!shared.isNullOrEmpty()) {
+                pendingSharedText = shared
+                nativeChannel?.invokeMethod("onSharedText", shared)
+            }
+        }
+        val shortcut = intent.getStringExtra("mm_shortcut")?.trim()
+        if (!shortcut.isNullOrEmpty()) {
+            pendingShortcut = shortcut
+            nativeChannel?.invokeMethod("onShortcut", shortcut)
+        }
+    }
 
     override fun onResume() {
         super.onResume()
@@ -48,6 +82,55 @@ class MainActivity : AudioServiceActivity() {
         super.configureFlutterEngine(flutterEngine)
         ensureNotificationChannel()
         requestNotificationPermissionIfNeeded()
+
+        val nChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, NATIVE_CHANNEL_NAME)
+        nativeChannel = nChannel
+        nChannel.setMethodCallHandler { call, result ->
+            when (call.method) {
+                "getInitialSharedText" -> {
+                    val value = pendingSharedText
+                    pendingSharedText = null
+                    result.success(value)
+                }
+                "getInitialShortcut" -> {
+                    val value = pendingShortcut
+                    pendingShortcut = null
+                    result.success(value)
+                }
+                "openSystemEqualizer" -> {
+                    val sessionId = call.argument<Int>("audioSessionId") ?: 0
+                    try {
+                        val eqIntent = Intent(AudioEffect.ACTION_DISPLAY_AUDIO_EFFECT_CONTROL_PANEL).apply {
+                            putExtra(AudioEffect.EXTRA_AUDIO_SESSION, sessionId)
+                            putExtra(AudioEffect.EXTRA_PACKAGE_NAME, packageName)
+                            putExtra(AudioEffect.EXTRA_CONTENT_TYPE, AudioEffect.CONTENT_TYPE_MUSIC)
+                        }
+                        if (eqIntent.resolveActivity(packageManager) != null) {
+                            startActivity(eqIntent)
+                            result.success(true)
+                        } else {
+                            result.success(false)
+                        }
+                    } catch (e: Exception) {
+                        result.error("EQ_FAILED", e.message, null)
+                    }
+                }
+                "isUnmeteredNetwork" -> {
+                    try {
+                        val cm = getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+                        val network = cm.activeNetwork
+                        val caps = if (network != null) cm.getNetworkCapabilities(network) else null
+                        val unmetered = caps != null &&
+                            caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) &&
+                            caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED)
+                        result.success(unmetered)
+                    } catch (_: Exception) {
+                        result.success(false)
+                    }
+                }
+                else -> result.notImplemented()
+            }
+        }
 
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, CHANNEL_NAME)
             .setMethodCallHandler { call, result ->

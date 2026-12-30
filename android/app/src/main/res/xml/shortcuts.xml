@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="wave"
+        android:enabled="true"
+        android:shortcutShortLabel="Волна"
+        android:shortcutLongLabel="Запустить Мою Волну">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.musicmatch.musicmatch"
+            android:targetClass="com.musicmatch.musicmatch.MainActivity">
+            <extra android:name="mm_shortcut" android:value="wave" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:shortcutId="offline"
+        android:enabled="true"
+        android:shortcutShortLabel="Оффлайн"
+        android:shortcutLongLabel="Открыть оффлайн-музыку">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.musicmatch.musicmatch"
+            android:targetClass="com.musicmatch.musicmatch.MainActivity">
+            <extra android:name="mm_shortcut" android:value="offline" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:shortcutId="liked"
+        android:enabled="true"
+        android:shortcutShortLabel="Любимые"
+        android:shortcutLongLabel="Открыть любимые треки">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.musicmatch.musicmatch"
+            android:targetClass="com.musicmatch.musicmatch.MainActivity">
+            <extra android:name="mm_shortcut" android:value="liked" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:shortcutId="search"
+        android:enabled="true"
+        android:shortcutShortLabel="Поиск"
+        android:shortcutLongLabel="Поиск музыки">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.musicmatch.musicmatch"
+            android:targetClass="com.musicmatch.musicmatch.MainActivity">
+            <extra android:name="mm_shortcut" android:value="search" />
+        </intent>
+    </shortcut>
+</shortcuts>
