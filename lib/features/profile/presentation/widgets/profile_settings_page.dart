@@ -962,6 +962,44 @@ class _OfflineCacheSettingsCard extends ConsumerWidget {
         ),
         ListTile(
           leading: const Icon(
+            Icons.wifi_off_rounded,
+            color: Colors.white70,
+            size: 20,
+          ),
+          title: const Text(
+            'Оффлайн-хаб',
+            style: TextStyle(color: Colors.white, fontSize: 14),
+          ),
+          subtitle: const Text(
+            'Волна без сети и фильтры',
+            style: TextStyle(color: Colors.white54, fontSize: 11.5),
+          ),
+          trailing: const Icon(Icons.chevron_right_rounded, color: Colors.white38, size: 18),
+          onTap: () => Navigator.of(context).push(
+            MaterialPageRoute(builder: (_) => const OfflineHubScreen()),
+          ),
+        ),
+        ListTile(
+          leading: const Icon(
+            Icons.sd_storage_rounded,
+            color: Colors.white70,
+            size: 20,
+          ),
+          title: const Text(
+            'Память устройства',
+            style: TextStyle(color: Colors.white, fontSize: 14),
+          ),
+          subtitle: const Text(
+            'Очистка кэша обложек, текстов и истории',
+            style: TextStyle(color: Colors.white54, fontSize: 11.5),
+          ),
+          trailing: const Icon(Icons.chevron_right_rounded, color: Colors.white38, size: 18),
+          onTap: () => Navigator.of(context).push(
+            MaterialPageRoute(builder: (_) => const StorageManagerScreen()),
+          ),
+        ),
+        ListTile(
+          leading: const Icon(
             Icons.history_rounded,
             color: Colors.white70,
             size: 20,

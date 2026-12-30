@@ -13,6 +13,61 @@ import 'home_launch_gate.dart';
 import 'liquid_glass.dart';
 import 'package:musicmatch/mobile_features/index.dart';
 
+
+bool _nativeBridgeInitialized = false;
+
+void _initAndroidNativeHandlers(BuildContext context) {
+  if (_nativeBridgeInitialized) return;
+  _nativeBridgeInitialized = true;
+
+  void handleShortcut(String shortcut) {
+    if (!context.mounted) return;
+    switch (shortcut) {
+      case 'wave':
+        context.go('/discover');
+        break;
+      case 'offline':
+        Navigator.of(context).push(
+          MaterialPageRoute(builder: (_) => const OfflineHubScreen()),
+        );
+        break;
+      case 'liked':
+        context.go('/playlists');
+        break;
+      case 'search':
+        context.go('/search');
+        break;
+    }
+  }
+
+  void handleSharedText(String text) {
+    if (!context.mounted) return;
+    final preview = text.length > 60 ? '${text.substring(0, 60)}…' : text;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('Получено из «Поделиться»: $preview'),
+        action: SnackBarAction(
+          label: 'Поиск',
+          onPressed: () {
+            if (context.mounted) context.go('/search');
+          },
+        ),
+      ),
+    );
+  }
+
+  AndroidNativeBridge.listen(
+    onSharedText: handleSharedText,
+    onShortcut: handleShortcut,
+  );
+
+  AndroidNativeBridge.consumeInitialShortcut().then((s) {
+    if (s != null && s.isNotEmpty) handleShortcut(s);
+  });
+  AndroidNativeBridge.consumeInitialSharedText().then((t) {
+    if (t != null && t.isNotEmpty) handleSharedText(t);
+  });
+}
 class MainScaffold extends ConsumerWidget {
   final Widget child;
 
@@ -70,6 +125,7 @@ class MainScaffold extends ConsumerWidget {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (context.mounted) {
           checkAndPromptStartupUpdate(context, ref);
+          _initAndroidNativeHandlers(context);
         }
       });
     }

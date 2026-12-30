@@ -425,6 +425,22 @@ Future<void> showTrackOptionsSheet(
                   },
                 ),
                 ListTile(
+                  leading: const Icon(Icons.repeat_rounded, color: Colors.white70),
+                  title: const Text('A–B повтор', style: TextStyle(color: Colors.white)),
+                  onTap: () {
+                    Navigator.pop(sheetCtx);
+                    showAbLoopSheet(context);
+                  },
+                ),
+                ListTile(
+                  leading: const Icon(Icons.equalizer_rounded, color: Colors.white70),
+                  title: const Text('Системный эквалайзер', style: TextStyle(color: Colors.white)),
+                  onTap: () {
+                    Navigator.pop(sheetCtx);
+                    AndroidNativeBridge.openSystemEqualizer();
+                  },
+                ),
+                ListTile(
                   leading: const Icon(Icons.copy, color: Colors.white70),
                   title: const Text(
                     'Скопировать название и ссылку',
