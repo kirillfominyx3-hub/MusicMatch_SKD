@@ -53,38 +53,121 @@ var spotifyFeedQueries = []string{
 }
 
 var soundcloudFeedQueries = []string{
-	"Kordhell drift phonk",
-	"DVRST Close Eyes phonk",
-	"INTERWORLD Metamorphosis phonk",
-	"Hensonn Sahara phonk",
-	"KSLV Noh Override phonk",
-	"brazilian phonk funk viral",
-	"wave phonk lxst cxntury",
-	"Oneheart Reidenshi snowfall ambient",
-	"Mareux Crystal Castles synthwave",
-	"Pastel Ghost darkwave electronic",
-	"hyperpop 100 gecs glaive",
-	"breakcore drum and bass atmospheric",
-	"hardstyle gym remix zyzz",
-	"nightcore anime sped up remix",
-	"slowed and reverb viral hits",
-	"lofi hip hop chill beats",
-	"underground trap suicideboys",
-	"Bones TeamSESH Ghostemane",
-	"Lil Peep Juice WRLD XXXTENTACION",
-	"Yeat Ken Carson Destroy Lonely",
-	"Jersey club remix viral",
-	"TikTok viral remix electronic",
-	"neurofunk liquid drum and bass",
-	"techno rave acid club",
-	"synthwave retrowave outrun",
-	"vaporwave chillwave electronic",
-	"indie bedroom pop viral",
-	"pluggnb underground rap beats",
-	"dark techno cyberpunk Midtempo",
-	"future garage burial ambient",
-	"phonk house cowbell drift",
-	"soundcloud viral underground hits",
+	"Kordhell Murder In My Mind",
+	"DVRST Close Eyes",
+	"INTERWORLD Metamorphosis",
+	"Hensonn Sahara",
+	"Oneheart Reidenshi snowfall",
+	"Mareux The Perfect Girl",
+	"Pastel Ghost Dark Beach",
+	"Crystal Castles Transgender",
+	"Joji Glimpse of Us",
+	"Lil Peep Star Shopping",
+	"Juice WRLD Lucid Dreams",
+	"XXXTENTACION Jocelyn Flores",
+	"Suicideboys Paris",
+	"Bones CtrlAltDelete",
+	"Yeat Money So Big",
+	"Tame Impala The Less I Know The Better",
+	"Flume Never Be Like You",
+	"Fred again Delilah",
+	"Disclosure Latch",
+	"Kaytranada 10%",
+	"Cigarettes After Sex Apocalypse",
+	"Mac DeMarco Chamber of Reflection",
+	"TV Girl Lovers Rock",
+	"Bakar Hell N Back",
+	"Dominic Fike 3 Nights",
+	"Frank Ocean Pink + White",
+	"Steve Lacy Bad Habit",
+	"Clairo Pretty Girl",
+	"Men I Trust Show Me How",
+	"BoyWithUke Toxic",
+}
+
+var feedSpamTitleKeywords = []string{
+	"top hits",
+	"best songs",
+	"best of ",
+	"best edm",
+	"compilation",
+	"nonstop",
+	"non stop",
+	"megamix",
+	"mashup",
+	"full album",
+	"playlist",
+	"1 hour",
+	"2 hour",
+	"3 hour",
+	"hits 202",
+	"mix 202",
+	"сборник",
+	"хиты 202",
+	"песни 202",
+	"подборка",
+	"dj set",
+	"live at",
+	"karaoke",
+	"караоке",
+	"backing track",
+	"sped up",
+	"speed up",
+	"slowed",
+	"nightcore",
+	"8d audio",
+	"montagem",
+	"brazilian",
+	"phonk terror",
+	"barudak",
+	"slap dat",
+	"russian jingle",
+}
+
+var feedSpamArtistKeywords = []string{
+	"lykyor",
+	"black lions beatz",
+	"panda remix",
+	"bangla too",
+	"lumivox",
+	"explorers of the inter",
+}
+
+func isCleanFeedTrack(t models.Track) bool {
+	title := strings.TrimSpace(t.Title)
+	if title == "" {
+		return false
+	}
+	if strings.TrimSpace(t.ThumbnailURL) == "" {
+		return false
+	}
+	// Отсеиваем короткие обрывки (<75с) и часовые миксы/сборники (>7 мин)
+	if t.DurationSeconds > 0 && (t.DurationSeconds < 75 || t.DurationSeconds > 420) {
+		return false
+	}
+	lt := strings.ToLower(title)
+	for _, kw := range feedSpamTitleKeywords {
+		if strings.Contains(lt, kw) {
+			return false
+		}
+	}
+	la := strings.ToLower(strings.TrimSpace(t.Artist))
+	for _, kw := range feedSpamArtistKeywords {
+		if strings.Contains(la, kw) {
+			return false
+		}
+	}
+	return true
+}
+
+func filterCleanFeedTracks(tracks []models.Track) []models.Track {
+	out := make([]models.Track, 0, len(tracks))
+	for _, t := range tracks {
+		if isCleanFeedTrack(t) {
+			out = append(out, t)
+		}
+	}
+	return out
 }
 
 var youtubeFeedQueries = []string{
@@ -140,10 +223,11 @@ func harvestMultiQueryTracks(queries []string, sourceTag string, targetCount int
 			defer func() { <-sem }()
 			list, err := searchYouTubeMusic(query, 20)
 			if err == nil && len(list) > 0 {
-				for j := range list {
-					list[j].Source = sourceTag
+				clean := filterCleanFeedTracks(list)
+				for j := range clean {
+					clean[j].Source = sourceTag
 				}
-				results[idx] = list
+				results[idx] = clean
 			}
 		}(i, q)
 	}
@@ -172,28 +256,11 @@ func getSpotifyTopHits(limit int) ([]models.Track, error) {
 	})
 }
 
-// Вирусные треки SoundCloud (300+ треков: фонк, ремиксы, эксклюзивы)
+// Вирусные треки SoundCloud (отборные треки без спам-ремиксов и пустых обложек)
 func getSoundCloudViral(limit int) ([]models.Track, error) {
 	return fetchHomeFeedSingleflight("soundcloud", limit, func() ([]models.Track, error) {
-		var (
-			scNative []models.Track
-			multi    []models.Track
-			wg       sync.WaitGroup
-		)
-		wg.Add(2)
-		go func() {
-			defer wg.Done()
-			if t, err := searchSoundCloud("phonk viral remix", 25); err == nil {
-				scNative = t
-			}
-		}()
-		go func() {
-			defer wg.Done()
-			multi = harvestMultiQueryTracks(soundcloudFeedQueries, "soundcloud", 360)
-		}()
-		wg.Wait()
-
-		tracks := mergeUniqueFeedTracks(380, scNative, multi)
+		tracks := harvestMultiQueryTracks(soundcloudFeedQueries, "soundcloud", 360)
+		tracks = filterCleanFeedTracks(tracks)
 		if len(tracks) == 0 {
 			return nil, fmt.Errorf("soundcloud feed unavailable")
 		}
@@ -264,26 +331,28 @@ func getMixedRecommendations(limit int) ([]models.Track, error) {
 			}
 		}
 
+		// Приоритет на известные мировые хиты (Spotify + YouTube), затем VK, SoundCloud и Anime,
+		// чтобы лента «В тренде» не дублировала первые карточки из полок ниже и не мешала мусор.
 		var combined []models.Track
 		for i := 0; i < maxLen; i++ {
-			if i < len(vkTracks) {
-				combined = append(combined, vkTracks[i])
-			}
 			if i < len(spTracks) {
 				combined = append(combined, spTracks[i])
 			}
-			if i < len(scTracks) {
-				combined = append(combined, scTracks[i])
-			}
 			if i < len(ytTracks) {
 				combined = append(combined, ytTracks[i])
+			}
+			if i < len(vkTracks) {
+				combined = append(combined, vkTracks[i])
+			}
+			if i < len(scTracks) {
+				combined = append(combined, scTracks[i])
 			}
 			if i < len(animeTracks) {
 				combined = append(combined, animeTracks[i])
 			}
 		}
 
-		combined = mergeUniqueFeedTracks(450, combined)
+		combined = mergeUniqueFeedTracks(450, filterCleanFeedTracks(combined))
 		if len(combined) == 0 {
 			return nil, fmt.Errorf("не удалось загрузить смешанные рекомендации")
 		}

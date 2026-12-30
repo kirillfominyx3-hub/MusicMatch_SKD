@@ -482,8 +482,16 @@ func InitStreamCache() {
 	log.Printf("[Music Cache] Загружено %d валидных потоковых ссылок из SQLite (dir=%s)", loaded, cacheDir)
 
 	// Мгновенно поднимаем сохранённые ленты главной страницы из SQLite после рестарта
+	skipFeedHydrate := db.GetAdminSetting("FEED_CLEANUP_V1") != "1"
+	if skipFeedHydrate {
+		db.SetAdminSetting("FEED_CLEANUP_V1", "1")
+		log.Printf("[Music Cache] Одноразовый сброс старых лент рекомендаций (FEED_CLEANUP_V1) для фильтрации спама")
+	}
 	hydratedFeeds := 0
 	for _, feedKey := range []string{"mixed", "vk", "spotify", "soundcloud", "youtube", "anime"} {
+		if skipFeedHydrate {
+			continue
+		}
 		if raw, ok := db.GetFeedCache(feedKey, true); ok {
 			var tracks []models.Track
 			if json.Unmarshal(raw, &tracks) == nil && len(tracks) > 0 {
