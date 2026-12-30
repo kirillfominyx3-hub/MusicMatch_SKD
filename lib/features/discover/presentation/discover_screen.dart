@@ -66,118 +66,120 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
     final rest = entries.length > 3 ? entries.sublist(3) : const <LeaderboardEntry>[];
 
     return Scaffold(
-      backgroundColor: const Color(0xFF06070B),
+      backgroundColor: const Color(0xFF0A0A0A),
       body: SafeArea(
         bottom: false,
         child: RefreshIndicator(
-          color: Colors.white70,
-          backgroundColor: const Color(0xFF141622),
+          color: Colors.white,
+          backgroundColor: const Color(0xFF1A1A1A),
           onRefresh: _load,
-          child: CustomScrollView(
-            physics: const AlwaysScrollableScrollPhysics(),
-            slivers: [
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 18, 20, 12),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 920),
+              child: CustomScrollView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                slivers: [
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 20, 20, 14),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Container(
-                            width: 40,
-                            height: 40,
-                            decoration: BoxDecoration(
-                              gradient: const LinearGradient(
-                                colors: [Color(0xFF7C4DFF), Color(0xFF00E5FF)],
-                                begin: Alignment.topLeft,
-                                end: Alignment.bottomRight,
-                              ),
-                              borderRadius: BorderRadius.circular(13),
-                            ),
-                            child: const Icon(
-                              Icons.leaderboard_rounded,
-                              color: Colors.white,
-                              size: 22,
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                const Text(
-                                  'Рейтинг слушателей',
-                                  style: TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 21,
-                                    fontWeight: FontWeight.w800,
-                                    letterSpacing: -0.4,
+                          Row(
+                            children: [
+                              Container(
+                                width: 40,
+                                height: 40,
+                                decoration: BoxDecoration(
+                                  color: Colors.white.withValues(alpha: 0.08),
+                                  borderRadius: BorderRadius.circular(12),
+                                  border: Border.all(
+                                    color: Colors.white.withValues(alpha: 0.12),
                                   ),
                                 ),
-                                Text(
-                                  'Топ пользователей по часам прослушивания',
-                                  style: TextStyle(
-                                    color: Colors.white.withValues(alpha: 0.55),
-                                    fontSize: 12.5,
+                                child: const Icon(
+                                  Icons.leaderboard_rounded,
+                                  color: Colors.white,
+                                  size: 20,
+                                ),
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    const Text(
+                                      'Рейтинг слушателей',
+                                      style: TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 22,
+                                        fontWeight: FontWeight.w800,
+                                        letterSpacing: -0.4,
+                                      ),
+                                    ),
+                                    Text(
+                                      'Топ пользователей по часам прослушивания',
+                                      style: TextStyle(
+                                        color: Colors.white.withValues(alpha: 0.55),
+                                        fontSize: 12.5,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              IconButton(
+                                onPressed: _load,
+                                tooltip: 'Обновить рейтинг',
+                                icon: const Icon(
+                                  Icons.refresh_rounded,
+                                  color: Colors.white70,
+                                  size: 20,
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 18),
+                          // Переключатель периода
+                          Container(
+                            padding: const EdgeInsets.all(4),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFF141414),
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(
+                                color: Colors.white.withValues(alpha: 0.08),
+                              ),
+                            ),
+                            child: Row(
+                              children: [
+                                Expanded(
+                                  child: _PeriodTab(
+                                    label: 'За всё время',
+                                    selected: _period == 'all',
+                                    onTap: () => _setPeriod('all'),
+                                  ),
+                                ),
+                                Expanded(
+                                  child: _PeriodTab(
+                                    label: 'За 7 дней',
+                                    selected: _period == 'week',
+                                    onTap: () => _setPeriod('week'),
                                   ),
                                 ),
                               ],
                             ),
                           ),
-                          IconButton(
-                            onPressed: _load,
-                            tooltip: 'Обновить рейтинг',
-                            icon: const Icon(
-                              Icons.refresh_rounded,
-                              color: Colors.white70,
-                              size: 21,
-                            ),
-                          ),
                         ],
                       ),
-                      const SizedBox(height: 16),
-                      // Переключатель периода
-                      Container(
-                        padding: const EdgeInsets.all(4),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFF11131D),
-                          borderRadius: BorderRadius.circular(14),
-                          border: Border.all(
-                            color: Colors.white.withValues(alpha: 0.08),
-                          ),
-                        ),
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: _PeriodTab(
-                                label: 'За всё время',
-                                selected: _period == 'all',
-                                onTap: () => _setPeriod('all'),
-                              ),
-                            ),
-                            Expanded(
-                              child: _PeriodTab(
-                                label: 'За 7 дней',
-                                selected: _period == 'week',
-                                onTap: () => _setPeriod('week'),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
+                    ),
                   ),
-                ),
-              ),
 
-              if (_loading)
-                const SliverFillRemaining(
-                  hasScrollBody: false,
-                  child: Center(
-                    child: CircularProgressIndicator(color: Color(0xFF00E5FF)),
-                  ),
-                )
+                  if (_loading)
+                    const SliverFillRemaining(
+                      hasScrollBody: false,
+                      child: Center(
+                        child: CircularProgressIndicator(color: Colors.white),
+                      ),
+                    )
               else if (_error != null)
                 SliverFillRemaining(
                   hasScrollBody: false,
@@ -255,12 +257,14 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
                       ),
                     ),
                   ),
-              ],
-            ],
+                    ],
+                  ],
+                ),
+              ),
+            ),
           ),
         ),
-      ),
-    );
+      );
   }
 }
 
@@ -284,12 +288,12 @@ class _PeriodTab extends StatelessWidget {
         padding: const EdgeInsets.symmetric(vertical: 9),
         decoration: BoxDecoration(
           color: selected
-              ? const Color(0xFF7C4DFF).withValues(alpha: 0.28)
+              ? Colors.white.withValues(alpha: 0.14)
               : Colors.transparent,
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(9),
           border: Border.all(
             color: selected
-                ? const Color(0xFF7C4DFF).withValues(alpha: 0.55)
+                ? Colors.white.withValues(alpha: 0.18)
                 : Colors.transparent,
           ),
         ),
@@ -330,10 +334,10 @@ class _MyRankCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: const Color(0xFF121523),
-        borderRadius: BorderRadius.circular(18),
+        color: const Color(0xFF141414),
+        borderRadius: BorderRadius.circular(14),
         border: Border.all(
-          color: Colors.white70.withValues(alpha: 0.28),
+          color: Colors.white.withValues(alpha: 0.14),
         ),
       ),
       child: Row(
@@ -343,13 +347,13 @@ class _MyRankCard extends StatelessWidget {
             height: 44,
             alignment: Alignment.center,
             decoration: BoxDecoration(
-              color: Colors.white70.withValues(alpha: 0.14),
-              borderRadius: BorderRadius.circular(12),
+              color: Colors.white.withValues(alpha: 0.10),
+              borderRadius: BorderRadius.circular(11),
             ),
             child: Text(
               '#${me.rank}',
               style: const TextStyle(
-                color: Color(0xFF00E5FF),
+                color: Colors.white,
                 fontSize: 16,
                 fontWeight: FontWeight.w800,
               ),
@@ -471,13 +475,13 @@ class _PodiumCard extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 14),
         decoration: BoxDecoration(
-          color: const Color(0xFF11131E),
-          borderRadius: BorderRadius.circular(18),
+          color: isWinner ? const Color(0xFF181818) : const Color(0xFF141414),
+          borderRadius: BorderRadius.circular(14),
           border: Border.all(
             color: entry.isMe
-                ? const Color(0xFF00E5FF).withValues(alpha: 0.55)
-                : accent.withValues(alpha: isWinner ? 0.50 : 0.25),
-            width: isWinner ? 1.4 : 1,
+                ? Colors.white.withValues(alpha: 0.35)
+                : accent.withValues(alpha: isWinner ? 0.38 : 0.18),
+            width: isWinner ? 1.2 : 1,
           ),
         ),
         child: Column(
@@ -553,12 +557,12 @@ class _LeaderboardRow extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
         color: entry.isMe
-            ? const Color(0xFF151A2C)
-            : const Color(0xFF10121B),
-        borderRadius: BorderRadius.circular(14),
+            ? const Color(0xFF1A1A1A)
+            : const Color(0xFF121212),
+        borderRadius: BorderRadius.circular(12),
         border: Border.all(
           color: entry.isMe
-              ? const Color(0xFF00E5FF).withValues(alpha: 0.40)
+              ? Colors.white.withValues(alpha: 0.24)
               : Colors.white.withValues(alpha: 0.06),
         ),
       ),
@@ -569,9 +573,7 @@ class _LeaderboardRow extends StatelessWidget {
             child: Text(
               '#${entry.rank}',
               style: TextStyle(
-                color: entry.isMe
-                    ? const Color(0xFF00E5FF)
-                    : Colors.white54,
+                color: entry.isMe ? Colors.white : Colors.white54,
                 fontSize: 13,
                 fontWeight: FontWeight.w700,
               ),
