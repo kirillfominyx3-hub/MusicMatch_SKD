@@ -1288,10 +1288,11 @@ func syncYouTubeCookiesFile(raw string) {
 }
 
 func getYouTubeCookiesFile() string {
-	// Приоритет у свежей переменной окружения YOUTUBE_COOKIES (Railway); SQLite используется только если env пустой
-	raw := strings.TrimSpace(os.Getenv("YOUTUBE_COOKIES"))
+	// Приоритет у свежих кук, сохранённых владельцем через админ-панель (SQLite);
+	// переменная окружения YOUTUBE_COOKIES из Railway используется как fallback, если в админке пусто.
+	raw := strings.TrimSpace(db.GetAdminSetting("YOUTUBE_COOKIES"))
 	if raw == "" {
-		raw = strings.TrimSpace(db.GetAdminSetting("YOUTUBE_COOKIES"))
+		raw = strings.TrimSpace(os.Getenv("YOUTUBE_COOKIES"))
 	}
 	if raw == "" {
 		return ""
