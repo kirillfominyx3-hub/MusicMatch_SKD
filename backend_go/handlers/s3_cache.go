@@ -31,8 +31,9 @@ var (
 	s3HTTPClient = &http.Client{Timeout: 45 * time.Second}
 	s3HeadClient = &http.Client{Timeout: 2500 * time.Millisecond}
 
-	s3KnownMu sync.RWMutex
-	s3Known   = make(map[string]bool) // videoID -> known present in S3/B2
+	s3KnownMu  sync.RWMutex
+	s3Known    = make(map[string]bool) // videoID -> known present in S3/B2
+	s3Inflight = make(map[string]bool) // videoID -> upload currently in progress
 )
 
 func loadS3Config() (s3Config, bool) {
@@ -288,12 +289,18 @@ func uploadAudioToS3Async(videoID, localPath string) {
 		return
 	}
 	go func() {
-		s3KnownMu.RLock()
-		already := s3Known[videoID]
-		s3KnownMu.RUnlock()
-		if already {
+		s3KnownMu.Lock()
+		if s3Known[videoID] || s3Inflight[videoID] {
+			s3KnownMu.Unlock()
 			return
 		}
+		s3Inflight[videoID] = true
+		s3KnownMu.Unlock()
+		defer func() {
+			s3KnownMu.Lock()
+			delete(s3Inflight, videoID)
+			s3KnownMu.Unlock()
+		}()
 
 		data, err := os.ReadFile(localPath)
 		if err != nil || len(data) < 10000 || int64(len(data)) > maxSingleAudioBytes {

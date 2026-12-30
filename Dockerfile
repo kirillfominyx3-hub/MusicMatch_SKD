@@ -1,6 +1,6 @@
 # ============================================================
 # Multi-stage Dockerfile для Go-бэкенда MusicMatch (root build)
-# Включает Go, Python3, Node.js, ffmpeg, yt-dlp[default,curl-cffi] и bgutil-pot
+# Включает Go, Python3, Node.js, ffmpeg, yt-dlp[default,curl-cffi,deno] и bgutil-pot
 # ============================================================
 
 FROM golang:alpine AS builder
@@ -28,7 +28,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     unzip \
     tzdata \
     && rm -rf /var/lib/apt/lists/* \
-    && pip3 install --no-cache-dir --break-system-packages -U --pre "yt-dlp[default,curl-cffi]" \
+    && pip3 install --no-cache-dir --break-system-packages -U --pre "yt-dlp[default,curl-cffi,deno]" \
     && curl -fsSL https://github.com/jim60105/bgutil-ytdlp-pot-provider-rs/releases/latest/download/bgutil-pot-linux-x86_64 -o /usr/local/bin/bgutil-pot \
     && chmod a+rx /usr/local/bin/bgutil-pot \
     && mkdir -p /etc/yt-dlp/plugins/bgutil-ytdlp-pot-provider /root/.config/yt-dlp \
@@ -52,4 +52,4 @@ EXPOSE 8000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=5s --retries=3 \
     CMD curl -fsS http://127.0.0.1:8000/health || exit 1
 
-CMD ["sh", "-c", "mkdir -p /app/data/chat_uploads /app/data/audio_cache && ln -sfn /app/data/chat_uploads /app/chat_uploads && ln -sfn /app/data/audio_cache /app/audio_cache && (/usr/local/bin/bgutil-pot server --host 127.0.0.1 --port 4416 &) && sleep 1 && exec /app/musicmatch-server"]
+CMD ["sh", "-c", "mkdir -p /app/data/chat_uploads /app/data/audio_cache && ln -sfn /app/data/chat_uploads /app/chat_uploads && ln -sfn /app/data/audio_cache /app/audio_cache && (/usr/local/bin/bgutil-pot server --host 127.0.0.1 --port 4416 >/dev/null 2>&1 &) && sleep 0.5 && exec /app/musicmatch-server"]
