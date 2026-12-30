@@ -371,7 +371,7 @@ const (
 // - мгновенно уступает, если сейчас слушают пользователи или занят yt-dlp
 // - останавливается при достижении безопасного порога бесплатного тарифа B2.
 func startS3BackgroundPrewarmer() {
-	if !isS3CacheEnabled() {
+	if !isS3CacheEnabled() || os.Getenv("S3_PREWARM_ENABLED") != "true" {
 		return
 	}
 	s3PrewarmOnce.Do(func() {
