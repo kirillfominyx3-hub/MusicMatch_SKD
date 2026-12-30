@@ -39,15 +39,19 @@ Future<void> main() async {
   // Инициализируем Hive для локального хранения (работает на Web, Android, iOS, Desktop)
   await Hive.initFlutter();
 
-  // Открываем боксы для хранения данных параллельно для более быстрого старта
+  // Ограничиваем RAM-кэш изображений на мобильных устройствах (защита от GC-лагов и OOM на Android)
+  if (!kIsWeb) {
+    PaintingBinding.instance.imageCache.maximumSizeBytes = 64 * 1024 * 1024;
+    PaintingBinding.instance.imageCache.maximumSize = 200;
+  }
+
+  // Открываем Hive-боксы и грузим удалённый конфиг параллельно для максимально быстрого старта
   await Future.wait([
     Hive.openBox('user_prefs'),
     Hive.openBox('crypto_keys'), // Приватные ключи E2E
     Hive.openBox('chat_messages'), // Локальная история сообщений
+    ApiConfig.initRemoteConfig(),
   ]);
-
-  // Загружаем актуальный URL бэкенда до построения провайдеров
-  await ApiConfig.initRemoteConfig();
 
   runApp(
     const ProviderScope(
@@ -78,9 +82,8 @@ class _AppScrollBehavior extends MaterialScrollBehavior {
 
   @override
   ScrollPhysics getScrollPhysics(BuildContext context) {
-    return kIsWeb
-        ? const ClampingScrollPhysics(parent: AlwaysScrollableScrollPhysics())
-        : const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics());
+    // На Android и Web нативный ClampingScrollPhysics плавнее и без лишнего overscroll-перерисовки
+    return const ClampingScrollPhysics(parent: AlwaysScrollableScrollPhysics());
   }
 
   @override
