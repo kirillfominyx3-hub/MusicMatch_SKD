@@ -432,7 +432,7 @@ func InitStreamCache() {
 		log.Printf("[Music Cache] Удалён устаревший ошибочный кэш dJZd8tcIZv0")
 	}
 	// Одноразовая полная очистка audio_cache/stream_urls (v5) по запросу пользователя
-	if db.GetAdminSetting("AUDIO_CACHE_PURGE_EXACT_V5") != "1" {
+	if db.GetAdminSetting("AUDIO_CACHE_PURGE_EXACT_V6") != "1" {
 		removedFiles := 0
 		if entries, err := os.ReadDir(cacheDir); err == nil {
 			for _, e := range entries {
@@ -457,8 +457,8 @@ func InitStreamCache() {
 			db.MarkTrackLocalCached(id, false)
 			removedRows++
 		}
-		db.SetAdminSetting("AUDIO_CACHE_PURGE_EXACT_V5", "1")
-		log.Printf("[Music Cache] Одноразовая очистка exact v5: удалено файлов=%d, записей stream_urls=%d", removedFiles, removedRows)
+		db.SetAdminSetting("AUDIO_CACHE_PURGE_EXACT_V6", "1")
+		log.Printf("[Music Cache] Одноразовая очистка exact v6: удалено файлов=%d, записей stream_urls=%d", removedFiles, removedRows)
 	}
 	// Одноразовая очистка кэша всех треков из плейлистов (+ scfb_* fallback-файлов) в диске, SQLite и Backblaze B2
 	if db.GetAdminSetting("AUDIO_CACHE_PURGE_PLAYLISTS_V1") != "1" {
