@@ -151,12 +151,14 @@ class MainActivity : AudioServiceActivity() {
                             result.error("CORE_ERROR", err, null)
                             return@setMethodCallHandler
                         }
+                        setNativeProxy(httpPort)
                         embeddedLink = link
                         embeddedRunning = true
                         result.success(mapOf("running" to true, "socksPort" to socksPort, "httpPort" to httpPort))
                     }
                     "stop" -> {
                         XrayCoreManager.stop()
+                        clearNativeProxy()
                         embeddedRunning = false
                         embeddedLink = null
                         result.success(true)
@@ -423,5 +425,44 @@ class MainActivity : AudioServiceActivity() {
         }
         startActivity(installIntent)
         return "launched"
+    }
+    private var defaultProxySelector: java.net.ProxySelector? = null
+
+    private fun setNativeProxy(httpPort: Int) {
+        if (defaultProxySelector == null) {
+            defaultProxySelector = java.net.ProxySelector.getDefault()
+        }
+        val proxy = java.net.Proxy(
+            java.net.Proxy.Type.HTTP,
+            java.net.InetSocketAddress("127.0.0.1", httpPort)
+        )
+        java.net.ProxySelector.setDefault(object : java.net.ProxySelector() {
+            override fun select(uri: java.net.URI?): List<java.net.Proxy> {
+                val host = uri?.host?.lowercase() ?: ""
+                if (host == "127.0.0.1" || host == "localhost" || host == "::1") {
+                    return listOf(java.net.Proxy.NO_PROXY)
+                }
+                return listOf(proxy)
+            }
+            override fun connectFailed(
+                uri: java.net.URI?,
+                sa: java.net.SocketAddress?,
+                ioe: java.io.IOException?
+            ) {
+                defaultProxySelector?.connectFailed(uri, sa, ioe)
+            }
+        })
+        System.setProperty("http.proxyHost", "127.0.0.1")
+        System.setProperty("http.proxyPort", httpPort.toString())
+        System.setProperty("https.proxyHost", "127.0.0.1")
+        System.setProperty("https.proxyPort", httpPort.toString())
+    }
+
+    private fun clearNativeProxy() {
+        defaultProxySelector?.let { java.net.ProxySelector.setDefault(it) }
+        System.clearProperty("http.proxyHost")
+        System.clearProperty("http.proxyPort")
+        System.clearProperty("https.proxyHost")
+        System.clearProperty("https.proxyPort")
     }
 }

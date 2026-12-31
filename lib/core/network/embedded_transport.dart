@@ -32,6 +32,7 @@ class TransportServer {
       };
 }
 
+enum TransportNetworkMode { wifi, whitelist }
 /// Локальный транспорт (libv2ray / xray-core через MethodChannel).
 /// Поднимает SOCKS5 на 127.0.0.1:10808 и HTTP на 127.0.0.1:10809 только для трафика приложения.
 class EmbeddedTransport extends ChangeNotifier {
@@ -48,6 +49,7 @@ class EmbeddedTransport extends ChangeNotifier {
   static const String _kConfigVersion = 'mm_embedded_cfg_version';
   static const String _kServersJson = 'mm_embedded_servers_json';
   static const String _kActiveServerId = 'mm_embedded_active_server_id';
+  static const String _kNetworkMode = 'mm_embedded_network_mode';
 
   String _configLink = '';
   String _remoteConfigUrl = '';
@@ -56,6 +58,7 @@ class EmbeddedTransport extends ChangeNotifier {
   int _configVersion = 0;
   List<TransportServer> _servers = const [];
   String _activeServerId = '';
+  TransportNetworkMode _networkMode = TransportNetworkMode.wifi;
 
   String get configLink => _configLink;
   String get remoteConfigUrl => _remoteConfigUrl;
@@ -64,6 +67,23 @@ class EmbeddedTransport extends ChangeNotifier {
   int get configVersion => _configVersion;
   List<TransportServer> get servers => List.unmodifiable(_servers);
   String get activeServerId => _activeServerId;
+  TransportNetworkMode get networkMode => _networkMode;
+
+  bool isWhitelistServer(TransportServer s) {
+    final lower = s.name.toLowerCase();
+    return lower.contains('[wl]') ||
+        lower.contains('белые') ||
+        lower.contains('whitelist') ||
+        lower.contains('lte');
+  }
+
+  List<TransportServer> get filteredServers {
+    final list = _servers.where((s) {
+      final isWl = isWhitelistServer(s);
+      return _networkMode == TransportNetworkMode.whitelist ? isWl : !isWl;
+    }).toList();
+    return list.isNotEmpty ? list : _servers;
+  }
 
   TransportServer? get activeServer {
     if (_servers.isEmpty) return null;
@@ -80,6 +100,8 @@ class EmbeddedTransport extends ChangeNotifier {
     _enabled = prefs.getBool(_kEnabled) ?? false;
     _configVersion = prefs.getInt(_kConfigVersion) ?? 0;
     _activeServerId = prefs.getString(_kActiveServerId) ?? '';
+    final rawMode = prefs.getString(_kNetworkMode);
+    _networkMode = rawMode == 'whitelist' ? TransportNetworkMode.whitelist : TransportNetworkMode.wifi;
 
     final rawServers = prefs.getString(_kServersJson) ?? '';
     if (rawServers.isNotEmpty) {
@@ -98,6 +120,17 @@ class EmbeddedTransport extends ChangeNotifier {
     if (_configLink.isEmpty && activeServer != null) {
       _configLink = activeServer!.link;
     }
+    if (_servers.isEmpty) {
+      const fallback = TransportServer(
+        id: 'srv-4',
+        name: '🇳🇱 Нидерланды · Белые списки · LTE',
+        link: 'vless://2ed29fdd-42e6-4b15-ad26-deae5aa15c3c@cdn.nodes.surf:443?encryption=none&security=tls&sni=cdn.nodes.surf&fp=chrome&type=xhttp&host=cdn.nodes.surf&mode=packet-up&path=%2Fd-0ca6b644ae4ad7030b68385f%2F&extra=%7B%22scMaxBufferedPosts%22%3A30%2C%22scMaxEachPostBytes%22%3A16384%2C%22scMinPostsIntervalMs%22%3A%225-10%22%2C%22serverMaxHeaderBytes%22%3A32768%2C%22uplinkDataKey%22%3A%22X-Data%22%2C%22uplinkDataPlacement%22%3A%22header%22%2C%22uplinkHTTPMethod%22%3A%22GET%22%2C%22xPaddingBytes%22%3A%22100-1000%22%7D#Netherlands-LTE',
+      );
+      _servers = [fallback];
+      _activeServerId = fallback.id;
+      _configLink = fallback.link;
+      _networkMode = TransportNetworkMode.whitelist;
+    }
     notifyListeners();
   }
 
@@ -113,6 +146,29 @@ class EmbeddedTransport extends ChangeNotifier {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_kRemoteUrl, _remoteConfigUrl);
     notifyListeners();
+  }
+
+  Future<void> setNetworkMode(TransportNetworkMode mode, {bool restartIfRunning = true}) async {
+    if (_networkMode == mode) return;
+    _networkMode = mode;
+    notifyListeners();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(
+      _kNetworkMode,
+      mode == TransportNetworkMode.whitelist ? 'whitelist' : 'wifi',
+    );
+    final next = activeServer;
+    if (next != null) {
+      _activeServerId = next.id;
+      _configLink = next.link;
+      await prefs.setString(_kActiveServerId, _activeServerId);
+      await prefs.setString(_kLink, _configLink);
+    }
+    notifyListeners();
+    if (restartIfRunning && _running && _configLink.isNotEmpty) {
+      await stop();
+      await start();
+    }
   }
 
   Future<void> selectServer(String serverId, {bool restartIfRunning = true}) async {
@@ -224,16 +280,22 @@ class EmbeddedTransport extends ChangeNotifier {
 
   /// Запуск локального ядра и переключение ProxyConfig на 127.0.0.1:10809.
   Future<bool> start() async {
-    if (kIsWeb || _configLink.isEmpty) return false;
+    if (kIsWeb || _configLink.isEmpty) {
+      print('[EMBEDDED] skip start: kIsWeb=$kIsWeb linkEmpty=${_configLink.isEmpty}');
+      return false;
+    }
+    print('[EMBEDDED] starting core: $_activeServerId mode=$_networkMode');
     try {
       await _channel.invokeMethod('start', {
         'link': _configLink,
         'socksPort': localSocksPort,
         'httpPort': localHttpPort,
       });
-    } on MissingPluginException {
-      // Нативное ядро ещё не подключено — работаем как каркас/переключатель порта.
-    } catch (_) {
+      print('[EMBEDDED] core started OK on 127.0.0.1:$localHttpPort');
+    } on MissingPluginException catch (e) {
+      print('[EMBEDDED] MissingPluginException: $e');
+    } catch (e) {
+      print('[EMBEDDED] START ERROR: $e');
       return false;
     }
     _running = true;

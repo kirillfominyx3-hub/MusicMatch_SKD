@@ -44,8 +44,8 @@ object XrayCoreManager {
 
             val controller = newCoreMethod.invoke(null, handler)
                 ?: return "Не удалось создать CoreController"
-            val startLoop = controller.javaClass.getMethod("startLoop", String::class.java)
-            startLoop.invoke(controller, configJson)
+            val startLoop = controller.javaClass.getMethod("startLoop", String::class.java, Int::class.javaPrimitiveType)
+            startLoop.invoke(controller, configJson, 0)
 
             coreController = controller
             isRunning = true
@@ -109,20 +109,13 @@ object XrayCoreManager {
         val port = if (uri.port > 0) uri.port else 443
         val q = { k: String -> uri.getQueryParameter(k)?.trim() ?: "" }
 
-        val user = JSONObject()
+        val settings = JSONObject()
+            .put("address", host)
+            .put("port", port)
             .put("id", uuid)
             .put("encryption", q("encryption").ifEmpty { "none" })
         val flow = q("flow")
-        if (flow.isNotEmpty()) user.put("flow", flow)
-
-        val settings = JSONObject().put(
-            "vnext", JSONArray().put(
-                JSONObject()
-                    .put("address", host)
-                    .put("port", port)
-                    .put("users", JSONArray().put(user))
-            )
-        )
+        if (flow.isNotEmpty()) settings.put("flow", flow)
 
         val network = q("type").ifEmpty { "tcp" }
         val security = q("security").ifEmpty { "none" }
@@ -161,6 +154,21 @@ object XrayCoreManager {
             val sn = q("serviceName")
             if (sn.isNotEmpty()) grpc.put("serviceName", sn)
             stream.put("grpcSettings", grpc)
+        } else if (network == "xhttp" || network == "splithttp") {
+            val xhttp = JSONObject()
+            val path = q("path")
+            if (path.isNotEmpty()) xhttp.put("path", path)
+            val hostHdr = q("host")
+            if (hostHdr.isNotEmpty()) xhttp.put("host", hostHdr)
+            val mode = q("mode")
+            if (mode.isNotEmpty()) xhttp.put("mode", mode)
+            val extraRaw = q("extra")
+            if (extraRaw.isNotEmpty()) {
+                try {
+                    xhttp.put("extra", JSONObject(extraRaw))
+                } catch (_: Exception) {}
+            }
+            stream.put("xhttpSettings", xhttp)
         }
 
         return JSONObject()

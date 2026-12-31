@@ -1,3 +1,4 @@
+import 'dart:io' show HttpClient, HttpOverrides, SecurityContext;
 import 'dart:ui' show PointerDeviceKind;
 
 import 'package:flutter/foundation.dart' show kIsWeb;
@@ -13,9 +14,12 @@ import 'core/presentation/app_theme.dart';
 import 'core/presentation/theme_controller.dart';
 import 'core/router/app_router.dart';
 import 'core/services/api_config.dart';
+import 'core/network/embedded_transport.dart';
+import 'core/network/proxy_config.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  HttpOverrides.global = _AppProxyHttpOverrides();
 
   // Фоновый аудиосервис и системные панели для Android / iOS (на Web не используется)
   if (!kIsWeb) {
@@ -53,6 +57,13 @@ Future<void> main() async {
 
   // Инициализируем Hive для локального хранения (работает на Web, Android, iOS, Desktop)
   await Hive.initFlutter();
+
+  if (!kIsWeb) {
+    await EmbeddedTransport.instance.init();
+    if (EmbeddedTransport.instance.networkMode == TransportNetworkMode.whitelist) {
+      await EmbeddedTransport.instance.start();
+    }
+  }
 
   // Ограничиваем RAM-кэш изображений на мобильных устройствах (защита от GC-лагов и OOM на Android)
   if (!kIsWeb) {
@@ -112,4 +123,18 @@ class _AppScrollBehavior extends MaterialScrollBehavior {
         PointerDeviceKind.stylus,
         PointerDeviceKind.unknown,
       };
+}
+
+class _AppProxyHttpOverrides extends HttpOverrides {
+  @override
+  HttpClient createHttpClient(SecurityContext? context) {
+    final client = super.createHttpClient(context);
+    client.findProxy = (_) {
+      if (EmbeddedTransport.instance.enabled) {
+        return 'PROXY 127.0.0.1:${EmbeddedTransport.localHttpPort}';
+      }
+      return 'DIRECT';
+    };
+    return client;
+  }
 }
