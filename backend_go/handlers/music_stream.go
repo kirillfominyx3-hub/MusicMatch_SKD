@@ -1636,14 +1636,50 @@ func MusicStreamProxyHandler(w http.ResponseWriter, r *http.Request) {
 	}
 
 	isDownload := r.URL.Query().Get("download") == "1" || strings.HasPrefix(r.URL.Path, "/music/download/")
-	if !isDownload && isS3CacheEnabled() {
-		if pubURL, ok := lookupS3AudioURL(videoID); ok {
-			w.Header().Set("Access-Control-Allow-Origin", "*")
-			w.Header().Set("Cache-Control", "public, max-age=3600")
-			http.Redirect(w, r, pubURL, http.StatusFound)
-			return
-		}
-	}
+if !isDownload && isS3CacheEnabled() {
+if pubURL, ok := lookupS3AudioURL(videoID); ok {
+s3Req, s3Err := http.NewRequestWithContext(r.Context(), r.Method, pubURL, nil)
+if s3Err == nil {
+if rangeHeader := r.Header.Get("Range"); rangeHeader != "" {
+s3Req.Header.Set("Range", rangeHeader)
+}
+if s3Resp, doErr := audioProxyClient.Do(s3Req); doErr == nil {
+defer s3Resp.Body.Close()
+if s3Resp.StatusCode == http.StatusOK || s3Resp.StatusCode == http.StatusPartialContent {
+if w.Header().Get("Access-Control-Allow-Origin") == "" {
+w.Header().Set("Access-Control-Allow-Origin", "*")
+}
+w.Header().Set("Cross-Origin-Resource-Policy", "cross-origin")
+w.Header().Set("Access-Control-Allow-Methods", "GET, HEAD, OPTIONS")
+w.Header().Set("Access-Control-Allow-Headers", "Range, Origin, Accept")
+w.Header().Set("Access-Control-Expose-Headers", "Content-Length, Content-Range, Accept-Ranges, Content-Disposition")
+w.Header().Set("Accept-Ranges", "bytes")
+w.Header().Set("Cache-Control", "public, max-age=3600")
+if ct := s3Resp.Header.Get("Content-Type"); ct != "" {
+w.Header().Set("Content-Type", ct)
+} else {
+w.Header().Set("Content-Type", "audio/mp4")
+}
+if cr := s3Resp.Header.Get("Content-Range"); cr != "" {
+w.Header().Set("Content-Range", cr)
+}
+if cl := s3Resp.Header.Get("Content-Length"); cl != "" {
+w.Header().Set("Content-Length", cl)
+}
+w.WriteHeader(s3Resp.StatusCode)
+if flusher, ok := w.(http.Flusher); ok {
+flusher.Flush()
+}
+if r.Method != http.MethodHead {
+buf := make([]byte, 64*1024)
+_, _ = io.CopyBuffer(w, s3Resp.Body, buf)
+}
+return
+}
+}
+}
+}
+}
 
 	audioURL, err := extractAudioURLWithOptions(videoID, titleHint, artistHint, !exact)
 	if err != nil {
