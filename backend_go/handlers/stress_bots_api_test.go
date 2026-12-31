@@ -136,6 +136,9 @@ func TestStress_RateLimiterAndAuthBurst(t *testing.T) {
 }
 
 func TestStress_MusicPrefsForYouSearchAndLikes(t *testing.T) {
+	if testing.Short() {
+		t.Skip("skipping network-heavy stress test in -short mode")
+	}
 	cleanup := setupStressDB(t)
 	defer cleanup()
 
@@ -184,7 +187,7 @@ func TestStress_MusicPrefsForYouSearchAndLikes(t *testing.T) {
 		fk := forYouCacheKey(uid, queries)
 		homeFeedCacheMu.Lock()
 		homeFeedCache[fk] = homeFeedCacheItem{
-			tracks: []models.Track{{ID: trackID, VideoID: trackID, Title: "Stress Track", Artist: "Daft Punk", Source: "spotify"}},
+			tracks:    []models.Track{{ID: trackID, VideoID: trackID, Title: "Stress Track", Artist: "Daft Punk", Source: "spotify"}},
 			expiresAt: time.Now().Add(time.Minute),
 		}
 		homeFeedCacheMu.Unlock()
