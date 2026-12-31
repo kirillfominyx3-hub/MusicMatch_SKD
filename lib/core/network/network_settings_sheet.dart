@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'network_transport.dart';
 import 'proxy_config.dart';
+import 'embedded_transport.dart';
 
 /// Простой UI-блок «Сеть / Зеркала» для настроек приложения.
 class NetworkSettingsSheet extends StatefulWidget {
@@ -13,6 +14,8 @@ class NetworkSettingsSheet extends StatefulWidget {
 class _NetworkSettingsSheetState extends State<NetworkSettingsSheet> {
   late final TextEditingController _customCtrl;
   late final TextEditingController _proxyCtrl;
+  late final TextEditingController _linkCtrl;
+  late final TextEditingController _remoteLinkCtrl;
   ProxyMode _proxyMode = ProxyMode.direct;
   final Map<String, String> _statusMap = {};
   bool _checking = false;
@@ -22,6 +25,8 @@ class _NetworkSettingsSheetState extends State<NetworkSettingsSheet> {
     super.initState();
     _customCtrl = TextEditingController(text: NetworkTransport.instance.customUrl);
     _proxyCtrl = TextEditingController(text: ProxyConfig.instance.addressString);
+    _linkCtrl = TextEditingController(text: EmbeddedTransport.instance.configLink);
+    _remoteLinkCtrl = TextEditingController(text: EmbeddedTransport.instance.remoteConfigUrl);
     _proxyMode = ProxyConfig.instance.mode;
   }
 
@@ -29,6 +34,8 @@ class _NetworkSettingsSheetState extends State<NetworkSettingsSheet> {
   void dispose() {
     _customCtrl.dispose();
     _proxyCtrl.dispose();
+    _linkCtrl.dispose();
+    _remoteLinkCtrl.dispose();
     super.dispose();
   }
 
@@ -95,6 +102,76 @@ class _NetworkSettingsSheetState extends State<NetworkSettingsSheet> {
                   ),
                   border: const OutlineInputBorder(),
                 ),
+              ),
+              const Divider(height: 24),
+              const Text(
+                'Встроенный транспорт (vless:// / ss://)',
+                style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+              ),
+              const SizedBox(height: 8),
+              TextField(
+                controller: _linkCtrl,
+                decoration: InputDecoration(
+                  labelText: 'Ссылка конфига',
+                  hintText: 'vless://...',
+                  suffixIcon: IconButton(
+                    icon: const Icon(Icons.save_rounded),
+                    onPressed: () async {
+                      await EmbeddedTransport.instance.setConfigLink(_linkCtrl.text);
+                      if (!context.mounted) return;
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(content: Text('Ссылка сохранена')),
+                      );
+                    },
+                  ),
+                  border: const OutlineInputBorder(),
+                ),
+              ),
+              const SizedBox(height: 8),
+              TextField(
+                controller: _remoteLinkCtrl,
+                decoration: InputDecoration(
+                  labelText: 'URL JSON со ссылкой (необязательно)',
+                  hintText: 'https://.../config.json',
+                  suffixIcon: IconButton(
+                    icon: const Icon(Icons.sync_rounded),
+                    onPressed: () async {
+                      await EmbeddedTransport.instance.setRemoteConfigUrl(_remoteLinkCtrl.text);
+                      final ok = await EmbeddedTransport.instance.refreshRemoteLink();
+                      if (ok) _linkCtrl.text = EmbeddedTransport.instance.configLink;
+                      if (!context.mounted) return;
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(content: Text(ok ? 'Ссылка обновлена' : 'Не удалось обновить ссылку')),
+                      );
+                    },
+                  ),
+                  border: const OutlineInputBorder(),
+                ),
+              ),
+              const SizedBox(height: 8),
+              AnimatedBuilder(
+                animation: EmbeddedTransport.instance,
+                builder: (context, _) {
+                  final e = EmbeddedTransport.instance;
+                  return SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(e.isRunning ? 'Включён (127.0.0.1:10808)' : 'Выключен'),
+                    value: e.isRunning,
+                    onChanged: (val) async {
+                      if (val) {
+                        await e.setConfigLink(_linkCtrl.text);
+                        final ok = await e.start();
+                        if (!ok && context.mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(content: Text('Укажи ссылку конфига')),
+                          );
+                        }
+                      } else {
+                        await e.stop();
+                      }
+                    },
+                  );
+                },
               ),
               const SizedBox(height: 12),
               Row(
@@ -165,6 +242,76 @@ class _NetworkSettingsSheetState extends State<NetworkSettingsSheet> {
                   ),
                   border: const OutlineInputBorder(),
                 ),
+              ),
+              const Divider(height: 24),
+              const Text(
+                'Встроенный транспорт (vless:// / ss://)',
+                style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+              ),
+              const SizedBox(height: 8),
+              TextField(
+                controller: _linkCtrl,
+                decoration: InputDecoration(
+                  labelText: 'Ссылка конфига',
+                  hintText: 'vless://...',
+                  suffixIcon: IconButton(
+                    icon: const Icon(Icons.save_rounded),
+                    onPressed: () async {
+                      await EmbeddedTransport.instance.setConfigLink(_linkCtrl.text);
+                      if (!context.mounted) return;
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(content: Text('Ссылка сохранена')),
+                      );
+                    },
+                  ),
+                  border: const OutlineInputBorder(),
+                ),
+              ),
+              const SizedBox(height: 8),
+              TextField(
+                controller: _remoteLinkCtrl,
+                decoration: InputDecoration(
+                  labelText: 'URL JSON со ссылкой (необязательно)',
+                  hintText: 'https://.../config.json',
+                  suffixIcon: IconButton(
+                    icon: const Icon(Icons.sync_rounded),
+                    onPressed: () async {
+                      await EmbeddedTransport.instance.setRemoteConfigUrl(_remoteLinkCtrl.text);
+                      final ok = await EmbeddedTransport.instance.refreshRemoteLink();
+                      if (ok) _linkCtrl.text = EmbeddedTransport.instance.configLink;
+                      if (!context.mounted) return;
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(content: Text(ok ? 'Ссылка обновлена' : 'Не удалось обновить ссылку')),
+                      );
+                    },
+                  ),
+                  border: const OutlineInputBorder(),
+                ),
+              ),
+              const SizedBox(height: 8),
+              AnimatedBuilder(
+                animation: EmbeddedTransport.instance,
+                builder: (context, _) {
+                  final e = EmbeddedTransport.instance;
+                  return SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(e.isRunning ? 'Включён (127.0.0.1:10808)' : 'Выключен'),
+                    value: e.isRunning,
+                    onChanged: (val) async {
+                      if (val) {
+                        await e.setConfigLink(_linkCtrl.text);
+                        final ok = await e.start();
+                        if (!ok && context.mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(content: Text('Укажи ссылку конфига')),
+                          );
+                        }
+                      } else {
+                        await e.stop();
+                      }
+                    },
+                  );
+                },
               ),
             ],
           ),
