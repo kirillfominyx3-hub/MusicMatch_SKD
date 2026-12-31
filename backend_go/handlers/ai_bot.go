@@ -712,7 +712,19 @@ func requestAIReply(ctx context.Context, userText string, history []aiHistoryIte
 12. Дать кнопку перехода на экран приложения (/discover, /playlists, /search, /home, /profile):
 [NAVIGATE: /playlists]
 
-Не пиши сырой JSON или код, если об этом не просили.`
+13. Расширенные действия (когда пользователь просит почистить дубли, переименовать, удалить трек, пересортировать, объединить плейлисты, сделать разбор вкусов или умное радио без уже лайкнутых) — верни ОДИН JSON-объект без markdown-блоков:
+{"reply":"Короткий ответ","intent":"dedupe_playlist","actions":[{"type":"dedupe_playlist","playlist_name":"Название или последний","query":"параметр","count":15}]}
+Доступные type в actions:
+- dedupe_playlist: убрать дубли (playlist_name)
+- rename_playlist: переименовать (playlist_name = старое, query = новое)
+- delete_playlist_track: удалить трек из плейлиста (playlist_name, query = артист/название)
+- reorder_playlist: пересортировать (playlist_name, query = short|long|artist|title|reverse)
+- merge_playlists: объединить плейлисты (playlist_name = новое имя, query = "Плейлист 1 | Плейлист 2")
+- taste_summary: разбор медиатеки, лайков и топ-5 артистов
+- smart_radio: умная очередь без уже лайкнутых (query = запрос, count = 15, можно добавить "без ремиксов")
+- play / like / create_playlist / add_tracks / set_prefs / telegram_send / discord_play
+
+Для обычных вопросов не пиши сырой JSON или код, если об этом не просили.`
 
 	if strings.TrimSpace(userContext) != "" {
 		sysPrompt += "\n\nДанные текущего пользователя в MusicMatch:\n" + userContext
@@ -1465,6 +1477,9 @@ func handleBotMessage(senderID, rawPayload string) {
 		})
 		if envRes.Envelope.Reply != "" {
 			cleanText = envRes.Envelope.Reply
+		}
+		if len(envRes.Envelope.Actions) > 0 {
+			executeEnvelopeActions(ctx, senderID, envRes.Envelope.Actions)
 		}
 	}
 	if cleanText != "" {
