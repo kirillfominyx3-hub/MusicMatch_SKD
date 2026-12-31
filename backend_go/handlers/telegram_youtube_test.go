@@ -96,8 +96,8 @@ func TestParseYouTubeQualitiesAndMarkup(t *testing.T) {
 	if !strings.Contains(s, "ytdl:abc123:audio") || !strings.Contains(s, "ytdl:abc123:720") || !strings.Contains(s, "ytmode:abc123") {
 		t.Fatalf("missing expected callback buttons in markup: %s", s)
 	}
-	if !strings.Contains(s, "⚠️") {
-		t.Fatalf("expected warning marker for >49MB 1080p button, got: %s", s)
+	if strings.Contains(s, "ytdl:abc123:1080") {
+		t.Fatalf("expected >49MB 1080p button to be hidden from markup, got: %s", s)
 	}
 
 	// Вертикальный Shorts (720x1280) должен определяться как 720p с MaxHeight=1280
@@ -330,4 +330,3 @@ func TestParsePipedAndInvidiousMirrorResponses(t *testing.T) {
 		t.Fatalf("expected merged 360p+720p qualities, got %+v", merged.Qualities)
 	}
 }
-
