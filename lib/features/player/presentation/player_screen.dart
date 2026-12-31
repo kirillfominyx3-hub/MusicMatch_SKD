@@ -199,8 +199,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
                                           child: Container(
                                             padding: const EdgeInsets.all(3),
                                             decoration: BoxDecoration(
-                                              color: Colors.white
-                                                  .withValues(alpha: 0.06),
+                                              color: context.chipIdleBg,
                                               borderRadius:
                                                   BorderRadius.circular(14),
                                             ),
@@ -482,8 +481,8 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
                   shape: BoxShape.circle,
                   boxShadow: [
                     BoxShadow(
-                      color: Colors.white.withValues(
-                        alpha: state.isPlaying ? 0.28 : 0.14,
+                      color: context.textPrimary.withValues(
+                        alpha: state.isPlaying ? 0.22 : 0.10,
                       ),
                       blurRadius: 24,
                       spreadRadius: 1,

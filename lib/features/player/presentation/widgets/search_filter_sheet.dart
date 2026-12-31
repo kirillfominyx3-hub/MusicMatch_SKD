@@ -152,6 +152,7 @@ void showSearchFilterSheet({
 
   showModalBottomSheet(
     context: context,
+    barrierColor: Colors.black54,
     backgroundColor: context.surfaceColor,
     isScrollControlled: true,
     shape: RoundedRectangleBorder(
