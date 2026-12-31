@@ -181,11 +181,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         token: user.token,
       );
     }
-    if (mounted) {
-      setState(() => _userPrefs = prefs);
-    } else {
-      _userPrefs = prefs;
-    }
+    if (!mounted) return [];
+    setState(() => _userPrefs = prefs);
     return ref.read(musicServiceProvider).getForYouRecommendations(
           userId: user?.userId ?? '',
           token: user?.token,
