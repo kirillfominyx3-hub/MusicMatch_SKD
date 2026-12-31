@@ -1245,10 +1245,59 @@ class _AdminScreenState extends ConsumerState<AdminScreen>
   }
 
   Widget _buildLogsTab() {
+    const quickFilters = <List<String>>[
+      ['Все', ''],
+      ['Stream', '[Stream]'],
+      ['yt-dlp', 'yt-dlp'],
+      ['S3 Cache', '[S3 Cache]'],
+      ['HTTP', '[HTTP]'],
+      ['Ошибки', 'ERROR'],
+      ['Telegram', '[Telegram]'],
+      ['Proxy', 'Proxy'],
+    ];
+
+    Color lineColor(String line) {
+      final low = line.toLowerCase();
+      if (low.contains('error') ||
+          low.contains('ошибка') ||
+          low.contains('timeout') ||
+          low.contains(' -> 5') ||
+          low.contains(' -> 403') ||
+          low.contains(' -> 410')) {
+        return Colors.redAccent;
+      }
+      if (low.contains('warn')) {
+        return Colors.orangeAccent;
+      }
+      if (line.contains('[S3 Cache]')) {
+        return const Color(0xFF10B981);
+      }
+      if (line.contains('[Stream]') || low.contains('yt-dlp')) {
+        return const Color(0xFF00E5FF);
+      }
+      if (line.contains('[Telegram]') || line.contains('[Admin]')) {
+        return const Color(0xFFC084FC);
+      }
+      return context.textSecondary;
+    }
+
+    Future<void> clearLogs() async {
+      try {
+        await _buildDio().delete('/admin/logs', options: _adminOptions());
+        if (!mounted) return;
+        setState(() => _logs = []);
+        AppToast.success(context, 'Логи очищены');
+      } catch (e) {
+        if (mounted) AppToast.error(context, 'Не удалось очистить логи');
+      }
+    }
+
+    final currentQuery = _logSearchCtrl.text.trim();
+
     return Column(
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(14, 12, 14, 8),
+          padding: const EdgeInsets.fromLTRB(14, 12, 14, 6),
           child: Row(
             children: [
               Expanded(
@@ -1257,7 +1306,7 @@ class _AdminScreenState extends ConsumerState<AdminScreen>
                   style: TextStyle(color: context.textPrimary, fontSize: 13),
                   onSubmitted: (_) => _loadLogs(),
                   decoration: InputDecoration(
-                    hintText: 'Фильтр логов (например: [Admin], ERROR, Telegram)...',
+                    hintText: 'Поиск по videoID, [Stream], [S3 Cache], ERROR...',
                     hintStyle: TextStyle(color: context.textMuted),
                     prefixIcon: Icon(Icons.search, color: context.textMuted, size: 18),
                     filled: true,
@@ -1270,20 +1319,56 @@ class _AdminScreenState extends ConsumerState<AdminScreen>
                   ),
                 ),
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: 4),
+              IconButton(
+                tooltip: 'Очистить логи',
+                icon: const Icon(Icons.delete_sweep_rounded, color: Colors.redAccent),
+                onPressed: clearLogs,
+              ),
               IconButton(
                 tooltip: 'Копировать весь лог',
-                icon: Icon(Icons.copy_all_rounded, color: Color(0xFF10B981)),
+                icon: const Icon(Icons.copy_all_rounded, color: Color(0xFF10B981)),
                 onPressed: _copyAllLogs,
               ),
               IconButton(
                 tooltip: 'Обновить логи',
-                icon: Icon(Icons.refresh_rounded, color: Color(0xFF00E5FF)),
+                icon: const Icon(Icons.refresh_rounded, color: Color(0xFF00E5FF)),
                 onPressed: () => _loadLogs(),
               ),
             ],
           ),
         ),
+        SizedBox(
+          height: 38,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.symmetric(horizontal: 14),
+            itemCount: quickFilters.length,
+            separatorBuilder: (_, __) => const SizedBox(width: 6),
+            itemBuilder: (_, i) {
+              final label = quickFilters[i][0];
+              final query = quickFilters[i][1];
+              final selected = currentQuery.toLowerCase() == query.toLowerCase();
+              return ChoiceChip(
+                label: Text(label, style: const TextStyle(fontSize: 11.5)),
+                selected: selected,
+                selectedColor: const Color(0xFF00E5FF).withValues(alpha: 0.22),
+                backgroundColor: context.chipIdleBg,
+                side: BorderSide(
+                  color: selected ? const Color(0xFF00E5FF) : Colors.transparent,
+                ),
+                labelStyle: TextStyle(
+                  color: selected ? const Color(0xFF00E5FF) : context.textSecondary,
+                ),
+                onSelected: (_) {
+                  setState(() => _logSearchCtrl.text = query);
+                  _loadLogs();
+                },
+              );
+            },
+          ),
+        ),
+        const SizedBox(height: 6),
         Expanded(
           child: _loadingLogs && _logs.isEmpty
               ? const Center(child: CircularProgressIndicator())
@@ -1294,7 +1379,6 @@ class _AdminScreenState extends ConsumerState<AdminScreen>
                       itemCount: _logs.length,
                       itemBuilder: (_, idx) {
                         final line = _logs[_logs.length - 1 - idx];
-                        final isErr = line.contains('ERROR') || line.contains('WARN') || line.contains('Ошибка');
                         return Padding(
                           padding: const EdgeInsets.only(bottom: 3),
                           child: SelectableText(
@@ -1302,7 +1386,7 @@ class _AdminScreenState extends ConsumerState<AdminScreen>
                             style: TextStyle(
                               fontFamily: 'monospace',
                               fontSize: 11.5,
-                              color: isErr ? Colors.orangeAccent : context.textSecondary,
+                              color: lineColor(line),
                             ),
                           ),
                         );
@@ -1312,7 +1396,6 @@ class _AdminScreenState extends ConsumerState<AdminScreen>
       ],
     );
   }
-
   Widget _buildControlTab() {
     Widget statusBadge(String label, String key) {
       final isSet = _configStatus['${key}_configured'] == true;
