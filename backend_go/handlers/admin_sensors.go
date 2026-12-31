@@ -69,7 +69,7 @@ timeouts++
 }
 
 // Аудио-кэш на диске
-cacheDir := audioCacheDir()
+cacheDir := adminAudioCacheDir()
 var cacheFiles int
 var cacheBytes int64
 var oldestMod, newestMod time.Time

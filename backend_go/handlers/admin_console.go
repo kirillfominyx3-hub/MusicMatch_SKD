@@ -143,7 +143,7 @@ vid := strings.TrimSpace(args[1])
 if strings.ContainsAny(vid, "/\\..") {
 return "Ошибка: некорректный videoID", false
 }
-cacheDir := audioCacheDir()
+cacheDir := adminAudioCacheDir()
 p := filepath.Join(cacheDir, vid+".m4a")
 switch sub {
 case "info":
@@ -291,4 +291,17 @@ return strings.TrimSpace(b.String()), true
 default:
 return fmt.Sprintf("Неизвестная команда %q. Введи help для списка.", cmd), false
 }
+}
+func adminAudioCacheDir() string {
+if v := strings.TrimSpace(os.Getenv("AUDIO_CACHE_DIR")); v != "" {
+return v
+}
+dbPath := strings.TrimSpace(os.Getenv("DB_PATH"))
+if dbPath != "" {
+dir := filepath.Dir(dbPath)
+if dir != "" && dir != "." {
+return filepath.Join(dir, "audio_cache")
+}
+}
+return "/app/data/audio_cache"
 }
