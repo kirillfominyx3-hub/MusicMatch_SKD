@@ -453,6 +453,9 @@ func InitStreamCache() {
 		}
 		removedRows := 0
 		for id := range db.LoadValidStreamCache(time.Now().Unix()) {
+			if isS3CacheEnabled() {
+				deleteAudioFromS3(id)
+			}
 			db.DeleteCachedStreamURL(id)
 			db.MarkTrackLocalCached(id, false)
 			removedRows++
