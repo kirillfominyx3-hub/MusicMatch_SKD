@@ -1643,7 +1643,7 @@ if s3Err == nil {
 if rangeHeader := r.Header.Get("Range"); rangeHeader != "" {
 s3Req.Header.Set("Range", rangeHeader)
 }
-if s3Resp, doErr := audioProxyClient.Do(s3Req); doErr == nil {
+if s3Resp, doErr := s3HTTPClient.Do(s3Req); doErr == nil {
 defer s3Resp.Body.Close()
 if s3Resp.StatusCode == http.StatusOK || s3Resp.StatusCode == http.StatusPartialContent {
 if w.Header().Get("Access-Control-Allow-Origin") == "" {
