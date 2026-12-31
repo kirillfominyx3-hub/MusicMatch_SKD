@@ -1,4 +1,4 @@
-﻿package handlers
+package handlers
 
 import (
 	"archive/zip"
@@ -271,6 +271,13 @@ func pollTelegramUpdates(ctx context.Context, token string) {
 				cb := u.CallbackQuery
 				if cb.Message != nil {
 					chatID := cb.Message.Chat.ID
+{
+uid := ""
+if db.DB != nil {
+_ = db.DB.QueryRow(`SELECT user_id FROM telegram_links WHERE telegram_id = ? LIMIT 1`, chatID).Scan(&uid)
+}
+RecordActiveEvent("telegram", uid, fmt.Sprintf("%d", chatID), "", "callback: "+cb.Data, "", "TelegramBot")
+}
 					switch {
 					case strings.HasPrefix(cb.Data, "dl:"):
 						videoID := strings.TrimSpace(strings.TrimPrefix(cb.Data, "dl:"))
@@ -354,6 +361,20 @@ func pollTelegramUpdates(ctx context.Context, token string) {
 }
 
 func handleTelegramMessage(ctx context.Context, token string, chatID int64, tgUser, text string) {
+{
+uid := ""
+if db.DB != nil {
+_ = db.DB.QueryRow(`SELECT user_id FROM telegram_links WHERE telegram_id = ? LIMIT 1`, chatID).Scan(&uid)
+}
+act := strings.TrimSpace(text)
+if len(act) > 64 {
+act = act[:64]
+}
+if act == "" {
+act = "message"
+}
+RecordActiveEvent("telegram", uid, fmt.Sprintf("%d", chatID), tgUser, act, "", "TelegramBot")
+}
 	openAppMarkup := buildOpenAppMarkup()
 
 	switch {

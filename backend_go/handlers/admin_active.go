@@ -2,6 +2,7 @@ package handlers
 
 import (
 "encoding/json"
+	"fmt"
 "net/http"
 "sort"
 "strings"
@@ -96,9 +97,9 @@ ip = strings.TrimSpace(ip[:idx])
 }
 ua := r.UserAgent()
 src := "app"
-if strings.HasPrefix(p, "/telegram") || strings.Contains(strings.ToLower(ua), "telegram") {
+if strings.Contains(strings.ToLower(ua), "telegram") || (strings.HasPrefix(p, "/telegram") && !strings.HasSuffix(p, "/status")) {
 src = "telegram"
-} else if strings.HasPrefix(p, "/discord") || strings.Contains(strings.ToLower(ua), "discord") {
+} else if strings.Contains(strings.ToLower(ua), "discord") || (strings.HasPrefix(p, "/discord/internal")) {
 src = "discord"
 }
 uid := strings.TrimSpace(extractBearerUserID(r))
@@ -169,33 +170,24 @@ row := map[string]any{
 }
 
 if db.DB != nil && s.UserID != "" {
-var email, username, displayName string
-var isBanned, emailVerified int
-var createdAt, listeningSec int64
-err := db.DB.QueryRow(`
-SELECT COALESCE(email,''), COALESCE(username,''), COALESCE(display_name,''),
-       COALESCE(is_banned,0), COALESCE(email_verified,0),
-       COALESCE(created_at,0), COALESCE(listening_seconds,0)
-FROM users WHERE id = ?`, s.UserID).Scan(
-&email, &username, &displayName, &isBanned, &emailVerified, &createdAt, &listeningSec,
-)
-if err == nil {
-row["email"] = email
-row["username"] = username
-row["display_name"] = displayName
-row["is_banned"] = isBanned != 0
-row["email_verified"] = emailVerified != 0
-row["created_at"] = createdAt
-row["listening_seconds"] = listeningSec
+if uMap := queryOneRowMap(`SELECT * FROM users WHERE id = ? LIMIT 1`, s.UserID); uMap != nil {
+if v := firstNonEmpty(uMap, "email"); v != "" { row["email"] = v }
+if v := firstNonEmpty(uMap, "username"); v != "" { row["username"] = v }
+if v := firstNonEmpty(uMap, "display_name"); v != "" { row["display_name"] = v }
+if v := firstNonEmpty(uMap, "is_banned"); v != "" { row["is_banned"] = (v == "1" || v == "true") }
+if v := firstNonEmpty(uMap, "email_verified"); v != "" { row["email_verified"] = (v == "1" || v == "true") }
+if v := firstNonEmpty(uMap, "created_at"); v != "" { row["created_at"] = v }
+if v := firstNonEmpty(uMap, "listening_seconds"); v != "" { row["listening_seconds"] = v }
 }
-var tgID, dcID string
-_ = db.DB.QueryRow(`SELECT COALESCE(CAST(telegram_id AS TEXT),'') FROM telegram_links WHERE user_id = ? LIMIT 1`, s.UserID).Scan(&tgID)
-_ = db.DB.QueryRow(`SELECT COALESCE(CAST(discord_id AS TEXT),'') FROM discord_links WHERE user_id = ? LIMIT 1`, s.UserID).Scan(&dcID)
-if tgID != "" {
-row["telegram_id"] = tgID
+if tgMap := queryOneRowMap(`SELECT * FROM telegram_links WHERE user_id = ? LIMIT 1`, s.UserID); tgMap != nil {
+if v := firstNonEmpty(tgMap, "telegram_id", "tg_id", "chat_id", "telegram_user_id", "tg_username", "username"); v != "" {
+row["telegram_id"] = v
 }
-if dcID != "" {
-row["discord_id"] = dcID
+}
+if dcMap := queryOneRowMap(`SELECT * FROM discord_links WHERE user_id = ? LIMIT 1`, s.UserID); dcMap != nil {
+if v := firstNonEmpty(dcMap, "discord_id", "discord_user_id", "ds_id", "discord_username", "username"); v != "" {
+row["discord_id"] = v
+}
 }
 }
 
@@ -208,4 +200,45 @@ _ = json.NewEncoder(w).Encode(map[string]any{
 "users":          items,
 "server_time":    now,
 })
+}
+func queryOneRowMap(query string, args ...any) map[string]string {
+rows, err := db.DB.Query(query, args...)
+if err != nil {
+return nil
+}
+defer rows.Close()
+cols, err := rows.Columns()
+if err != nil || !rows.Next() {
+return nil
+}
+vals := make([]any, len(cols))
+ptrs := make([]any, len(cols))
+for i := range vals {
+ptrs[i] = &vals[i]
+}
+if err := rows.Scan(ptrs...); err != nil {
+return nil
+}
+res := make(map[string]string, len(cols))
+for i, c := range cols {
+if vals[i] == nil {
+continue
+}
+switch v := vals[i].(type) {
+case []byte:
+res[c] = string(v)
+default:
+res[c] = fmt.Sprint(v)
+}
+}
+return res
+}
+
+func firstNonEmpty(m map[string]string, keys ...string) string {
+for _, k := range keys {
+if v := strings.TrimSpace(m[k]); v != "" {
+return v
+}
+}
+return ""
 }

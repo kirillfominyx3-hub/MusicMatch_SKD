@@ -402,6 +402,7 @@ func DiscordLinkHandler(w http.ResponseWriter, r *http.Request) {
 
 // POST /discord/play
 func DiscordPlayHandler(w http.ResponseWriter, r *http.Request) {
+	RecordActiveEvent("discord", extractBearerUserID(r), "", "", "discord: play", r.RemoteAddr, r.UserAgent())
 	if r.Method != http.MethodPost {
 		writeDiscordError(w, http.StatusMethodNotAllowed, "Метод не поддерживается")
 		return
@@ -485,6 +486,7 @@ func DiscordPlayHandler(w http.ResponseWriter, r *http.Request) {
 
 // POST /discord/play-playlist
 func DiscordPlayPlaylistHandler(w http.ResponseWriter, r *http.Request) {
+	RecordActiveEvent("discord", extractBearerUserID(r), "", "", "discord: play-playlist", r.RemoteAddr, r.UserAgent())
 	if r.Method != http.MethodPost {
 		writeDiscordError(w, http.StatusMethodNotAllowed, "Метод не поддерживается")
 		return
@@ -575,6 +577,7 @@ func DiscordPlayPlaylistHandler(w http.ResponseWriter, r *http.Request) {
 
 // POST /discord/control
 func DiscordControlHandler(w http.ResponseWriter, r *http.Request) {
+	RecordActiveEvent("discord", extractBearerUserID(r), "", "", "discord: control", r.RemoteAddr, r.UserAgent())
 	if r.Method != http.MethodPost {
 		writeDiscordError(w, http.StatusMethodNotAllowed, "Метод не поддерживается")
 		return
@@ -649,6 +652,7 @@ func DiscordControlHandler(w http.ResponseWriter, r *http.Request) {
 
 // POST /discord/internal/heartbeat
 func DiscordInternalHeartbeatHandler(w http.ResponseWriter, r *http.Request) {
+	RecordActiveEvent("discord", extractBearerUserID(r), "", "", "discord-bot: heartbeat", r.RemoteAddr, r.UserAgent())
 	if !verifyDiscordInternalSecret(r) {
 		writeDiscordError(w, http.StatusUnauthorized, "unauthorized")
 		return
