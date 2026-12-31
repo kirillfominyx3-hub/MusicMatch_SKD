@@ -60,6 +60,9 @@ class _AdminScreenState extends ConsumerState<AdminScreen>
   bool _loadingLogs = false;
   Timer? _logAutoTimer;
   bool _logAutoRefresh = false;
+  final TextEditingController _consoleCtrl = TextEditingController();
+  final List<String> _consoleHistory = [];
+  bool _consoleBusy = false;
   Map<String, dynamic> _logStats = const {};
 
   // Runtime config & broadcast
@@ -85,7 +88,7 @@ class _AdminScreenState extends ConsumerState<AdminScreen>
   @override
   void initState() {
     super.initState();
-    _tabCtrl = TabController(length: 5, vsync: this);
+    _tabCtrl = TabController(length: 6, vsync: this);
     _checkAdminAccess();
   }
 
@@ -104,6 +107,7 @@ class _AdminScreenState extends ConsumerState<AdminScreen>
     _openRouterKeyCtrl.dispose();
     _broadcastCtrl.dispose();
     _logAutoTimer?.cancel();
+    _consoleCtrl.dispose();
     super.dispose();
   }
 
@@ -835,6 +839,7 @@ class _AdminScreenState extends ConsumerState<AdminScreen>
       (Icons.tune_rounded, 'Управление'),
       (Icons.people_alt_rounded, 'Юзеры'),
       (Icons.storage_rounded, 'Вся БД'),
+      (Icons.code_rounded, 'Консоль'),
     ];
 
     Widget buildTabContent() {
@@ -846,6 +851,7 @@ class _AdminScreenState extends ConsumerState<AdminScreen>
           _buildControlTab(),
           _buildUsersTab(),
           _buildDatabaseTab(),
+          _buildConsoleTab(),
         ],
       );
     }
@@ -1438,6 +1444,7 @@ class _AdminScreenState extends ConsumerState<AdminScreen>
     void toggleAutoRefresh() {
       setState(() => _logAutoRefresh = !_logAutoRefresh);
       _logAutoTimer?.cancel();
+    _consoleCtrl.dispose();
       if (_logAutoRefresh) {
         _logAutoTimer = Timer.periodic(const Duration(seconds: 3), (_) {
           if (mounted) _loadLogs();
@@ -1643,6 +1650,152 @@ class _AdminScreenState extends ConsumerState<AdminScreen>
                         },
                       ),
                     ),
+        ),
+      ],
+    );
+  }
+  Widget _buildConsoleTab() {
+    const quickCmds = ['help', 'stats', 'db tables', 'logs tail 30', 'env'];
+
+    Future<void> runCmd([String? override]) async {
+      final cmd = (override ?? _consoleCtrl.text).trim();
+      if (cmd.isEmpty || _consoleBusy) return;
+      if (override == null) _consoleCtrl.clear();
+      setState(() {
+        _consoleBusy = true;
+        _consoleHistory.add('> $cmd');
+      });
+      try {
+        final resp = await _buildDio().post(
+          '/admin/console',
+          data: {'command': cmd},
+          options: _adminOptions(),
+        );
+        final data = _asMap(resp.data);
+        final out = data['output']?.toString() ?? '';
+        if (mounted) {
+          setState(() {
+            if (out.isNotEmpty) _consoleHistory.add(out);
+          });
+        }
+      } on DioException catch (e) {
+        final detail = _asMap(e.response?.data)['detail']?.toString() ?? e.message ?? 'Ошибка запроса';
+        if (mounted) setState(() => _consoleHistory.add('[ERROR] $detail'));
+      } finally {
+        if (mounted) setState(() => _consoleBusy = false);
+      }
+    }
+
+    return Column(
+      children: [
+        SizedBox(
+          height: 44,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.fromLTRB(14, 10, 14, 0),
+            itemCount: quickCmds.length + 1,
+            separatorBuilder: (_, __) => const SizedBox(width: 6),
+            itemBuilder: (_, i) {
+              if (i == quickCmds.length) {
+                return ActionChip(
+                  label: const Text('Очистить', style: TextStyle(fontSize: 11.5, color: Colors.redAccent)),
+                  backgroundColor: context.chipIdleBg,
+                  onPressed: () => setState(_consoleHistory.clear),
+                );
+              }
+              final c = quickCmds[i];
+              return ActionChip(
+                label: Text(c, style: const TextStyle(fontSize: 11.5, fontFamily: 'monospace')),
+                backgroundColor: context.chipIdleBg,
+                onPressed: () => runCmd(c),
+              );
+            },
+          ),
+        ),
+        Expanded(
+          child: Container(
+            width: double.infinity,
+            margin: const EdgeInsets.fromLTRB(14, 10, 14, 8),
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: const Color(0xFF070B14),
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: const Color(0xFF00E5FF).withValues(alpha: 0.18)),
+            ),
+            child: _consoleHistory.isEmpty
+                ? const Text(
+                    'MusicMatch Admin Console — введи help для списка команд.',
+                    style: TextStyle(fontFamily: 'monospace', fontSize: 12, color: Colors.white38),
+                  )
+                : ListView.builder(
+                    itemCount: _consoleHistory.length,
+                    itemBuilder: (_, idx) {
+                      final entry = _consoleHistory[idx];
+                      final isCmd = entry.startsWith('> ');
+                      final isErr = entry.startsWith('[ERROR]');
+                      return Padding(
+                        padding: const EdgeInsets.only(bottom: 8),
+                        child: SelectableText(
+                          entry,
+                          style: TextStyle(
+                            fontFamily: 'monospace',
+                            fontSize: 12,
+                            height: 1.38,
+                            fontWeight: isCmd ? FontWeight.w700 : FontWeight.normal,
+                            color: isErr
+                                ? Colors.redAccent
+                                : isCmd
+                                    ? const Color(0xFF00E5FF)
+                                    : const Color(0xFFD1D5DB),
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(14, 0, 14, 14),
+          child: Row(
+            children: [
+              Expanded(
+                child: TextField(
+                  controller: _consoleCtrl,
+                  style: TextStyle(
+                    color: context.textPrimary,
+                    fontFamily: 'monospace',
+                    fontSize: 13,
+                  ),
+                  onSubmitted: (_) => runCmd(),
+                  decoration: InputDecoration(
+                    hintText: 'cache info OWDcn7hl16A  |  db tables  |  help',
+                    hintStyle: TextStyle(color: context.textMuted, fontFamily: 'monospace', fontSize: 12),
+                    prefixIcon: const Icon(Icons.chevron_right_rounded, color: Color(0xFF00E5FF)),
+                    filled: true,
+                    fillColor: context.chipIdleBg,
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: BorderSide.none,
+                    ),
+                    contentPadding: const EdgeInsets.symmetric(vertical: 10),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              ElevatedButton(
+                onPressed: _consoleBusy ? null : () => runCmd(),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFF00E5FF),
+                  foregroundColor: const Color(0xFF070B14),
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                ),
+                child: _consoleBusy
+                    ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
+                    : const Icon(Icons.send_rounded, size: 18),
+              ),
+            ],
+          ),
         ),
       ],
     );
