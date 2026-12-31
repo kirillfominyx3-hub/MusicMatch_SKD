@@ -209,13 +209,13 @@ func getCachedHomeFeed(key string, limit int) ([]models.Track, bool) {
 	homeFeedCacheMu.RLock()
 	item, ok := homeFeedCache[key]
 	homeFeedCacheMu.RUnlock()
-	if ok && len(item.tracks) >= minExpected && time.Now().Before(item.expiresAt) && !hasLegacyStaticAnimeID(key, item.tracks) {
+	if ok && len(item.tracks) >= minExpected && time.Now().Before(item.expiresAt) {
 		return sliceLimitTracks(item.tracks, limit), true
 	}
 
 	if raw, dbOK := db.GetFeedCache(key, false); dbOK {
 		var tracks []models.Track
-		if json.Unmarshal(raw, &tracks) == nil && len(tracks) >= minExpected && !hasLegacyStaticAnimeID(key, tracks) {
+		if json.Unmarshal(raw, &tracks) == nil && len(tracks) >= minExpected {
 			homeFeedCacheMu.Lock()
 			homeFeedCache[key] = homeFeedCacheItem{
 				tracks:    tracks,
@@ -329,9 +329,6 @@ func setCachedHomeFeed(key string, tracks []models.Track) {
 
 // Гарантированный резервный список треков (если внешние сервисы временно недоступны)
 func getFallbackFeedTracks(key string, limit int) []models.Track {
-	if key == "anime" {
-		return getFallbackAnimeTracks(limit)
-	}
 	src := key
 	if src == "mixed" || src == "" {
 		src = "youtube"
@@ -548,7 +545,7 @@ func InitStreamCache() {
 		db.SetAdminSetting("FEED_CLEANUP_V4", "1")
 	}
 	hydratedFeeds := 0
-	for _, feedKey := range []string{"mixed", "vk", "spotify", "soundcloud", "youtube", "anime"} {
+	for _, feedKey := range []string{"mixed", "vk", "spotify", "soundcloud", "youtube"} {
 		if skipFeedHydrate {
 			continue
 		}
@@ -824,22 +821,18 @@ func WarmupTrending() {
 	time.Sleep(2 * time.Second)
 	refreshAll := func() {
 		log.Println("[Music Warmup] Начало обновления лент (300+ треков в каждой категории) и локальной базы музыки...")
-		animeTracks, _ := getAnimeOpeningsFeed(350)
 		vkTracks, _ := getVKTopHits(350)
 		spTracks, _ := getSpotifyTopHits(350)
 		scTracks, _ := getSoundCloudViral(350)
 		ytTracks, _ := getYouTubeTopCharts(350)
 		tracks, _ := getMixedRecommendations(400)
 
-		log.Printf("[Music Warmup] Ленты готовы: anime=%d, vk=%d, spotify=%d, soundcloud=%d, youtube=%d, mixed=%d",
-			len(animeTracks), len(vkTracks), len(spTracks), len(scTracks), len(ytTracks), len(tracks))
+		log.Printf("[Music Warmup] Ленты готовы: vk=%d, spotify=%d, soundcloud=%d, youtube=%d, mixed=%d",
+			len(vkTracks), len(spTracks), len(scTracks), len(ytTracks), len(tracks))
 
 		combinedSeed := make([]models.Track, 0, 30)
 		for i := 0; i < 8 && i < len(tracks); i++ {
 			combinedSeed = append(combinedSeed, tracks[i])
-		}
-		for i := 0; i < 8 && i < len(animeTracks); i++ {
-			combinedSeed = append(combinedSeed, animeTracks[i])
 		}
 
 		if len(combinedSeed) > 0 {
@@ -1366,16 +1359,14 @@ func refreshAllFeedsNow() {
 		homeFeedCache[k] = v
 	}
 	homeFeedCacheMu.Unlock()
-
-	animeTracks, _ := getAnimeOpeningsFeed(350)
 	vkTracks, _ := getVKTopHits(350)
 	spTracks, _ := getSpotifyTopHits(350)
 	scTracks, _ := getSoundCloudViral(350)
 	ytTracks, _ := getYouTubeTopCharts(350)
 	tracks, _ := getMixedRecommendations(400)
 
-	log.Printf("[Admin Refresh] Ленты обновлены: anime=%d, vk=%d, spotify=%d, soundcloud=%d, youtube=%d, mixed=%d",
-		len(animeTracks), len(vkTracks), len(spTracks), len(scTracks), len(ytTracks), len(tracks))
+	log.Printf("[Admin Refresh] Ленты обновлены: vk=%d, spotify=%d, soundcloud=%d, youtube=%d, mixed=%d",
+		len(vkTracks), len(spTracks), len(scTracks), len(ytTracks), len(tracks))
 }
 
 func init() {

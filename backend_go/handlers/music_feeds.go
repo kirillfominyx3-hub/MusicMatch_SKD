@@ -271,7 +271,7 @@ func getYouTubeTopCharts(limit int) ([]models.Track, error) {
 	})
 }
 
-// Смешанные рекомендации из разных стримингов (VK + Spotify + SoundCloud + YouTube Music + Anime, 350+ треков)
+// Смешанные рекомендации из разных стримингов (VK + Spotify + SoundCloud + YouTube Music, 350+ треков)
 func getMixedRecommendations(limit int) ([]models.Track, error) {
 	return fetchHomeFeedSingleflight("mixed", limit, func() ([]models.Track, error) {
 		var (
@@ -279,11 +279,10 @@ func getMixedRecommendations(limit int) ([]models.Track, error) {
 			spTracks    []models.Track
 			scTracks    []models.Track
 			ytTracks    []models.Track
-			animeTracks []models.Track
 			wg          sync.WaitGroup
 		)
 
-		wg.Add(5)
+		wg.Add(4)
 		go func() {
 			defer wg.Done()
 			if t, err := getVKTopHits(100); err == nil {
@@ -308,22 +307,16 @@ func getMixedRecommendations(limit int) ([]models.Track, error) {
 				ytTracks = t
 			}
 		}()
-		go func() {
-			defer wg.Done()
-			if t, err := getAnimeOpeningsFeed(100); err == nil {
-				animeTracks = t
-			}
-		}()
 		wg.Wait()
 
 		maxLen := len(vkTracks)
-		for _, n := range []int{len(spTracks), len(scTracks), len(ytTracks), len(animeTracks)} {
+		for _, n := range []int{len(spTracks), len(scTracks), len(ytTracks)} {
 			if n > maxLen {
 				maxLen = n
 			}
 		}
 
-		// Приоритет на известные мировые хиты (Spotify + YouTube), затем VK, SoundCloud и Anime,
+		// Приоритет на известные мировые хиты (Spotify + YouTube), затем VK и SoundCloud,
 		// чтобы лента «В тренде» не дублировала первые карточки из полок ниже и не мешала мусор.
 		var combined []models.Track
 		for i := 0; i < maxLen; i++ {
@@ -338,9 +331,6 @@ func getMixedRecommendations(limit int) ([]models.Track, error) {
 			}
 			if i < len(scTracks) {
 				combined = append(combined, scTracks[i])
-			}
-			if i < len(animeTracks) {
-				combined = append(combined, animeTracks[i])
 			}
 		}
 
@@ -362,14 +352,12 @@ func loadFeedBySource(src string, limit int) ([]models.Track, error) {
 		return getSoundCloudViral(limit)
 	case "youtube":
 		return getYouTubeTopCharts(limit)
-	case "anime":
-		return getAnimeOpeningsFeed(limit)
 	default:
 		return getMixedRecommendations(limit)
 	}
 }
 
-// GET /music/recommendations?source=all|anime|vk|spotify|soundcloud|youtube&limit=300
+// GET /music/recommendations?source=all|vk|spotify|soundcloud|youtube&limit=300
 func MusicRecommendationsHandler(w http.ResponseWriter, r *http.Request) {
 	src := r.URL.Query().Get("source")
 	limit := 300
@@ -393,7 +381,7 @@ func MusicRecommendationsHandler(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-// GET /music/trending?source=all|anime|vk|spotify|soundcloud|youtube&limit=40
+// GET /music/trending?source=all|vk|spotify|soundcloud|youtube&limit=40
 func MusicTrendingHandler(w http.ResponseWriter, r *http.Request) {
 	src := r.URL.Query().Get("source")
 	limit := 40
