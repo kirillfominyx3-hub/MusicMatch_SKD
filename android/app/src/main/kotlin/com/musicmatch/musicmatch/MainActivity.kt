@@ -145,13 +145,18 @@ class MainActivity : AudioServiceActivity() {
                             result.error("INVALID_ARGS", "Missing config link", null)
                             return@setMethodCallHandler
                         }
-                        // TODO: запуск нативного ядра (sing-box / xray-core .aar) на 127.0.0.1:$socksPort
+                        val httpPort = call.argument<Int>("httpPort") ?: 10809
+                        val err = XrayCoreManager.start(this, link, socksPort, httpPort)
+                        if (err != null) {
+                            result.error("CORE_ERROR", err, null)
+                            return@setMethodCallHandler
+                        }
                         embeddedLink = link
                         embeddedRunning = true
-                        result.success(mapOf("running" to true, "socksPort" to socksPort))
+                        result.success(mapOf("running" to true, "socksPort" to socksPort, "httpPort" to httpPort))
                     }
                     "stop" -> {
-                        // TODO: остановка нативного ядра
+                        XrayCoreManager.stop()
                         embeddedRunning = false
                         embeddedLink = null
                         result.success(true)

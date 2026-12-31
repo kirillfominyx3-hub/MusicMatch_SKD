@@ -11,6 +11,7 @@ class EmbeddedTransport extends ChangeNotifier {
   static final EmbeddedTransport instance = EmbeddedTransport._();
 
   static const int localSocksPort = 10808;
+  static const int localHttpPort = 10809;
   static const MethodChannel _channel = MethodChannel('musicmatch/embedded_transport');
   static const String _kLink = 'mm_embedded_vless_link';
   static const String _kRemoteUrl = 'mm_embedded_remote_url';
@@ -79,6 +80,7 @@ class EmbeddedTransport extends ChangeNotifier {
       await _channel.invokeMethod('start', {
         'link': _configLink,
         'socksPort': localSocksPort,
+        'httpPort': localHttpPort,
       });
     } on MissingPluginException {
       // Нативное ядро ещё не подключено — работаем как каркас/переключатель порта.
@@ -88,8 +90,8 @@ class EmbeddedTransport extends ChangeNotifier {
     _running = true;
     _enabled = true;
     await ProxyConfig.instance.save(
-      mode: ProxyMode.socks5,
-      hostPort: '127.0.0.1:$localSocksPort',
+      mode: ProxyMode.http,
+      hostPort: '127.0.0.1:$localHttpPort',
     );
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool(_kEnabled, true);
