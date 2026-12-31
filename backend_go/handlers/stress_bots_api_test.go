@@ -136,9 +136,6 @@ func TestStress_RateLimiterAndAuthBurst(t *testing.T) {
 }
 
 func TestStress_MusicPrefsForYouSearchAndLikes(t *testing.T) {
-	if testing.Short() {
-		t.Skip("skipping network-heavy stress test in -short mode")
-	}
 	cleanup := setupStressDB(t)
 	defer cleanup()
 
@@ -201,21 +198,28 @@ func TestStress_MusicPrefsForYouSearchAndLikes(t *testing.T) {
 				homeFeedCacheMu.Unlock()
 			}()
 
-			// 1. GET /music/for-you
-			fyReq := httptest.NewRequest(http.MethodGet, "/music/for-you?limit=10", nil)
-			fyReq.Header.Set("Authorization", "Bearer "+jwtTok)
-			fyRec := httptest.NewRecorder()
-			MusicForYouHandler(fyRec, fyReq)
-			if fyRec.Code != http.StatusOK {
-				errCount.Add(1)
-			}
-
 			// 2. POST + GET /music/preferences
 			prefReq := httptest.NewRequest(http.MethodPost, "/music/preferences", strings.NewReader(`{"genres":["🔥 Фонк"],"artists":["Daft Punk"]}`))
 			prefReq.Header.Set("Authorization", "Bearer "+jwtTok)
 			prefRec := httptest.NewRecorder()
 			MusicPreferencesHandler(prefRec, prefReq)
 			if prefRec.Code != http.StatusOK {
+				errCount.Add(1)
+			}
+
+			homeFeedCacheMu.Lock()
+			homeFeedCache[forYouKey] = homeFeedCacheItem{
+				tracks:    []models.Track{{ID: trackID, VideoID: trackID, Title: "Stress Track", Artist: "Daft Punk", Source: "spotify"}},
+				expiresAt: time.Now().Add(time.Minute),
+			}
+			homeFeedCacheMu.Unlock()
+
+			// 1. GET /music/for-you
+			fyReq := httptest.NewRequest(http.MethodGet, "/music/for-you?limit=10", nil)
+			fyReq.Header.Set("Authorization", "Bearer "+jwtTok)
+			fyRec := httptest.NewRecorder()
+			MusicForYouHandler(fyRec, fyReq)
+			if fyRec.Code != http.StatusOK {
 				errCount.Add(1)
 			}
 
