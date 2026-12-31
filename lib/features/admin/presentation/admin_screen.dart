@@ -76,6 +76,10 @@ class _AdminScreenState extends ConsumerState<AdminScreen>
 
   // Runtime config & broadcast
   final TextEditingController _proxyCtrl = TextEditingController();
+  final TextEditingController _transportServersCtrl = TextEditingController();
+  bool _transportEnabled = false;
+  int _transportVersion = 0;
+  bool _savingTransport = false;
   final TextEditingController _ytCookiesCtrl = TextEditingController();
   final TextEditingController _geminiKeyCtrl = TextEditingController();
   final TextEditingController _groqKeyCtrl = TextEditingController();
@@ -110,6 +114,7 @@ class _AdminScreenState extends ConsumerState<AdminScreen>
     _dbSearchCtrl.dispose();
     _logSearchCtrl.dispose();
     _proxyCtrl.dispose();
+    _transportServersCtrl.dispose();
     _ytCookiesCtrl.dispose();
     _geminiKeyCtrl.dispose();
     _groqKeyCtrl.dispose();
@@ -586,6 +591,74 @@ class _AdminScreenState extends ConsumerState<AdminScreen>
         setState(() => _configStatus = _asMap(resp.data));
       }
     } catch (_) {}
+    await _loadTransportConfig();
+  }
+
+  Future<void> _loadTransportConfig() async {
+    try {
+      final resp = await _buildDio().get('/admin/transport/config', options: _adminOptions());
+      final data = _asMap(resp.data);
+      final rawList = data['servers'];
+      final lines = <String>[];
+      if (rawList is List) {
+        for (final item in rawList) {
+          if (item is Map) {
+            final name = (item['name'] ?? '').toString().trim();
+            final link = (item['link'] ?? '').toString().trim();
+            if (link.isEmpty) continue;
+            lines.add(name.isNotEmpty ? '$name | $link' : link);
+          }
+        }
+      }
+      if (mounted) {
+        setState(() {
+          _transportEnabled = data['enabled'] == true;
+          _transportVersion = (data['version'] is num) ? (data['version'] as num).toInt() : 0;
+          _transportServersCtrl.text = lines.join('\n');
+        });
+      }
+    } catch (_) {}
+  }
+
+  Future<void> _saveTransportConfig() async {
+    setState(() => _savingTransport = true);
+    try {
+      final servers = [];
+      final rawLines = _transportServersCtrl.text.split(RegExp(r'\r?\n'));
+      var idx = 1;
+      for (final raw in rawLines) {
+        final line = raw.trim();
+        if (line.isEmpty) continue;
+        String name = 'Server $idx';
+        String link = line;
+        if (line.contains('|')) {
+          final parts = line.split('|');
+          name = parts.first.trim();
+          link = parts.sublist(1).join('|').trim();
+          if (name.isEmpty) name = 'Server $idx';
+        }
+        if (link.isEmpty) continue;
+        servers.add({'id': 'srv-$idx', 'name': name, 'link': link});
+        idx++;
+      }
+      final resp = await _buildDio().put(
+        '/admin/transport/config',
+        data: {'enabled': _transportEnabled, 'servers': servers},
+        options: _adminOptions(),
+      );
+      final data = _asMap(resp.data);
+      if (mounted) {
+        setState(() {
+          _transportEnabled = data['enabled'] == true;
+          _transportVersion = (data['version'] is num) ? (data['version'] as num).toInt() : _transportVersion;
+        });
+        AppToast.show(context, 'Транспорт сохранён (v$_transportVersion)', type: AppToastType.success);
+      }
+    } on DioException catch (e) {
+      if (mounted) AppToast.error(context, 'Ошибка сохранения: ${e.message ?? e.type.name}');
+    } finally {
+      if (mounted) setState(() => _savingTransport = false);
+    }
   }
 
   Future<void> _saveConfig() async {
@@ -2364,6 +2437,58 @@ class _AdminScreenState extends ConsumerState<AdminScreen>
                   statusBadge('Groq', 'groq'),
                   statusBadge('OpenRouter', 'openrouter'),
                 ],
+              ),
+              const SizedBox(height: 12),
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: context.hoverBg,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Единый транспорт (серверы VPN) — v$_transportVersion',
+                      style: TextStyle(color: context.textPrimary, fontWeight: FontWeight.w600, fontSize: 13),
+                    ),
+                    const SizedBox(height: 4),
+                    SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      dense: true,
+                      title: Text(
+                        _transportEnabled ? 'Включено для клиентов' : 'Выключено для клиентов',
+                        style: TextStyle(color: context.textPrimary, fontSize: 12.5),
+                      ),
+                      value: _transportEnabled,
+                      onChanged: (v) => setState(() => _transportEnabled = v),
+                    ),
+                    TextField(
+                      controller: _transportServersCtrl,
+                      minLines: 3,
+                      maxLines: 6,
+                      style: TextStyle(color: context.textPrimary, fontSize: 12),
+                      decoration: InputDecoration(
+                        labelText: 'Список серверов (по одному на строку: Имя | vless://...)',
+                        hintText: 'Germany #1 | vless://...\nNetherlands #1 | ss://...',
+                        hintStyle: TextStyle(color: context.borderStrong, fontSize: 11.5),
+                        labelStyle: TextStyle(color: context.textSecondary, fontSize: 12),
+                        filled: true,
+                        fillColor: context.hoverBg,
+                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide.none),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: ElevatedButton.icon(
+                        onPressed: _savingTransport ? null : _saveTransportConfig,
+                        icon: const Icon(Icons.send_rounded, size: 16),
+                        label: Text(_savingTransport ? 'Сохранение...' : 'Сохранить и разослать'),
+                      ),
+                    ),
+                  ],
+                ),
               ),
               const SizedBox(height: 12),
               TextField(
