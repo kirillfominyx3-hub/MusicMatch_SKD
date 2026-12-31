@@ -112,7 +112,7 @@ class _ScrollArrowButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: const Color(0xE6141418),
+      color: context.surfaceColor.withValues(alpha: 0.92),
       shape: const CircleBorder(),
       child: InkWell(
         onTap: onTap,
@@ -123,7 +123,7 @@ class _ScrollArrowButton extends StatelessWidget {
           decoration: BoxDecoration(
             shape: BoxShape.circle,
             border: Border.all(
-              color: Colors.white.withValues(alpha: 0.14),
+              color: context.borderStrong,
               width: 1,
             ),
           ),
@@ -302,7 +302,7 @@ class _HoverTrackCardState extends ConsumerState<_HoverTrackCard> {
                   Text(
                     track.title,
                     style: TextStyle(
-                      color: isCurrent ? Colors.white : Colors.white.withValues(alpha: 0.94),
+                      color: isCurrent ? context.textPrimary : context.textPrimary,
                       fontSize: 13,
                       fontWeight: isCurrent ? FontWeight.w700 : FontWeight.w600,
                       letterSpacing: -0.1,
@@ -319,7 +319,7 @@ class _HoverTrackCardState extends ConsumerState<_HoverTrackCard> {
                         child: Text(
                           track.artist,
                           style: TextStyle(
-                            color: Colors.white.withValues(alpha: 0.5),
+                            color: context.textMuted,
                             fontSize: 11.5,
                           ),
                           maxLines: 1,
@@ -341,10 +341,10 @@ class _HoverTrackCardState extends ConsumerState<_HoverTrackCard> {
     return Container(
       width: 134,
       height: 134,
-      color: const Color(0xFF18181F),
+      color: context.surfaceAlt,
       child: Icon(
         Icons.music_note_rounded,
-        color: Colors.white.withValues(alpha: 0.28),
+        color: context.textMuted,
         size: 30,
       ),
     );
@@ -378,14 +378,14 @@ class _TrackTile extends ConsumerWidget {
       child: InkWell(
         onTap: () => ref.read(playerProvider.notifier).play(track, queue: queue),
         onLongPress: () => showTrackOptionsSheet(context, ref, track),
-        hoverColor: Colors.white.withValues(alpha: 0.045),
+        hoverColor: context.hoverBg,
         child: Container(
           padding: EdgeInsets.symmetric(
             horizontal: 16,
             vertical: isCompact ? 4 : 8,
           ),
           color: isCurrentTrack
-              ? Colors.white.withValues(alpha: 0.05)
+              ? context.selectedBg
               : Colors.transparent,
           child: Row(
             children: [
@@ -413,8 +413,8 @@ class _TrackTile extends ConsumerWidget {
                       track.title,
                       style: TextStyle(
                         color: isCurrentTrack
-                            ? Colors.white
-                            : Colors.white.withValues(alpha: 0.92),
+                            ? context.textPrimary
+                            : context.textPrimary,
                         fontWeight:
                             isCurrentTrack ? FontWeight.w700 : FontWeight.w500,
                         fontSize: 13.5,
@@ -431,7 +431,7 @@ class _TrackTile extends ConsumerWidget {
                           child: Text(
                             track.artist,
                             style: TextStyle(
-                              color: Colors.white.withValues(alpha: 0.48),
+                              color: context.textMuted,
                               fontSize: 11.5,
                             ),
                             maxLines: 1,
@@ -450,7 +450,7 @@ class _TrackTile extends ConsumerWidget {
               Text(
                 _formatDuration(track.duration),
                 style: TextStyle(
-                  color: Colors.white.withValues(alpha: 0.36),
+                  color: context.textMuted,
                   fontSize: 11.5,
                   fontFeatures: const [FontFeature.tabularFigures()],
                 ),
@@ -475,7 +475,7 @@ class _TrackTile extends ConsumerWidget {
                 constraints: const BoxConstraints(minWidth: 30, minHeight: 30),
                 icon: Icon(
                   Icons.more_horiz_rounded,
-                  color: Colors.white.withValues(alpha: 0.45),
+                  color: context.textMuted,
                 ),
                 onPressed: () => showTrackOptionsSheet(context, ref, track),
               ),
@@ -490,10 +490,10 @@ class _TrackTile extends ConsumerWidget {
     return Container(
       width: size,
       height: size,
-      color: const Color(0xFF18181F),
+      color: context.surfaceAlt,
       child: Icon(
         Icons.music_note_rounded,
-        color: Colors.white.withValues(alpha: 0.28),
+        color: context.textMuted,
         size: size * 0.44,
       ),
     );
@@ -538,14 +538,14 @@ class _RetryTracksWidgetState extends State<_RetryTracksWidget> {
         child: TextButton.icon(
           onPressed: widget.onRetry,
           style: TextButton.styleFrom(
-            foregroundColor: Colors.white70,
-            backgroundColor: Colors.white.withValues(alpha: 0.06),
+            foregroundColor: context.textSecondary,
+            backgroundColor: context.chipIdleBg,
             padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(999),
             ),
           ),
-          icon: const Icon(Icons.refresh_rounded, size: 16),
+          icon: Icon(Icons.refresh_rounded, size: 16),
           label: const Text(
             'Подключение к каталогу… Обновить',
             style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w500),

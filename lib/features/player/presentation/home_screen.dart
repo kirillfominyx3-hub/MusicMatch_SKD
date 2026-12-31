@@ -1,3 +1,4 @@
+import '../../../core/presentation/app_colors.dart';
 // ============================================================
 // ЭКРАН ГЛАВНОЙ СТРАНИЦЫ (EDITORIAL DARK)
 // ============================================================
@@ -301,28 +302,28 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       return PopupMenuButton<String>(
         tooltip: 'Аккаунт',
         offset: const Offset(0, 44),
-        color: const Color(0xFF18181F),
+        color: context.surfaceAlt,
         elevation: 16,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(14),
-          side: BorderSide(color: Colors.white.withValues(alpha: 0.08)),
+          side: BorderSide(color: context.borderColor),
         ),
         icon: Container(
           width: 34,
           height: 34,
           decoration: BoxDecoration(
-            color: Colors.white.withValues(alpha: 0.1),
+            color: context.borderColor,
             shape: BoxShape.circle,
             border: Border.all(
-              color: Colors.white.withValues(alpha: 0.14),
+              color: context.borderStrong,
               width: 1,
             ),
           ),
           alignment: Alignment.center,
           child: Text(
             initial,
-            style: const TextStyle(
-              color: Colors.white,
+            style: TextStyle(
+              color: context.textPrimary,
               fontSize: 13,
               fontWeight: FontWeight.w700,
             ),
@@ -338,8 +339,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               children: [
                 Text(
                   display,
-                  style: const TextStyle(
-                    color: Colors.white,
+                  style: TextStyle(
+                    color: context.textPrimary,
                     fontSize: 13.5,
                     fontWeight: FontWeight.w700,
                   ),
@@ -349,8 +350,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 if (user?.email.isNotEmpty == true)
                   Text(
                     user!.email,
-                    style: const TextStyle(
-                      color: Colors.white54,
+                    style: TextStyle(
+                      color: context.textMuted,
                       fontSize: 11,
                     ),
                     maxLines: 1,
@@ -360,33 +361,33 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             ),
           ),
           const PopupMenuDivider(height: 8),
-          const PopupMenuItem<String>(
+          PopupMenuItem<String>(
             value: 'profile',
             child: Row(
               children: [
-                Icon(Icons.person_outline_rounded, size: 18, color: Colors.white70),
+                Icon(Icons.person_outline_rounded, size: 18, color: context.textSecondary),
                 SizedBox(width: 10),
-                Text('Профиль', style: TextStyle(color: Colors.white, fontSize: 13)),
+                Text('Профиль', style: TextStyle(color: context.textPrimary, fontSize: 13)),
               ],
             ),
           ),
-          const PopupMenuItem<String>(
+          PopupMenuItem<String>(
             value: 'tastes',
             child: Row(
               children: [
-                Icon(Icons.tune_rounded, size: 18, color: Colors.white70),
+                Icon(Icons.tune_rounded, size: 18, color: context.textSecondary),
                 SizedBox(width: 10),
-                Text('Музыкальные вкусы', style: TextStyle(color: Colors.white, fontSize: 13)),
+                Text('Музыкальные вкусы', style: TextStyle(color: context.textPrimary, fontSize: 13)),
               ],
             ),
           ),
-          const PopupMenuItem<String>(
+          PopupMenuItem<String>(
             value: 'settings',
             child: Row(
               children: [
-                Icon(Icons.settings_outlined, size: 18, color: Colors.white70),
+                Icon(Icons.settings_outlined, size: 18, color: context.textSecondary),
                 SizedBox(width: 10),
-                Text('Настройки', style: TextStyle(color: Colors.white, fontSize: 13)),
+                Text('Настройки', style: TextStyle(color: context.textPrimary, fontSize: 13)),
               ],
             ),
           ),
@@ -430,30 +431,30 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             height: 42,
             child: TextField(
               controller: _searchCtrl,
-              style: const TextStyle(color: Colors.white, fontSize: 13.5),
+              style: TextStyle(color: context.textPrimary, fontSize: 13.5),
               textInputAction: TextInputAction.search,
               onSubmitted: _runSearch,
               onChanged: (_) => setState(() {}),
               decoration: InputDecoration(
                 hintText: 'Треки, артисты или ссылка VK',
                 hintStyle: TextStyle(
-                  color: Colors.white.withValues(alpha: 0.38),
+                  color: context.textMuted,
                   fontSize: 13,
                 ),
                 prefixIcon: Icon(
                   Icons.search_rounded,
                   size: 19,
-                  color: Colors.white.withValues(alpha: 0.5),
+                  color: context.textMuted,
                 ),
                 suffixIcon: _searchLoading
-                    ? const Padding(
+                    ? Padding(
                         padding: EdgeInsets.all(11),
                         child: SizedBox(
                           width: 15,
                           height: 15,
                           child: CircularProgressIndicator(
                             strokeWidth: 2,
-                            color: Colors.white70,
+                            color: context.textSecondary,
                           ),
                         ),
                       )
@@ -462,7 +463,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                             icon: Icon(
                               Icons.close_rounded,
                               size: 18,
-                              color: Colors.white.withValues(alpha: 0.55),
+                              color: context.textSecondary,
                             ),
                             tooltip: 'Очистить поиск',
                             onPressed: _clearSearch,
@@ -470,7 +471,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         : null,
                 filled: true,
                 isDense: true,
-                fillColor: Colors.white.withValues(alpha: 0.07),
+                fillColor: context.chipIdleBg,
                 contentPadding: const EdgeInsets.symmetric(
                   horizontal: 14,
                   vertical: 10,
@@ -486,7 +487,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 focusedBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(999),
                   borderSide: BorderSide(
-                    color: Colors.white.withValues(alpha: 0.22),
+                    color: context.borderStrong,
                     width: 1,
                   ),
                 ),
@@ -500,8 +501,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           children: [
             Material(
               color: _filters.activeCount > 0
-                  ? Colors.white
-                  : Colors.white.withValues(alpha: 0.07),
+                  ? context.chipSelectedBg
+                  : context.chipIdleBg,
               shape: const CircleBorder(),
               child: InkWell(
                 onTap: _openSearchFilterSheet,
@@ -513,8 +514,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     Icons.tune_rounded,
                     size: 19,
                     color: _filters.activeCount > 0
-                        ? const Color(0xFF0A0A0D)
-                        : Colors.white.withValues(alpha: 0.78),
+                        ? context.chipSelectedFg
+                        : context.textPrimary,
                   ),
                 ),
               ),
@@ -525,13 +526,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 top: 0,
                 child: Container(
                   padding: const EdgeInsets.all(4),
-                  decoration: const BoxDecoration(
+                  decoration: BoxDecoration(
                     color: Color(0xFF1ED760),
                     shape: BoxShape.circle,
                   ),
                   child: Text(
                     '${_filters.activeCount}',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 9,
                       color: Color(0xFF0A0A0D),
                       fontWeight: FontWeight.w800,
@@ -565,8 +566,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     title,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: Colors.white,
+                    style: TextStyle(
+                      color: context.textPrimary,
                       fontSize: 19,
                       fontWeight: FontWeight.w700,
                       letterSpacing: -0.4,
@@ -578,7 +579,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   Text(
                     meta,
                     style: TextStyle(
-                      color: Colors.white.withValues(alpha: 0.4),
+                      color: context.textMuted,
                       fontSize: 12.5,
                       fontWeight: FontWeight.w500,
                     ),
@@ -591,14 +592,14 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             TextButton(
               onPressed: onAction,
               style: TextButton.styleFrom(
-                foregroundColor: Colors.white.withValues(alpha: 0.58),
+                foregroundColor: context.textSecondary,
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                 minimumSize: Size.zero,
                 tapTargetSize: MaterialTapTargetSize.shrinkWrap,
               ),
               child: Text(
                 actionLabel,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 12.5,
                   fontWeight: FontWeight.w600,
                 ),
@@ -662,8 +663,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           SafeArea(
             bottom: false,
           child: RefreshIndicator(
-            color: Colors.white,
-            backgroundColor: const Color(0xFF18181F),
+            color: context.textPrimary,
+            backgroundColor: context.surfaceAlt,
             onRefresh: () async {
               setState(_loadData);
             },
@@ -771,7 +772,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                               Text(
                                 _searchError!,
                                 textAlign: TextAlign.center,
-                                style: const TextStyle(
+                                style: TextStyle(
                                   color: Colors.redAccent,
                                   fontSize: 13,
                                 ),
@@ -780,8 +781,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                               TextButton(
                                 onPressed: () => _runSearch(_searchCtrl.text),
                                 style: TextButton.styleFrom(
-                                  foregroundColor: const Color(0xFF0A0A0D),
-                                  backgroundColor: Colors.white,
+                                  foregroundColor: context.chipSelectedFg,
+                                  backgroundColor: context.chipSelectedBg,
                                   padding: const EdgeInsets.symmetric(
                                     horizontal: 20,
                                     vertical: 10,
@@ -801,7 +802,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       ),
                     )
                   else if (_searchResults != null && _searchResults!.isEmpty)
-                    const SliverToBoxAdapter(
+                    SliverToBoxAdapter(
                       child: Padding(
                         padding:
                             EdgeInsets.symmetric(vertical: 48, horizontal: 24),
@@ -810,7 +811,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                             'Ничего не найдено. Попробуйте другой запрос или сбросьте фильтры.',
                             textAlign: TextAlign.center,
                             style:
-                                TextStyle(color: Colors.white54, fontSize: 13),
+                                TextStyle(color: context.textMuted, fontSize: 13),
                           ),
                         ),
                       ),
@@ -872,7 +873,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         final likedTracks =
                             cRef.watch(likedTracksProvider).tracks;
                         if (likedTracks.isEmpty) {
-                          return const SliverToBoxAdapter(
+                          return SliverToBoxAdapter(
                             child: Padding(
                               padding: EdgeInsets.symmetric(
                                 horizontal: 24,
@@ -882,14 +883,14 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                 children: [
                                   Icon(
                                     Icons.favorite_border_rounded,
-                                    color: Colors.white24,
+                                    color: context.borderStrong,
                                     size: 44,
                                   ),
                                   SizedBox(height: 12),
                                   Text(
                                     'Пока нет любимых треков',
                                     style: TextStyle(
-                                      color: Colors.white70,
+                                      color: context.textSecondary,
                                       fontSize: 15,
                                       fontWeight: FontWeight.w600,
                                     ),
@@ -899,7 +900,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                     'Отметьте сердечком любой трек в ленте или плеере',
                                     textAlign: TextAlign.center,
                                     style: TextStyle(
-                                      color: Colors.white38,
+                                      color: context.textMuted,
                                       fontSize: 13,
                                     ),
                                   ),
@@ -938,17 +939,17 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                 child: Container(
                                   padding: const EdgeInsets.all(20),
                                   decoration: BoxDecoration(
-                                    gradient: const LinearGradient(
+                                    gradient: LinearGradient(
                                       begin: Alignment.topLeft,
                                       end: Alignment.bottomRight,
                                       colors: [
-                                        Color(0xFF171724),
-                                        Color(0xFF11111A),
+                                        context.surfaceColor,
+                                        context.surfaceAlt,
                                       ],
                                     ),
                                     borderRadius: BorderRadius.circular(20),
                                     border: Border.all(
-                                      color: Colors.white.withValues(alpha: 0.08),
+                                      color: context.borderColor,
                                     ),
                                   ),
                                   child: Column(
@@ -960,24 +961,24 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                             width: 40,
                                             height: 40,
                                             decoration: BoxDecoration(
-                                              color: Colors.white.withValues(alpha: 0.08),
+                                              color: context.borderColor,
                                               borderRadius: BorderRadius.circular(12),
                                             ),
-                                            child: const Icon(
+                                            child: Icon(
                                               Icons.auto_awesome_rounded,
-                                              color: Colors.white,
+                                              color: context.textPrimary,
                                               size: 20,
                                             ),
                                           ),
                                           const SizedBox(width: 12),
-                                          const Expanded(
+                                          Expanded(
                                             child: Column(
                                               crossAxisAlignment: CrossAxisAlignment.start,
                                               children: [
                                                 Text(
                                                   'Ни одного трека не прослушано',
                                                   style: TextStyle(
-                                                    color: Colors.white,
+                                                    color: context.textPrimary,
                                                     fontSize: 15.5,
                                                     fontWeight: FontWeight.w700,
                                                   ),
@@ -986,7 +987,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                                 Text(
                                                   'Раздел «Для вас» откроется в реальном времени',
                                                   style: TextStyle(
-                                                    color: Colors.white54,
+                                                    color: context.textMuted,
                                                     fontSize: 12,
                                                   ),
                                                 ),
@@ -996,10 +997,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                         ],
                                       ),
                                       const SizedBox(height: 12),
-                                      const Text(
+                                      Text(
                                         'Включите любой трек из подборки ниже или лайкните то, что зацепит — и мы мгновенно соберём персональную ленту именно под ваш вкус.',
                                         style: TextStyle(
-                                          color: Colors.white60,
+                                          color: context.textSecondary,
                                           fontSize: 12.5,
                                           height: 1.4,
                                         ),
@@ -1011,8 +1012,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                         children: [
                                           ElevatedButton.icon(
                                             style: ElevatedButton.styleFrom(
-                                              backgroundColor: Colors.white,
-                                              foregroundColor: Colors.black,
+                                              backgroundColor: context.chipSelectedBg,
+                                              foregroundColor: context.chipSelectedFg,
                                               elevation: 0,
                                               padding: const EdgeInsets.symmetric(
                                                 horizontal: 16,
@@ -1023,7 +1024,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                               ),
                                             ),
                                             onPressed: _startWave,
-                                            icon: const Icon(Icons.play_arrow_rounded, size: 18),
+                                            icon: Icon(Icons.play_arrow_rounded, size: 18),
                                             label: const Text(
                                               'Включить первый трек',
                                               style: TextStyle(fontWeight: FontWeight.w600),
@@ -1031,10 +1032,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                           ),
                                           OutlinedButton.icon(
                                             style: OutlinedButton.styleFrom(
-                                              backgroundColor: const Color(0xFF1A1A26),
+                                              backgroundColor: context.surfaceAlt,
                                               foregroundColor: Colors.white,
                                               side: BorderSide(
-                                                color: Colors.white.withValues(alpha: 0.12),
+                                                color: context.borderStrong,
                                               ),
                                               padding: const EdgeInsets.symmetric(
                                                 horizontal: 14,
@@ -1045,7 +1046,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                               ),
                                             ),
                                             onPressed: _openPreferencesEditor,
-                                            icon: const Icon(Icons.tune_rounded, size: 16),
+                                            icon: Icon(Icons.tune_rounded, size: 16),
                                             label: const Text('Настроить вкусы'),
                                           ),
                                         ],
@@ -1226,7 +1227,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                         ),
                                         child: Text(
                                           'Показать ещё ($remaining)',
-                                          style: const TextStyle(
+                                          style: TextStyle(
                                             fontSize: 13,
                                             fontWeight: FontWeight.w600,
                                           ),
@@ -1336,7 +1337,7 @@ class _LivingGreetingTextState extends ConsumerState<_LivingGreetingText>
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: TextStyle(
-            color: Colors.white,
+            color: context.textPrimary,
             fontSize: widget.fontSize,
             fontWeight: FontWeight.w800,
             letterSpacing: widget.letterSpacing,

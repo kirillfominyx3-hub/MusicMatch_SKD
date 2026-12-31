@@ -68,14 +68,14 @@ class HomeWaveHeroSection extends ConsumerWidget {
                 colors: [
                   Color.alphaBlend(
                     accent.withValues(alpha: 0.22),
-                    const Color(0xFF17171D),
+                    context.surfaceColor,
                   ),
-                  const Color(0xFF131318),
-                  const Color(0xFF101014),
+                  context.surfaceColor,
+                  context.surfaceAlt,
                 ],
               ),
               border: Border.all(
-                color: Colors.white.withValues(alpha: 0.06),
+                color: context.borderColor,
                 width: 1,
               ),
             ),
@@ -106,7 +106,7 @@ class HomeWaveHeroSection extends ConsumerWidget {
                               Text(
                                 isPlaying ? 'СЕЙЧАС В ЭФИРЕ' : 'ПЕРСОНАЛЬНЫЙ МИКС',
                                 style: TextStyle(
-                                  color: Colors.white.withValues(alpha: 0.52),
+                                  color: context.textMuted,
                                   fontSize: 10.5,
                                   fontWeight: FontWeight.w600,
                                   letterSpacing: 1.1,
@@ -120,7 +120,7 @@ class HomeWaveHeroSection extends ConsumerWidget {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
-                              color: Colors.white,
+                              color: context.chipSelectedBg,
                               fontSize: isWide ? 28 : 23,
                               fontWeight: FontWeight.w800,
                               letterSpacing: -0.7,
@@ -135,7 +135,7 @@ class HomeWaveHeroSection extends ConsumerWidget {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
-                              color: Colors.white.withValues(alpha: 0.58),
+                              color: context.textSecondary,
                               fontSize: 13,
                               fontWeight: FontWeight.w400,
                             ),
@@ -255,7 +255,7 @@ class _WavePlayButtonState extends State<_WavePlayButton> {
             height: 48,
             padding: const EdgeInsets.symmetric(horizontal: 20),
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: context.chipSelectedBg,
               borderRadius: BorderRadius.circular(999),
             ),
             child: const Row(
@@ -263,14 +263,14 @@ class _WavePlayButtonState extends State<_WavePlayButton> {
               children: [
                 Icon(
                   Icons.play_arrow_rounded,
-                  color: Color(0xFF0A0A0D),
+                  color: context.chipSelectedFg,
                   size: 22,
                 ),
                 SizedBox(width: 4),
                 Text(
                   'Слушать',
                   style: TextStyle(
-                    color: Color(0xFF0A0A0D),
+                    color: context.chipSelectedFg,
                     fontSize: 13.5,
                     fontWeight: FontWeight.w700,
                     letterSpacing: -0.2,
@@ -307,20 +307,20 @@ class _MoodChip extends StatelessWidget {
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 7),
           decoration: BoxDecoration(
-            color: Colors.white.withValues(alpha: 0.08),
+            color: context.chipIdleBg,
             borderRadius: BorderRadius.circular(999),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
               if (icon != null) ...[
-                Icon(icon, size: 13, color: Colors.white.withValues(alpha: 0.85)),
+                Icon(icon, size: 13, color: context.textPrimary),
                 const SizedBox(width: 5),
               ],
               Text(
                 label,
                 style: TextStyle(
-                  color: Colors.white.withValues(alpha: 0.9),
+                  color: context.textPrimary,
                   fontSize: 12,
                   fontWeight: FontWeight.w500,
                 ),
@@ -374,8 +374,8 @@ class _QuickAccessTileState extends State<_QuickAccessTile> {
             duration: const Duration(milliseconds: 150),
             decoration: BoxDecoration(
               color: _hovered
-                  ? const Color(0xFF1F1F26)
-                  : const Color(0xFF15151A),
+                  ? context.surfaceAlt
+                  : context.surfaceColor,
               borderRadius: BorderRadius.circular(10),
             ),
             clipBehavior: Clip.antiAlias,
@@ -405,8 +405,8 @@ class _QuickAccessTileState extends State<_QuickAccessTile> {
                           widget.title,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            color: Colors.white,
+                          style: TextStyle(
+                            color: context.chipSelectedBg,
                             fontSize: 13,
                             fontWeight: FontWeight.w600,
                           ),
@@ -417,7 +417,7 @@ class _QuickAccessTileState extends State<_QuickAccessTile> {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
-                            color: Colors.white.withValues(alpha: 0.44),
+                            color: context.textMuted,
                             fontSize: 11,
                           ),
                         ),
@@ -435,10 +435,10 @@ class _QuickAccessTileState extends State<_QuickAccessTile> {
 
   Widget _tilePlaceholder() {
     return Container(
-      color: const Color(0xFF202028),
+      color: context.surfaceAlt,
       child: Icon(
         Icons.queue_music_rounded,
-        color: Colors.white.withValues(alpha: 0.45),
+        color: context.textMuted,
         size: 20,
       ),
     );

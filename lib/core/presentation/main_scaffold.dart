@@ -1,3 +1,4 @@
+import 'app_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -149,7 +150,7 @@ class MainScaffold extends ConsumerWidget {
 
     return PlayerKeyboardHandler(
       child: Scaffold(
-        backgroundColor: const Color(0xFF0A0A0D),
+        backgroundColor: context.bgColor,
         body: Stack(
           fit: StackFit.expand,
           children: [
@@ -220,7 +221,7 @@ class MainScaffold extends ConsumerWidget {
                                             borderRadius: 24,
                                             blur: 22,
                                             opacity: 0.94,
-                                            tintColor: const Color(0xFF111116),
+                                            tintColor: context.sidebarBg,
                                             border: Border.all(
                                               color: Colors.white
                                                   .withValues(alpha: 0.08),
@@ -323,10 +324,10 @@ class _DesktopSidebar extends ConsumerWidget {
     return Container(
       width: 240,
       decoration: BoxDecoration(
-        color: const Color(0xFF0B0B0F),
+        color: context.sidebarBg,
         border: Border(
           right: BorderSide(
-            color: Colors.white.withValues(alpha: 0.07),
+            color: context.borderColor,
             width: 1,
           ),
         ),
@@ -354,24 +355,24 @@ class _DesktopSidebar extends ConsumerWidget {
                         width: 34,
                         height: 34,
                         decoration: BoxDecoration(
-                          color: const Color(0xFF18181F),
+                          color: context.surfaceAlt,
                           borderRadius: BorderRadius.circular(10),
                           border: Border.all(
-                            color: Colors.white.withValues(alpha: 0.12),
+                            color: context.borderStrong,
                           ),
                         ),
-                        child: const Icon(
+                        child: Icon(
                           Icons.graphic_eq_rounded,
-                          color: Colors.white,
+                          color: context.textPrimary,
                           size: 19,
                         ),
                       ),
                       const SizedBox(width: 10),
-                      const Expanded(
+                      Expanded(
                         child: Text(
                           'MusicMatch',
                           style: TextStyle(
-                            color: Colors.white,
+                            color: context.textPrimary,
                             fontSize: 16,
                             fontWeight: FontWeight.w800,
                             letterSpacing: -0.3,
@@ -386,12 +387,12 @@ class _DesktopSidebar extends ConsumerWidget {
 
               const SizedBox(height: 22),
 
-              const Padding(
+              Padding(
                 padding: EdgeInsets.only(left: 10, bottom: 8),
                 child: Text(
                   'МЕНЮ',
                   style: TextStyle(
-                    color: Colors.white38,
+                    color: context.textMuted,
                     fontSize: 10,
                     fontWeight: FontWeight.w700,
                     letterSpacing: 1.2,
@@ -446,25 +447,25 @@ class _DesktopSidebar extends ConsumerWidget {
                       vertical: 10,
                     ),
                     decoration: BoxDecoration(
-                      color: const Color(0xFF14141A),
+                      color: context.surfaceColor,
                       borderRadius: BorderRadius.circular(12),
                       border: Border.all(
-                        color: Colors.white.withValues(alpha: 0.10),
+                        color: context.borderColor,
                       ),
                     ),
-                    child: const Row(
+                    child: Row(
                       children: [
                         Icon(
                           Icons.auto_awesome_rounded,
                           size: 16,
-                          color: Colors.white,
+                          color: context.textPrimary,
                         ),
                         SizedBox(width: 9),
                         Expanded(
                           child: Text(
                             'ИИ-плейлист',
                             style: TextStyle(
-                              color: Colors.white,
+                              color: context.textPrimary,
                               fontSize: 12.5,
                               fontWeight: FontWeight.w600,
                             ),
@@ -483,8 +484,8 @@ class _DesktopSidebar extends ConsumerWidget {
                   padding: const EdgeInsets.only(left: 10, bottom: 6),
                   child: Text(
                     'ПЛЕЙЛИСТЫ (${playlists.length})',
-                    style: const TextStyle(
-                      color: Colors.white38,
+                    style: TextStyle(
+                      color: context.textMuted,
                       fontSize: 10,
                       fontWeight: FontWeight.w700,
                       letterSpacing: 1.2,
@@ -503,13 +504,13 @@ class _DesktopSidebar extends ConsumerWidget {
                         padding: const EdgeInsets.only(bottom: 2),
                         child: Material(
                           color: isActive
-                              ? Colors.white.withValues(alpha: 0.08)
+                              ? context.selectedBg
                               : Colors.transparent,
                           borderRadius: BorderRadius.circular(10),
                           child: InkWell(
                             onTap: () => onOpenPlaylist(pl.id),
                             borderRadius: BorderRadius.circular(10),
-                            hoverColor: Colors.white.withValues(alpha: 0.05),
+                            hoverColor: context.hoverBg,
                             child: Padding(
                               padding: const EdgeInsets.symmetric(
                                 horizontal: 10,
@@ -536,8 +537,8 @@ class _DesktopSidebar extends ConsumerWidget {
                                       overflow: TextOverflow.ellipsis,
                                       style: TextStyle(
                                         color: isActive
-                                            ? Colors.white
-                                            : Colors.white70,
+                                            ? context.textPrimary
+                                            : context.textSecondary,
                                         fontSize: 12.5,
                                         fontWeight: isActive
                                             ? FontWeight.w600
@@ -551,8 +552,8 @@ class _DesktopSidebar extends ConsumerWidget {
                                       '${pl.trackCount}',
                                       style: TextStyle(
                                         color: isActive
-                                            ? Colors.white60
-                                            : Colors.white30,
+                                            ? context.textSecondary
+                                            : context.textMuted,
                                         fontSize: 10.5,
                                         fontWeight: FontWeight.w500,
                                       ),
@@ -600,20 +601,20 @@ class _SidebarNavItem extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(12),
-        hoverColor: Colors.white.withValues(alpha: 0.05),
-        splashColor: Colors.white.withValues(alpha: 0.08),
+        hoverColor: context.hoverBg,
+        splashColor: context.selectedBg,
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 200),
           curve: Curves.easeOutCubic,
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
           decoration: BoxDecoration(
             color: isSelected
-                ? Colors.white.withValues(alpha: 0.09)
+                ? context.selectedBg
                 : Colors.transparent,
             borderRadius: BorderRadius.circular(12),
             border: isSelected
                 ? Border.all(
-                    color: Colors.white.withValues(alpha: 0.12),
+                    color: context.borderStrong,
                     width: 1,
                   )
                 : null,
@@ -623,14 +624,14 @@ class _SidebarNavItem extends StatelessWidget {
               Icon(
                 isSelected ? selectedIcon : icon,
                 size: 19,
-                color: isSelected ? Colors.white : Colors.white54,
+                color: isSelected ? context.textPrimary : context.textMuted,
               ),
               const SizedBox(width: 12),
               Expanded(
                 child: Text(
                   label,
                   style: TextStyle(
-                    color: isSelected ? Colors.white : Colors.white70,
+                    color: isSelected ? context.textPrimary : context.textSecondary,
                     fontSize: 13.5,
                     fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
                   ),
@@ -641,8 +642,8 @@ class _SidebarNavItem extends StatelessWidget {
                 Container(
                   width: 5,
                   height: 5,
-                  decoration: const BoxDecoration(
-                    color: Colors.white,
+                  decoration: BoxDecoration(
+                    color: context.textPrimary,
                     shape: BoxShape.circle,
                   ),
                 ),
@@ -675,8 +676,8 @@ class _NavItem extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(16),
-        splashColor: Colors.white.withValues(alpha: 0.08),
-        highlightColor: Colors.white.withValues(alpha: 0.04),
+        splashColor: context.selectedBg,
+        highlightColor: context.hoverBg,
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 2),
           child: Column(
@@ -689,12 +690,12 @@ class _NavItem extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
                 decoration: BoxDecoration(
                   color: isSelected
-                      ? Colors.white.withValues(alpha: 0.11)
+                      ? context.selectedBg
                       : Colors.transparent,
                   borderRadius: BorderRadius.circular(14),
                   border: isSelected
                       ? Border.all(
-                          color: Colors.white.withValues(alpha: 0.14),
+                          color: context.borderStrong,
                           width: 1.0,
                         )
                       : null,
@@ -702,7 +703,7 @@ class _NavItem extends StatelessWidget {
                 child: Icon(
                   isSelected ? selectedIcon : icon,
                   size: 21,
-                  color: isSelected ? Colors.white : Colors.white54,
+                  color: isSelected ? context.textPrimary : context.textMuted,
                 ),
               ),
               const SizedBox(height: 4),
@@ -711,7 +712,7 @@ class _NavItem extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 10.5,
                   fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
-                  color: isSelected ? Colors.white : Colors.white54,
+                  color: isSelected ? context.textPrimary : context.textMuted,
                 ),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,

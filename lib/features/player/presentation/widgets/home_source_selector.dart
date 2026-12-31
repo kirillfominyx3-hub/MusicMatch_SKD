@@ -68,7 +68,7 @@ class _PlatformBadge extends StatelessWidget {
           Text(
             label,
             style: TextStyle(
-              color: Colors.white.withValues(alpha: 0.45),
+              color: context.textMuted,
               fontSize: 10.5,
               fontWeight: FontWeight.w500,
             ),
@@ -120,8 +120,8 @@ class _StreamingSourceSelector extends StatelessWidget {
               padding: const EdgeInsets.only(right: 8),
               child: Material(
                 color: isSelected
-                    ? Colors.white
-                    : Colors.white.withValues(alpha: 0.07),
+                    ? context.chipSelectedBg
+                    : context.chipIdleBg,
                 borderRadius: BorderRadius.circular(999),
                 child: InkWell(
                   onTap: () => onSourceChanged(item.$2),
@@ -136,8 +136,8 @@ class _StreamingSourceSelector extends StatelessWidget {
                         item.$1,
                         style: TextStyle(
                           color: isSelected
-                              ? const Color(0xFF0A0A0D)
-                              : Colors.white.withValues(alpha: 0.85),
+                              ? context.chipSelectedFg
+                              : context.textPrimary,
                           fontSize: 12.5,
                           fontWeight:
                               isSelected ? FontWeight.w700 : FontWeight.w500,
