@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../services/api_config.dart';
+import '../network/network_settings_sheet.dart';
 
 Future<void> showServerSettingsDialog(BuildContext context, WidgetRef ref) async {
   final currentUrl = ref.read(apiBaseUrlProvider);
@@ -113,6 +114,20 @@ Future<void> showServerSettingsDialog(BuildContext context, WidgetRef ref) async
                     controller.text = ApiConfig.defaultUrl;
                   },
                   child: const Text('localhost', style: TextStyle(fontSize: 11, color: Colors.white54)),
+                ),
+                TextButton(
+                  onPressed: () {
+                    showModalBottomSheet(
+                      context: ctx,
+                      isScrollControlled: true,
+                      backgroundColor: const Color(0xFF161622),
+                      shape: const RoundedRectangleBorder(
+                        borderRadius: BorderRadius.vertical(top: Radius.circular(18)),
+                      ),
+                      builder: (_) => const SafeArea(child: NetworkSettingsSheet()),
+                    );
+                  },
+                  child: const Text('Зеркала', style: TextStyle(fontSize: 11, color: Color(0xFF00E5FF))),
                 ),
               ],
             ),

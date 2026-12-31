@@ -8,6 +8,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hive_flutter/hive_flutter.dart';
+import '../network/network_transport.dart';
 
 final apiConfigProvider = Provider<ApiConfig>((ref) => ApiConfig());
 
@@ -66,6 +67,7 @@ class ApiUrlNotifier extends StateNotifier<String> {
       if (Hive.isBoxOpen('user_prefs')) {
         await Hive.box('user_prefs').put('api_base_url', clean);
       }
+      await NetworkTransport.instance.setCustomUrl(clean);
     }
   }
 
@@ -93,6 +95,9 @@ class ApiConfig {
   /// На Android/iOS проверяет доступность defaultRemoteUrl и при недоступности
   /// автоматически переключается на fallbackRemoteUrl.
   static Future<void> initRemoteConfig() async {
+    await NetworkTransport.instance.init(
+      defaultMirrors: [defaultRemoteUrl, fallbackRemoteUrl],
+    );
     final dio = Dio(
       BaseOptions(
         connectTimeout: const Duration(seconds: 2),
