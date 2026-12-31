@@ -827,61 +827,233 @@ class _AdminScreenState extends ConsumerState<AdminScreen>
 
   @override
   Widget build(BuildContext context) {
+    final isWide = MediaQuery.sizeOf(context).width >= 900;
+
+    final tabsMeta = <(IconData icon, String label)>[
+      (Icons.speed_rounded, 'Сервер'),
+      (Icons.terminal_rounded, 'Логи'),
+      (Icons.tune_rounded, 'Управление'),
+      (Icons.people_alt_rounded, 'Юзеры'),
+      (Icons.storage_rounded, 'Вся БД'),
+    ];
+
+    Widget buildTabContent() {
+      return TabBarView(
+        controller: _tabCtrl,
+        children: [
+          _buildServerTab(),
+          _buildLogsTab(),
+          _buildControlTab(),
+          _buildUsersTab(),
+          _buildDatabaseTab(),
+        ],
+      );
+    }
+
+    Widget liveBadge() {
+      final active = _logAutoRefresh;
+      final color = active ? const Color(0xFF10B981) : const Color(0xFF00E5FF);
+      return Container(
+        margin: const EdgeInsets.only(right: 10),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+        decoration: BoxDecoration(
+          color: color.withValues(alpha: 0.14),
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: color.withValues(alpha: 0.45)),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 7,
+              height: 7,
+              decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+            ),
+            const SizedBox(width: 6),
+            Text(
+              active ? 'LIVE 3s' : 'READY',
+              style: TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 0.6,
+                color: color,
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
     return Scaffold(
       backgroundColor: context.bgColor,
       appBar: AppBar(
-        backgroundColor: context.sidebarBg,
+        backgroundColor: context.bgColor.withValues(alpha: 0.92),
+        elevation: 0,
+        titleSpacing: isWide ? 20 : 8,
         title: Row(
+          mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.admin_panel_settings_rounded, color: Color(0xFF00E5FF)),
-            SizedBox(width: 8),
-            Text('Панель владельца', style: TextStyle(color: context.textPrimary, fontSize: 17)),
+            Container(
+              padding: const EdgeInsets.all(6),
+              decoration: BoxDecoration(
+                color: const Color(0xFF00E5FF).withValues(alpha: 0.15),
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: const Color(0xFF00E5FF).withValues(alpha: 0.4)),
+              ),
+              child: const Icon(Icons.admin_panel_settings_rounded, size: 18, color: Color(0xFF00E5FF)),
+            ),
+            const SizedBox(width: 10),
+            Text(
+              isWide ? 'MusicMatch · Command Center' : 'Админ-панель',
+              style: TextStyle(
+                color: context.textPrimary,
+                fontWeight: FontWeight.w700,
+                fontSize: isWide ? 18 : 16,
+              ),
+            ),
           ],
         ),
         actions: [
-          if (_isAdmin)
+          if (_isAdmin) ...[
+            liveBadge(),
             IconButton(
               tooltip: 'Обновить всё',
-              icon: Icon(Icons.refresh_rounded, color: Color(0xFF00E5FF)),
+              icon: const Icon(Icons.refresh_rounded, color: Color(0xFF00E5FF)),
               onPressed: _loadAllAdminData,
             ),
+            const SizedBox(width: 6),
+          ],
         ],
-        bottom: _isAdmin
+        bottom: (_isAdmin && !isWide)
             ? TabBar(
                 controller: _tabCtrl,
                 isScrollable: true,
                 indicatorColor: const Color(0xFF00E5FF),
                 labelColor: const Color(0xFF00E5FF),
                 unselectedLabelColor: context.textMuted,
-                tabs: const [
-                  Tab(icon: Icon(Icons.speed_rounded, size: 18), text: 'Сервер'),
-                  Tab(icon: Icon(Icons.terminal_rounded, size: 18), text: 'Логи'),
-                  Tab(icon: Icon(Icons.tune_rounded, size: 18), text: 'Управление'),
-                  Tab(icon: Icon(Icons.people_alt_rounded, size: 18), text: 'Юзеры'),
-                  Tab(icon: Icon(Icons.storage_rounded, size: 18), text: 'Вся БД'),
+                tabs: [
+                  for (final t in tabsMeta) Tab(icon: Icon(t.$1, size: 18), text: t.$2),
                 ],
               )
             : null,
       ),
-      body: LiquidBackground(
-        child: _checkingAccess
-            ? const Center(child: CircularProgressIndicator())
-            : !_isAdmin
-                ? _buildLockScreen()
-                : TabBarView(
-                    controller: _tabCtrl,
+      body: !_isAdmin
+          ? _buildLockScreen()
+          : isWide
+              ? Container(
+                  decoration: BoxDecoration(
+                    gradient: RadialGradient(
+                      center: const Alignment(-0.85, -0.9),
+                      radius: 1.4,
+                      colors: [
+                        const Color(0xFF00E5FF).withValues(alpha: 0.06),
+                        context.bgColor,
+                      ],
+                    ),
+                  ),
+                  child: Row(
                     children: [
-                      _buildServerTab(),
-                      _buildLogsTab(),
-                      _buildControlTab(),
-                      _buildUsersTab(),
-                      _buildDatabaseTab(),
+                      Container(
+                        width: 210,
+                        margin: const EdgeInsets.fromLTRB(16, 12, 0, 16),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.035),
+                          borderRadius: BorderRadius.circular(18),
+                          border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
+                        ),
+                        child: Column(
+                          children: [
+                            const SizedBox(height: 14),
+                            for (var i = 0; i < tabsMeta.length; i++)
+                              AnimatedBuilder(
+                                animation: _tabCtrl,
+                                builder: (_, __) {
+                                  final selected = _tabCtrl.index == i;
+                                  return Padding(
+                                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                                    child: InkWell(
+                                      borderRadius: BorderRadius.circular(12),
+                                      onTap: () => _tabCtrl.animateTo(i),
+                                      child: Container(
+                                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+                                        decoration: BoxDecoration(
+                                          color: selected
+                                              ? const Color(0xFF00E5FF).withValues(alpha: 0.14)
+                                              : Colors.transparent,
+                                          borderRadius: BorderRadius.circular(12),
+                                          border: Border.all(
+                                            color: selected
+                                                ? const Color(0xFF00E5FF).withValues(alpha: 0.45)
+                                                : Colors.transparent,
+                                          ),
+                                        ),
+                                        child: Row(
+                                          children: [
+                                            Icon(
+                                              tabsMeta[i].$1,
+                                              size: 19,
+                                              color: selected ? const Color(0xFF00E5FF) : context.textMuted,
+                                            ),
+                                            const SizedBox(width: 10),
+                                            Text(
+                                              tabsMeta[i].$2,
+                                              style: TextStyle(
+                                                fontSize: 13.5,
+                                                fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                                                color: selected ? const Color(0xFF00E5FF) : context.textSecondary,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ),
+                                  );
+                                },
+                              ),
+                            const Spacer(),
+                            Divider(color: Colors.white.withValues(alpha: 0.08), height: 1),
+                            Padding(
+                              padding: const EdgeInsets.all(12),
+                              child: Row(
+                                children: [
+                                  const Icon(Icons.dns_rounded, size: 15, color: Color(0xFF10B981)),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: Text(
+                                      'Логи: ${_logs.length}',
+                                      style: TextStyle(fontSize: 11.5, color: context.textMuted),
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Expanded(
+                        child: Center(
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(maxWidth: 1600),
+                            child: Container(
+                              margin: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+                              decoration: BoxDecoration(
+                                color: Colors.white.withValues(alpha: 0.025),
+                                borderRadius: BorderRadius.circular(18),
+                                border: Border.all(color: Colors.white.withValues(alpha: 0.07)),
+                              ),
+                              clipBehavior: Clip.antiAlias,
+                              child: buildTabContent(),
+                            ),
+                          ),
+                        ),
+                      ),
                     ],
                   ),
-      ),
+                )
+              : buildTabContent(),
     );
   }
-
   Widget _buildLockScreen() {
     return Center(
       child: ConstrainedBox(
@@ -1425,23 +1597,51 @@ class _AdminScreenState extends ConsumerState<AdminScreen>
               ? const Center(child: CircularProgressIndicator())
               : _logs.isEmpty
                   ? Center(child: Text('Логов пока нет', style: TextStyle(color: context.textMuted)))
-                  : ListView.builder(
-                      padding: const EdgeInsets.fromLTRB(14, 0, 14, 20),
-                      itemCount: _logs.length,
-                      itemBuilder: (_, idx) {
-                        final line = _logs[_logs.length - 1 - idx];
-                        return Padding(
-                          padding: const EdgeInsets.only(bottom: 3),
-                          child: SelectableText(
-                            line,
-                            style: TextStyle(
-                              fontFamily: 'monospace',
-                              fontSize: 11.5,
-                              color: lineColor(line),
+                  : Container(
+                      margin: const EdgeInsets.fromLTRB(14, 4, 14, 14),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF070B14),
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: const Color(0xFF00E5FF).withValues(alpha: 0.16)),
+                      ),
+                      child: ListView.builder(
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                        itemCount: _logs.length,
+                        itemBuilder: (_, idx) {
+                          final realIdx = _logs.length - 1 - idx;
+                          final line = _logs[realIdx];
+                          return Padding(
+                            padding: const EdgeInsets.only(bottom: 4),
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                SizedBox(
+                                  width: 40,
+                                  child: Text(
+                                    '${realIdx + 1}'.padLeft(4, '0'),
+                                    style: TextStyle(
+                                      fontFamily: 'monospace',
+                                      fontSize: 11,
+                                      color: Colors.white.withValues(alpha: 0.28),
+                                    ),
+                                  ),
+                                ),
+                                Expanded(
+                                  child: SelectableText(
+                                    line,
+                                    style: TextStyle(
+                                      fontFamily: 'monospace',
+                                      fontSize: 11.8,
+                                      height: 1.35,
+                                      color: lineColor(line),
+                                    ),
+                                  ),
+                                ),
+                              ],
                             ),
-                          ),
-                        );
-                      },
+                          );
+                        },
+                      ),
                     ),
         ),
       ],
