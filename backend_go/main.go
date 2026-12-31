@@ -253,6 +253,7 @@ mux.HandleFunc("/admin/metrics/history", apiLimiter.Limit(handlers.AdminMetricsH
 mux.HandleFunc("/admin/logs/persisted", apiLimiter.Limit(handlers.AdminPersistedLogsHandler))
 mux.HandleFunc("/admin/db/integrity", apiLimiter.Limit(handlers.AdminDBIntegrityHandler))
 mux.HandleFunc("/admin/track", apiLimiter.Limit(handlers.AdminTrackInspectHandler))
+	mux.HandleFunc("/admin/active", apiLimiter.Limit(handlers.AdminActiveUsersHandler))
 	mux.HandleFunc("/admin/users", apiLimiter.Limit(handlers.AdminUsersHandler))
 	mux.HandleFunc("/admin/users/ban", apiLimiter.Limit(handlers.AdminUserBanHandler))
 	mux.HandleFunc("/admin/users/delete", apiLimiter.Limit(handlers.AdminUserDeleteHandler))

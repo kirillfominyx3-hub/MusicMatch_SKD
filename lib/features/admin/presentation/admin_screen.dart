@@ -68,6 +68,9 @@ class _AdminScreenState extends ConsumerState<AdminScreen>
   Map<String, dynamic> _integrityData = const {};
   List<dynamic> _historyPoints = const [];
   List<String> _persistedLogs = const [];
+  List<dynamic> _activeUsers = const [];
+  Map<String, dynamic> _activeCounts = const {};
+  String _activeFilter = 'all';
   Map<String, dynamic> _logStats = const {};
   Map<String, dynamic> _sensors = const {};
 
@@ -94,7 +97,7 @@ class _AdminScreenState extends ConsumerState<AdminScreen>
   @override
   void initState() {
     super.initState();
-    _tabCtrl = TabController(length: 7, vsync: this);
+    _tabCtrl = TabController(length: 8, vsync: this);
     _checkAdminAccess();
   }
 
@@ -858,6 +861,7 @@ class _AdminScreenState extends ConsumerState<AdminScreen>
       (Icons.storage_rounded, 'Вся БД'),
       (Icons.code_rounded, 'Консоль'),
       (Icons.troubleshoot_rounded, 'Инспектор'),
+      (Icons.people_alt_rounded, 'Онлайн'),
     ];
 
     Widget buildTabContent() {
@@ -871,6 +875,7 @@ class _AdminScreenState extends ConsumerState<AdminScreen>
           _buildDatabaseTab(),
           _buildConsoleTab(),
           _buildInspectorTab(),
+          _buildActiveTab(),
         ],
       );
     }
@@ -2124,6 +2129,160 @@ class _AdminScreenState extends ConsumerState<AdminScreen>
             ),
           ),
         ],
+      ],
+    );
+  }
+  Widget _buildActiveTab() {
+    Future<void> loadActive() async {
+      try {
+        final resp = await _buildDio().get('/admin/active', options: _adminOptions());
+        final m = _asMap(resp.data);
+        if (mounted) {
+          setState(() {
+            _activeUsers = (m['users'] as List?) ?? [];
+            _activeCounts = _asMap(m['counts']);
+          });
+        }
+      } catch (_) {}
+    }
+
+    Color srcColor(String src) {
+      switch (src) {
+        case 'telegram':
+          return const Color(0xFF2AABEE);
+        case 'discord':
+          return const Color(0xFF5865F2);
+        default:
+          return const Color(0xFF00E5FF);
+      }
+    }
+
+    String srcLabel(String src) {
+      switch (src) {
+        case 'telegram':
+          return 'TELEGRAM BOT';
+        case 'discord':
+          return 'DISCORD BOT';
+        default:
+          return 'APP / WEB';
+      }
+    }
+
+    final filtered = _activeUsers.where((e) {
+      final m = _asMap(e);
+      if (_activeFilter == 'all') return true;
+      return m['source']?.toString() == _activeFilter;
+    }).toList();
+
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(14, 12, 14, 8),
+          child: Row(
+            children: [
+              Expanded(
+                child: Wrap(
+                  spacing: 8,
+                  runSpacing: 6,
+                  children: [
+                    for (final entry in [
+                      ('all', 'Все (${_activeCounts['all'] ?? 0})', Colors.white70),
+                      ('app', 'App/Web (${_activeCounts['app'] ?? 0})', const Color(0xFF00E5FF)),
+                      ('telegram', 'Telegram (${_activeCounts['telegram'] ?? 0})', const Color(0xFF2AABEE)),
+                      ('discord', 'Discord (${_activeCounts['discord'] ?? 0})', const Color(0xFF5865F2)),
+                    ])
+                      ChoiceChip(
+                        label: Text(entry.$2, style: const TextStyle(fontSize: 12)),
+                        selected: _activeFilter == entry.$1,
+                        selectedColor: entry.$3.withValues(alpha: 0.22),
+                        onSelected: (_) => setState(() => _activeFilter = entry.$1),
+                      ),
+                  ],
+                ),
+              ),
+              IconButton(
+                onPressed: loadActive,
+                tooltip: 'Обновить онлайн',
+                icon: const Icon(Icons.refresh_rounded, color: Color(0xFF00E5FF)),
+              ),
+            ],
+          ),
+        ),
+        Expanded(
+          child: filtered.isEmpty
+              ? Center(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Text('Нет активных пользователей за последние 15 минут', style: TextStyle(color: Colors.white54)),
+                      const SizedBox(height: 10),
+                      OutlinedButton.icon(
+                        onPressed: loadActive,
+                        icon: const Icon(Icons.refresh_rounded, size: 16),
+                        label: const Text('Обновить'),
+                      ),
+                    ],
+                  ),
+                )
+              : ListView.builder(
+                  padding: const EdgeInsets.fromLTRB(14, 4, 14, 14),
+                  itemCount: filtered.length,
+                  itemBuilder: (_, i) {
+                    final u = _asMap(filtered[i]);
+                    final src = u['source']?.toString() ?? 'app';
+                    final col = srcColor(src);
+                    final idle = (u['idle_seconds'] as num?)?.toInt() ?? 0;
+                    final title = (u['display_name']?.toString().isNotEmpty == true)
+                        ? u['display_name'].toString()
+                        : (u['username']?.toString().isNotEmpty == true
+                            ? u['username'].toString()
+                            : (u['label']?.toString().isNotEmpty == true ? u['label'].toString() : u['user_id']?.toString() ?? u['external_id']?.toString() ?? 'User'));
+
+                    return Container(
+                      margin: const EdgeInsets.only(bottom: 10),
+                      padding: const EdgeInsets.all(14),
+                      decoration: BoxDecoration(
+                        color: col.withValues(alpha: 0.06),
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: col.withValues(alpha: 0.45)),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                decoration: BoxDecoration(
+                                  color: col.withValues(alpha: 0.2),
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
+                                child: Text(srcLabel(src), style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: col)),
+                              ),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Text(
+                                  title,
+                                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: context.textPrimary),
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                              Text('${idle}s назад', style: TextStyle(fontSize: 11.5, color: context.textSecondary, fontFamily: 'monospace')),
+                            ],
+                          ),
+                          const SizedBox(height: 8),
+                          SelectableText(
+                            'ID: ${u['user_id'] ?? '-'}  |  @${u['username'] ?? '-'}  |  Email: ${u['email'] ?? '-'} (verified: ${u['email_verified'] ?? false})\n'
+                            'Действие: ${u['action'] ?? '-'}  |  Запросов: ${u['hits'] ?? 0}  |  IP: ${u['ip'] ?? '-'}\n'
+                            'TG: ${u['telegram_id'] ?? '-'}  |  DS: ${u['discord_id'] ?? '-'}  |  Бан: ${u['is_banned'] ?? false}  |  Прослушано: ${u['listening_seconds'] ?? 0}s',
+                            style: TextStyle(fontSize: 11.5, height: 1.4, color: context.textSecondary, fontFamily: 'monospace'),
+                          ),
+                        ],
+                      ),
+                    );
+                  },
+                ),
+        ),
       ],
     );
   }
