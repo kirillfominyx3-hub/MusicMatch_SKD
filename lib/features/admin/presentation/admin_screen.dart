@@ -63,6 +63,11 @@ class _AdminScreenState extends ConsumerState<AdminScreen>
   final TextEditingController _consoleCtrl = TextEditingController();
   final List<String> _consoleHistory = [];
   bool _consoleBusy = false;
+  final TextEditingController _inspectCtrl = TextEditingController();
+  Map<String, dynamic> _inspectData = const {};
+  Map<String, dynamic> _integrityData = const {};
+  List<dynamic> _historyPoints = const [];
+  List<String> _persistedLogs = const [];
   Map<String, dynamic> _logStats = const {};
   Map<String, dynamic> _sensors = const {};
 
@@ -89,7 +94,7 @@ class _AdminScreenState extends ConsumerState<AdminScreen>
   @override
   void initState() {
     super.initState();
-    _tabCtrl = TabController(length: 6, vsync: this);
+    _tabCtrl = TabController(length: 7, vsync: this);
     _checkAdminAccess();
   }
 
@@ -109,6 +114,7 @@ class _AdminScreenState extends ConsumerState<AdminScreen>
     _broadcastCtrl.dispose();
     _logAutoTimer?.cancel();
     _consoleCtrl.dispose();
+    _inspectCtrl.dispose();
     super.dispose();
   }
 
@@ -851,6 +857,7 @@ class _AdminScreenState extends ConsumerState<AdminScreen>
       (Icons.people_alt_rounded, 'Юзеры'),
       (Icons.storage_rounded, 'Вся БД'),
       (Icons.code_rounded, 'Консоль'),
+      (Icons.troubleshoot_rounded, 'Инспектор'),
     ];
 
     Widget buildTabContent() {
@@ -863,6 +870,7 @@ class _AdminScreenState extends ConsumerState<AdminScreen>
           _buildUsersTab(),
           _buildDatabaseTab(),
           _buildConsoleTab(),
+          _buildInspectorTab(),
         ],
       );
     }
@@ -1609,6 +1617,7 @@ class _AdminScreenState extends ConsumerState<AdminScreen>
       setState(() => _logAutoRefresh = !_logAutoRefresh);
       _logAutoTimer?.cancel();
     _consoleCtrl.dispose();
+    _inspectCtrl.dispose();
       if (_logAutoRefresh) {
         _logAutoTimer = Timer.periodic(const Duration(seconds: 3), (_) {
           if (mounted) _loadLogs();
@@ -1961,6 +1970,161 @@ class _AdminScreenState extends ConsumerState<AdminScreen>
             ],
           ),
         ),
+      ],
+    );
+  }
+  Widget _buildInspectorTab() {
+    Future<void> runInspect() async {
+      final id = _inspectCtrl.text.trim();
+      if (id.isEmpty) return;
+      try {
+        final resp = await _buildDio().get('/admin/track', queryParameters: {'id': id}, options: _adminOptions());
+        if (mounted) setState(() => _inspectData = _asMap(resp.data));
+      } catch (_) {
+        if (mounted) AppToast.error(context, 'Ошибка проверки трека');
+      }
+    }
+
+    Future<void> checkIntegrity() async {
+      try {
+        final resp = await _buildDio().get('/admin/db/integrity', options: _adminOptions());
+        if (mounted) setState(() => _integrityData = _asMap(resp.data));
+      } catch (_) {
+        if (mounted) AppToast.error(context, 'Ошибка проверки БД');
+      }
+    }
+
+    Future<void> loadHistory() async {
+      try {
+        final resp = await _buildDio().get('/admin/metrics/history', options: _adminOptions());
+        final pts = (_asMap(resp.data)['points'] as List?) ?? [];
+        if (mounted) setState(() => _historyPoints = pts);
+      } catch (_) {}
+    }
+
+    Future<void> loadPersisted() async {
+      try {
+        final resp = await _buildDio().get('/admin/logs/persisted', options: _adminOptions());
+        final raw = (_asMap(resp.data)['lines'] as List?) ?? [];
+        if (mounted) setState(() => _persistedLogs = raw.map((e) => e.toString()).toList());
+      } catch (_) {}
+    }
+
+    return ListView(
+      padding: const EdgeInsets.all(14),
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: TextField(
+                controller: _inspectCtrl,
+                style: TextStyle(color: context.textPrimary, fontFamily: 'monospace', fontSize: 13),
+                onSubmitted: (_) => runInspect(),
+                decoration: InputDecoration(
+                  hintText: 'videoID (например: OWDcn7hl16A)',
+                  hintStyle: TextStyle(color: context.textMuted, fontFamily: 'monospace', fontSize: 12),
+                  prefixIcon: const Icon(Icons.search_rounded, color: Color(0xFF00E5FF)),
+                  filled: true,
+                  fillColor: context.chipIdleBg,
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
+            ElevatedButton.icon(
+              onPressed: runInspect,
+              icon: const Icon(Icons.troubleshoot_rounded, size: 17),
+              label: const Text('Проверить'),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            OutlinedButton.icon(
+              onPressed: checkIntegrity,
+              icon: const Icon(Icons.health_and_safety_rounded, size: 16),
+              label: const Text('Целостность БД'),
+            ),
+            OutlinedButton.icon(
+              onPressed: loadHistory,
+              icon: const Icon(Icons.show_chart_rounded, size: 16),
+              label: const Text('Тренды (2ч)'),
+            ),
+            OutlinedButton.icon(
+              onPressed: loadPersisted,
+              icon: const Icon(Icons.history_rounded, size: 16),
+              label: const Text('last_logs.txt'),
+            ),
+          ],
+        ),
+        if (_inspectData.isNotEmpty) ...[
+          const SizedBox(height: 14),
+          Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: const Color(0xFF070B14),
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: const Color(0xFF00E5FF).withValues(alpha: 0.2)),
+            ),
+            child: SelectableText(
+              const JsonEncoder.withIndent('  ').convert(_inspectData),
+              style: const TextStyle(fontFamily: 'monospace', fontSize: 11.5, color: Color(0xFFD1D5DB)),
+            ),
+          ),
+        ],
+        if (_integrityData.isNotEmpty) ...[
+          const SizedBox(height: 12),
+          Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.035),
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: const Color(0xFF10B981).withValues(alpha: 0.35)),
+            ),
+            child: SelectableText(
+              'PRAGMA integrity_check: ${_integrityData['integrity']}\n'
+              'Файлов на диске: ${_integrityData['disk_files']} | Записей stream_cache: ${_integrityData['stream_cache_rows']}\n'
+              'Осиротевших файлов: ${_integrityData['orphan_files']} | Осиротевших записей: ${_integrityData['orphan_rows']}',
+              style: const TextStyle(fontFamily: 'monospace', fontSize: 12, color: Color(0xFF10B981)),
+            ),
+          ),
+        ],
+        if (_historyPoints.isNotEmpty) ...[
+          const SizedBox(height: 12),
+          Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: const Color(0xFF070B14),
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: const Color(0xFFC084FC).withValues(alpha: 0.3)),
+            ),
+            child: SelectableText(
+              _historyPoints.reversed.take(15).map((e) {
+                final m = _asMap(e);
+                return '${m['ts']}  RAM:${((m['alloc_mb'] ?? 0) as num).toStringAsFixed(1)}MB  GR:${m['goroutines']}  5xx:${m['http_5xx']}  S3:${m['s3_err']}  P:${m['panics']}';
+              }).join('\n'),
+              style: const TextStyle(fontFamily: 'monospace', fontSize: 11.5, color: Color(0xFFC084FC)),
+            ),
+          ),
+        ],
+        if (_persistedLogs.isNotEmpty) ...[
+          const SizedBox(height: 12),
+          Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: const Color(0xFF070B14),
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: Colors.orangeAccent.withValues(alpha: 0.3)),
+            ),
+            child: SelectableText(
+              _persistedLogs.reversed.take(40).join('\n'),
+              style: const TextStyle(fontFamily: 'monospace', fontSize: 11, color: Colors.orangeAccent),
+            ),
+          ),
+        ],
       ],
     );
   }
