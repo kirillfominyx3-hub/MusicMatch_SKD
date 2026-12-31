@@ -664,7 +664,7 @@ class _MusicPreferencesScreenState
                   icon: Icons.album_rounded,
                   title: 'Любимые жанры',
                   count: _selectedGenres.length,
-                  accent: Colors.white,
+                  accent: context.textPrimary,
                 ),
                 const SizedBox(height: 12),
                 Wrap(
@@ -698,7 +698,7 @@ class _MusicPreferencesScreenState
                   icon: Icons.mic_external_on_rounded,
                   title: 'Любимые исполнители',
                   count: _selectedArtists.length,
-                  accent: Colors.white,
+                  accent: context.textPrimary,
                 ),
                 const SizedBox(height: 12),
                 Row(
@@ -767,7 +767,7 @@ class _MusicPreferencesScreenState
                         onPressed: _addCustomArtist,
                         style: FilledButton.styleFrom(
                           backgroundColor: context.borderColor,
-                          foregroundColor: Colors.white,
+                          foregroundColor: context.textPrimary,
                           side: BorderSide(
                             color: context.borderStrong,
                           ),
@@ -947,7 +947,7 @@ class _TasteReadinessBar extends StatelessWidget {
               Icon(
                 ready ? Icons.check_circle_rounded : Icons.tune_rounded,
                 size: 15,
-                color: ready ? const Color(0xFF34D399) : Colors.white60,
+                color: ready ? const Color(0xFF34D399) : context.textSecondary,
               ),
               const SizedBox(width: 7),
               Expanded(
@@ -1069,7 +1069,7 @@ class _SectionHeaderRow extends StatelessWidget {
               'Выбрано: $count',
               key: ValueKey(count),
               style: TextStyle(
-                color: count > 0 ? accent : Colors.white54,
+                color: count > 0 ? accent : context.textMuted,
                 fontSize: 12,
                 fontWeight: FontWeight.w600,
               ),
@@ -1128,15 +1128,15 @@ class _GenreColorTileState extends State<_GenreColorTile> {
             padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 9),
             decoration: BoxDecoration(
               color: s
-                  ? Colors.white
+                  ? context.chipSelectedBg
                   : (_hovered
                       ? context.surfaceAlt
                       : context.surfaceColor),
               borderRadius: BorderRadius.circular(11),
               border: Border.all(
                 color: s
-                    ? Colors.white
-                    : Colors.white.withValues(alpha: _hovered ? 0.18 : 0.08),
+                    ? context.chipSelectedBg
+                    : context.chipIdleBg,
                 width: 1,
               ),
             ),
@@ -1158,7 +1158,7 @@ class _GenreColorTileState extends State<_GenreColorTile> {
                   widget.label,
                   style: TextStyle(
                     color: s
-                        ? const Color(0xFF0A0A0D)
+                        ? context.chipSelectedFg
                         : context.textPrimary,
                     fontSize: 13,
                     fontWeight: s ? FontWeight.w700 : FontWeight.w500,
@@ -1241,15 +1241,15 @@ class _ArtistDiscChipState extends State<_ArtistDiscChip> {
             padding: const EdgeInsets.fromLTRB(6, 5, 13, 5),
             decoration: BoxDecoration(
               color: s
-                  ? Colors.white.withValues(alpha: 0.12)
+                  ? context.hoverBg
                   : (_hovered
                       ? context.surfaceAlt
                       : context.surfaceColor),
               borderRadius: BorderRadius.circular(999),
               border: Border.all(
                 color: s
-                    ? Colors.white.withValues(alpha: 0.72)
-                    : Colors.white.withValues(alpha: _hovered ? 0.20 : 0.08),
+                    ? context.chipSelectedBg
+                    : context.borderStrong,
                 width: 1,
               ),
             ),
@@ -1262,7 +1262,7 @@ class _ArtistDiscChipState extends State<_ArtistDiscChip> {
                   height: 26,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: s ? Colors.white : palette[0].withValues(alpha: 0.24),
+                    color: s ? context.chipSelectedBg : palette[0].withValues(alpha: 0.24),
                     border: s
                         ? null
                         : Border.all(
@@ -1302,8 +1302,8 @@ class _ArtistDiscChipState extends State<_ArtistDiscChip> {
                   widget.label,
                   style: TextStyle(
                     color: s
-                        ? Colors.white
-                        : Colors.white.withValues(alpha: 0.86),
+                        ? context.chipSelectedBg
+                        : context.textPrimary,
                     fontSize: 13,
                     fontWeight: s ? FontWeight.w700 : FontWeight.w500,
                   ),
@@ -1313,7 +1313,7 @@ class _ArtistDiscChipState extends State<_ArtistDiscChip> {
                   Icon(
                     Icons.close_rounded,
                     size: 15,
-                    color: Colors.white.withValues(alpha: 0.78),
+                    color: context.textSecondary,
                   ),
                 ],
               ],

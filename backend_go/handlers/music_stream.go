@@ -1312,7 +1312,10 @@ func fallbackSoundCloudTrack(videoID, failedRawID, titleHint, artistHint string)
 			if tried > 3 {
 				break
 			}
-			if resURL, mErr := downloadYouTubeAudioViaMirrors(candID, videoID); mErr == nil {
+			if !isStrictSoundCloudMatch(cand.Title, cand.Artist, titleHint, artistHint) {
+				continue
+			}
+			if resURL, mErr := downloadYouTubeAudioViaMirrors(candID, candID); mErr == nil {
 				log.Printf("[Stream] SoundCloud->YouTube fallback успешен для %s (yt=%s, q=%q)", videoID, candID, q)
 				return resURL, nil
 			} else {
@@ -1348,7 +1351,10 @@ func fallbackSoundCloudTrack(videoID, failedRawID, titleHint, artistHint string)
 				break
 			}
 			target := fmt.Sprintf("https://api.soundcloud.com/tracks/%s", candRawID)
-			if scRes, dErr := downloadAudioFn(videoID, target); dErr == nil {
+			if !isStrictSoundCloudMatch(cand.Title, cand.Artist, titleHint, artistHint) {
+				continue
+			}
+			if scRes, dErr := downloadAudioFn("sc_" + candRawID, target); dErr == nil {
 				log.Printf("[Stream] SoundCloud alt-upload fallback успешен для %s (alt=sc_%s, q=%q)", videoID, candRawID, q)
 				return scRes, nil
 			} else {

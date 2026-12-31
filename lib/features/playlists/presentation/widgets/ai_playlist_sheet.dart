@@ -624,7 +624,7 @@ class _AiPlaylistGeneratorSheetState
               child: OutlinedButton.icon(
                 onPressed: _saving ? null : _playAll,
                 style: OutlinedButton.styleFrom(
-                  foregroundColor: Colors.white,
+                  foregroundColor: context.textPrimary,
                   side: BorderSide(
                     color: context.borderStrong,
                   ),

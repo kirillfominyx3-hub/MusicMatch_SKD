@@ -1,3 +1,4 @@
+import 'package:musicmatch/core/presentation/app_colors.dart';
 import 'package:flutter/material.dart';
 
 import '../../../../core/domain/track.dart';
@@ -151,11 +152,11 @@ void showSearchFilterSheet({
 
   showModalBottomSheet(
     context: context,
-    backgroundColor: const Color(0xFF111116),
+    backgroundColor: context.surfaceColor,
     isScrollControlled: true,
     shape: RoundedRectangleBorder(
       borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
-      side: BorderSide(color: Colors.white.withValues(alpha: 0.08)),
+      side: BorderSide(color: context.borderStrong),
     ),
     builder: (ctx) => StatefulBuilder(
       builder: (ctx, setModalState) => SafeArea(
@@ -170,7 +171,7 @@ void showSearchFilterSheet({
                   width: 36,
                   height: 4,
                   decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.18),
+                    color: context.borderStrong,
                     borderRadius: BorderRadius.circular(2),
                   ),
                 ),
@@ -181,8 +182,8 @@ void showSearchFilterSheet({
                 children: [
                   Text(
                     title,
-                    style: const TextStyle(
-                      color: Colors.white,
+                    style: TextStyle(
+                      color: context.textPrimary,
                       fontSize: 17,
                       fontWeight: FontWeight.w700,
                       letterSpacing: -0.2,
@@ -190,17 +191,17 @@ void showSearchFilterSheet({
                   ),
                   TextButton(
                     onPressed: () => setModalState(() => tmp = const SearchFilters()),
-                    child: const Text(
+                    child: Text(
                       'Сбросить',
-                      style: TextStyle(color: Colors.white70, fontSize: 13),
+                      style: TextStyle(color: context.textSecondary, fontSize: 13),
                     ),
                   ),
                 ],
               ),
               const SizedBox(height: 10),
-              const Text(
+              Text(
                 'Источник',
-                style: TextStyle(color: Colors.white54, fontSize: 12, fontWeight: FontWeight.w600),
+                style: TextStyle(color: context.textMuted, fontSize: 12, fontWeight: FontWeight.w600),
               ),
               const SizedBox(height: 7),
               Wrap(
@@ -220,9 +221,9 @@ void showSearchFilterSheet({
                 ],
               ),
               const SizedBox(height: 14),
-              const Text(
+              Text(
                 'Жанр / Настроение',
-                style: TextStyle(color: Colors.white54, fontSize: 12, fontWeight: FontWeight.w600),
+                style: TextStyle(color: context.textMuted, fontSize: 12, fontWeight: FontWeight.w600),
               ),
               const SizedBox(height: 7),
               Wrap(
@@ -238,9 +239,9 @@ void showSearchFilterSheet({
                 ],
               ),
               const SizedBox(height: 14),
-              const Text(
+              Text(
                 'Длительность',
-                style: TextStyle(color: Colors.white54, fontSize: 12, fontWeight: FontWeight.w600),
+                style: TextStyle(color: context.textMuted, fontSize: 12, fontWeight: FontWeight.w600),
               ),
               const SizedBox(height: 7),
               Wrap(
@@ -262,9 +263,9 @@ void showSearchFilterSheet({
                 ],
               ),
               const SizedBox(height: 14),
-              const Text(
+              Text(
                 'Сортировка',
-                style: TextStyle(color: Colors.white54, fontSize: 12, fontWeight: FontWeight.w600),
+                style: TextStyle(color: context.textMuted, fontSize: 12, fontWeight: FontWeight.w600),
               ),
               const SizedBox(height: 7),
               Wrap(
@@ -291,8 +292,8 @@ void showSearchFilterSheet({
                 height: 46,
                 child: ElevatedButton(
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.white,
-                    foregroundColor: const Color(0xFF0A0A0D),
+                    backgroundColor: context.chipSelectedBg,
+                    foregroundColor: context.chipSelectedFg,
                     elevation: 0,
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                   ),
@@ -300,7 +301,7 @@ void showSearchFilterSheet({
                     Navigator.pop(ctx);
                     onApply(tmp);
                   },
-                  child: const Text(
+                  child: Text(
                     'Применить фильтр',
                     style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
                   ),
@@ -340,13 +341,13 @@ class _FilterPillChip extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
           decoration: BoxDecoration(
             color: selected
-                ? Colors.white
-                : Colors.white.withValues(alpha: 0.05),
+                ? context.chipSelectedBg
+                : context.chipIdleBg,
             borderRadius: BorderRadius.circular(10),
             border: Border.all(
               color: selected
-                  ? Colors.white
-                  : Colors.white.withValues(alpha: 0.10),
+                  ? context.chipSelectedBg
+                  : context.borderStrong,
             ),
           ),
           child: Row(
@@ -356,10 +357,10 @@ class _FilterPillChip extends StatelessWidget {
                 leading!,
                 const SizedBox(width: 6),
               ] else if (selected) ...[
-                const Icon(
+                Icon(
                   Icons.check_rounded,
                   size: 14,
-                  color: Color(0xFF0A0A0D),
+                  color: context.chipSelectedFg,
                 ),
                 const SizedBox(width: 5),
               ],
@@ -369,8 +370,8 @@ class _FilterPillChip extends StatelessWidget {
                   fontSize: 12.5,
                   fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
                   color: selected
-                      ? const Color(0xFF0A0A0D)
-                      : Colors.white.withValues(alpha: 0.80),
+                      ? context.chipSelectedFg
+                      : context.textPrimary,
                 ),
               ),
             ],

@@ -240,7 +240,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                       child: InputChip(
                         label: Text(
                           searchSourceLabel(_filters.source),
-                          style: TextStyle(fontSize: 11, color: Colors.white),
+                          style: TextStyle(fontSize: 11, color: context.textPrimary),
                         ),
                         backgroundColor: const Color(0xFF7C4DFF).withValues(alpha: 0.35),
                         deleteIconColor: context.textSecondary,
@@ -252,7 +252,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                     Padding(
                       padding: const EdgeInsets.only(right: 6),
                       child: InputChip(
-                        label: Text(_filters.mood, style: TextStyle(fontSize: 11, color: Colors.white)),
+                        label: Text(_filters.mood, style: TextStyle(fontSize: 11, color: context.textPrimary)),
                         backgroundColor: const Color(0xFF7C4DFF).withValues(alpha: 0.35),
                         deleteIconColor: context.textSecondary,
                         onDeleted: () =>
@@ -267,7 +267,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                           _filters.duration == 'short'
                               ? '< 3 мин'
                               : (_filters.duration == 'medium' ? '3–5 мин' : '> 5 мин'),
-                          style: TextStyle(fontSize: 11, color: Colors.white),
+                          style: TextStyle(fontSize: 11, color: context.textPrimary),
                         ),
                         backgroundColor: const Color(0xFF00E5FF).withValues(alpha: 0.25),
                         deleteIconColor: context.textSecondary,
@@ -283,7 +283,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                           _filters.sort == 'duration_asc'
                               ? 'Короче сначала'
                               : (_filters.sort == 'duration_desc' ? 'Длиннее сначала' : 'А–Я'),
-                          style: TextStyle(fontSize: 11, color: Colors.white),
+                          style: TextStyle(fontSize: 11, color: context.textPrimary),
                         ),
                         backgroundColor: const Color(0xFF7C4DFF).withValues(alpha: 0.35),
                         deleteIconColor: context.textSecondary,

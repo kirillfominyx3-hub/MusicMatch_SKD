@@ -1,3 +1,4 @@
+import 'package:musicmatch/core/presentation/app_colors.dart';
 import 'package:flutter/material.dart';
 
 /// Отображает сворачиваемую историю поисковых запросов с возможностью
@@ -57,12 +58,12 @@ class _SearchHistorySectionState extends State<SearchHistorySection> {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(Icons.history, size: 14, color: Colors.white54),
+                      Icon(Icons.history, size: 14, color: context.textMuted),
                       const SizedBox(width: 5),
-                      const Text(
+                      Text(
                         'История поиска',
                         style: TextStyle(
-                          color: Colors.white60,
+                          color: context.textSecondary,
                           fontSize: 12,
                           fontWeight: FontWeight.w500,
                         ),
@@ -71,13 +72,13 @@ class _SearchHistorySectionState extends State<SearchHistorySection> {
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
                         decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.08),
+                          color: context.hoverBg,
                           borderRadius: BorderRadius.circular(999),
                         ),
                         child: Text(
                           '${widget.history.length}',
-                          style: const TextStyle(
-                            color: Colors.white54,
+                          style: TextStyle(
+                            color: context.textMuted,
                             fontSize: 10.5,
                             fontWeight: FontWeight.w600,
                           ),
@@ -87,10 +88,10 @@ class _SearchHistorySectionState extends State<SearchHistorySection> {
                       AnimatedRotation(
                         turns: _expanded ? 0.5 : 0.0,
                         duration: const Duration(milliseconds: 180),
-                        child: const Icon(
+                        child: Icon(
                           Icons.keyboard_arrow_down_rounded,
                           size: 16,
-                          color: Colors.white54,
+                          color: context.textMuted,
                         ),
                       ),
                     ],
@@ -105,10 +106,10 @@ class _SearchHistorySectionState extends State<SearchHistorySection> {
                     minimumSize: Size.zero,
                     tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                   ),
-                  icon: const Icon(Icons.delete_outline, size: 13, color: Colors.white54),
-                  label: const Text(
+                  icon: Icon(Icons.delete_outline, size: 13, color: context.textMuted),
+                  label: Text(
                     'Очистить',
-                    style: TextStyle(color: Colors.white54, fontSize: 11),
+                    style: TextStyle(color: context.textMuted, fontSize: 11),
                   ),
                 ),
             ],
@@ -130,15 +131,15 @@ class _SearchHistorySectionState extends State<SearchHistorySection> {
                     return InputChip(
                       label: Text(
                         item,
-                        style: const TextStyle(color: Colors.white, fontSize: 12),
+                        style: TextStyle(color: context.textPrimary, fontSize: 12),
                       ),
-                      avatar: const Icon(Icons.history, size: 14, color: Color(0xFF00E5FF)),
-                      backgroundColor: Colors.white.withValues(alpha: 0.07),
-                      side: BorderSide(color: Colors.white.withValues(alpha: 0.14)),
+                      avatar: Icon(Icons.history, size: 14, color: Color(0xFF00E5FF)),
+                      backgroundColor: context.chipIdleBg,
+                      side: BorderSide(color: context.borderStrong),
                       padding: const EdgeInsets.symmetric(horizontal: 4),
                       materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                       visualDensity: VisualDensity.compact,
-                      deleteIcon: const Icon(Icons.close, size: 14, color: Colors.white60),
+                      deleteIcon: Icon(Icons.close, size: 14, color: context.textSecondary),
                       deleteButtonTooltipMessage: 'Удалить из истории',
                       onPressed: () => widget.onSelect(item),
                       onDeleted: () => widget.onRemove(item),
@@ -169,12 +170,12 @@ class _SearchHistorySectionState extends State<SearchHistorySection> {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(Icons.history, size: 16, color: Color(0xFF00E5FF)),
+                      Icon(Icons.history, size: 16, color: Color(0xFF00E5FF)),
                       const SizedBox(width: 6),
-                      const Text(
+                      Text(
                         'История поиска',
                         style: TextStyle(
-                          color: Colors.white,
+                          color: context.textPrimary,
                           fontSize: 14,
                           fontWeight: FontWeight.w600,
                         ),
@@ -183,13 +184,13 @@ class _SearchHistorySectionState extends State<SearchHistorySection> {
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
                         decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.08),
+                          color: context.hoverBg,
                           borderRadius: BorderRadius.circular(999),
                         ),
                         child: Text(
                           '${widget.history.length}',
-                          style: const TextStyle(
-                            color: Colors.white60,
+                          style: TextStyle(
+                            color: context.textSecondary,
                             fontSize: 11,
                             fontWeight: FontWeight.w600,
                           ),
@@ -199,10 +200,10 @@ class _SearchHistorySectionState extends State<SearchHistorySection> {
                       AnimatedRotation(
                         turns: _expanded ? 0.5 : 0.0,
                         duration: const Duration(milliseconds: 180),
-                        child: const Icon(
+                        child: Icon(
                           Icons.keyboard_arrow_down_rounded,
                           size: 18,
-                          color: Colors.white60,
+                          color: context.textSecondary,
                         ),
                       ),
                     ],
@@ -212,10 +213,10 @@ class _SearchHistorySectionState extends State<SearchHistorySection> {
               if (_expanded)
                 TextButton.icon(
                   onPressed: widget.onClearAll,
-                  icon: const Icon(Icons.delete_outline, size: 15, color: Colors.white60),
-                  label: const Text(
+                  icon: Icon(Icons.delete_outline, size: 15, color: context.textSecondary),
+                  label: Text(
                     'Очистить всё',
-                    style: TextStyle(color: Colors.white60, fontSize: 12),
+                    style: TextStyle(color: context.textSecondary, fontSize: 12),
                   ),
                 ),
             ],
@@ -229,15 +230,15 @@ class _SearchHistorySectionState extends State<SearchHistorySection> {
                 final item = widget.history[index];
                 return ListTile(
                   dense: true,
-                  leading: const Icon(Icons.history, size: 18, color: Colors.white54),
+                  leading: Icon(Icons.history, size: 18, color: context.textMuted),
                   title: Text(
                     item,
-                    style: const TextStyle(color: Colors.white, fontSize: 13),
+                    style: TextStyle(color: context.textPrimary, fontSize: 13),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
                   trailing: IconButton(
-                    icon: const Icon(Icons.close, size: 17, color: Colors.white54),
+                    icon: Icon(Icons.close, size: 17, color: context.textMuted),
                     tooltip: 'Удалить из истории',
                     onPressed: () => widget.onRemove(item),
                   ),
