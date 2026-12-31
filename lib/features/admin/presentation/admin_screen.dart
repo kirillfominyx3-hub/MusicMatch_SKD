@@ -64,6 +64,7 @@ class _AdminScreenState extends ConsumerState<AdminScreen>
   final List<String> _consoleHistory = [];
   bool _consoleBusy = false;
   Map<String, dynamic> _logStats = const {};
+  Map<String, dynamic> _sensors = const {};
 
   // Runtime config & broadcast
   final TextEditingController _proxyCtrl = TextEditingController();
@@ -251,6 +252,7 @@ class _AdminScreenState extends ConsumerState<AdminScreen>
   Future<void> _loadAllAdminData() async {
     await Future.wait([
       _loadMetrics(),
+      _loadSensors(),
       _loadLogs(),
       _loadConfig(),
       _loadCacheFiles(),
@@ -488,12 +490,21 @@ class _AdminScreenState extends ConsumerState<AdminScreen>
     try {
       await _buildDio().post('/admin/cache/cleanup', options: _adminOptions());
       if (mounted) AppToast.show(context, 'Кэш очищен', type: AppToastType.success);
-      await Future.wait([_loadMetrics(), _loadCacheFiles()]);
+      await Future.wait([_loadMetrics(),
+      _loadSensors(), _loadCacheFiles()]);
     } catch (_) {
       if (mounted) AppToast.error(context, 'Не удалось очистить кэш');
     }
   }
 
+  Future<void> _loadSensors() async {
+    try {
+      final resp = await _buildDio().get('/admin/sensors', options: _adminOptions());
+      if (mounted) {
+        setState(() => _sensors = _asMap(resp.data));
+      }
+    } catch (_) {}
+  }
   Future<void> _loadLogs({bool silent = false}) async {
     if (!silent && mounted) setState(() => _loadingLogs = true);
     try {
@@ -1134,6 +1145,158 @@ class _AdminScreenState extends ConsumerState<AdminScreen>
     );
   }
 
+  Widget _buildSensorsGrid() {
+    if (_sensors.isEmpty) return const SizedBox.shrink();
+
+    final tg = _asMap(_sensors['telegram']);
+    final dc = _asMap(_sensors['discord']);
+    final s3 = _asMap(_sensors['s3']);
+    final ac = _asMap(_sensors['audio_cache']);
+    final sq = _asMap(_sensors['sqlite']);
+    final er = _asMap(_sensors['errors']);
+
+    Widget card({
+      required IconData icon,
+      required String title,
+      required String badge,
+      required Color color,
+      required List<String> lines,
+    }) {
+      return Container(
+        width: 245,
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: Colors.white.withValues(alpha: 0.035),
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: color.withValues(alpha: 0.35)),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(icon, size: 18, color: color),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    title,
+                    style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: context.textPrimary),
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                  decoration: BoxDecoration(
+                    color: color.withValues(alpha: 0.16),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Text(
+                    badge,
+                    style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: color),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            for (final l in lines)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 3),
+                child: Text(
+                  l,
+                  style: TextStyle(fontSize: 11.8, color: context.textSecondary, fontFamily: 'monospace'),
+                ),
+              ),
+          ],
+        ),
+      );
+    }
+
+    final tgOn = tg['configured'] == true;
+    final tgErr = (tg['log_errors'] ?? 0) as int;
+    final dcOn = dc['configured'] == true;
+    final dcErr = (dc['log_errors'] ?? 0) as int;
+    final s3On = s3['configured'] == true;
+    final s3Err = (s3['log_errors'] ?? 0) as int;
+    final cacheMb = ((ac['size_mb'] ?? 0) as num).toStringAsFixed(1);
+    final dbMb = ((sq['size_mb'] ?? 0) as num).toStringAsFixed(1);
+    final errTotal = ((er['panic'] ?? 0) as int) + ((er['http_5xx'] ?? 0) as int) + ((er['timeout'] ?? 0) as int);
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(14, 14, 14, 6),
+      child: Wrap(
+        spacing: 10,
+        runSpacing: 10,
+        children: [
+          card(
+            icon: Icons.send_rounded,
+            title: 'Telegram Bot',
+            badge: !tgOn ? 'OFF' : (tgErr > 0 ? 'WARN' : 'OK'),
+            color: !tgOn ? Colors.grey : (tgErr > 0 ? Colors.orangeAccent : const Color(0xFF10B981)),
+            lines: [
+              'Связей: ${tg['links'] ?? 0}',
+              'Аудио-кэш: ${tg['audio_cached'] ?? 0}',
+              'Событий: ${tg['log_events'] ?? 0} | Ошибок: $tgErr',
+            ],
+          ),
+          card(
+            icon: Icons.headset_mic_rounded,
+            title: 'Discord Bot',
+            badge: !dcOn ? 'OFF' : (dcErr > 0 ? 'WARN' : 'OK'),
+            color: !dcOn ? Colors.grey : (dcErr > 0 ? Colors.orangeAccent : const Color(0xFF5865F2)),
+            lines: [
+              'Токен: ${dcOn ? "SET" : "NOT SET"}',
+              'Связей: ${dc['links'] ?? 0}',
+              'Событий: ${dc['log_events'] ?? 0} | Ошибок: $dcErr',
+            ],
+          ),
+          card(
+            icon: Icons.cloud_done_rounded,
+            title: 'Backblaze B2 (S3)',
+            badge: !s3On ? 'OFF' : (s3Err > 0 ? 'WARN' : 'OK'),
+            color: !s3On ? Colors.grey : (s3Err > 0 ? Colors.orangeAccent : const Color(0xFF00E5FF)),
+            lines: [
+              'Бакет: ${s3['bucket'] ?? "-"}',
+              'Событий: ${s3['log_events'] ?? 0}',
+              'Ошибок S3: $s3Err',
+            ],
+          ),
+          card(
+            icon: Icons.folder_special_rounded,
+            title: 'Аудио-кэш (диск)',
+            badge: '${cacheMb} MB',
+            color: const Color(0xFF00E5FF),
+            lines: [
+              'Файлов: ${ac['files'] ?? 0}',
+              'Размер: $cacheMb МБ',
+              'stream_cache: ${sq['stream_cache'] ?? 0}',
+            ],
+          ),
+          card(
+            icon: Icons.storage_rounded,
+            title: 'SQLite БД',
+            badge: '${dbMb} MB',
+            color: const Color(0xFFC084FC),
+            lines: [
+              'Юзеров: ${sq['users'] ?? 0} | Плейлистов: ${sq['playlists'] ?? 0}',
+              'Каталог: ${sq['track_catalog'] ?? 0}',
+              'Тексты на мод.: ${sq['lyrics_submissions'] ?? 0}',
+            ],
+          ),
+          card(
+            icon: Icons.monitor_heart_rounded,
+            title: 'Стабильность',
+            badge: errTotal > 0 ? 'ERR $errTotal' : 'CLEAN',
+            color: errTotal > 0 ? Colors.redAccent : const Color(0xFF10B981),
+            lines: [
+              'PANIC: ${er['panic'] ?? 0} | 5xx: ${er['http_5xx'] ?? 0}',
+              'Timeout: ${er['timeout'] ?? 0} | yt-dlp: ${er['ytdlp_err'] ?? 0}',
+              'Proxy err: ${er['proxy_err'] ?? 0} | Буфер: ${er['log_buffer'] ?? 0}',
+            ],
+          ),
+        ],
+      ),
+    );
+  }
   Widget _buildServerTab() {
     final m = _metrics;
     if (_loadingMetrics && m == null) {
@@ -1200,6 +1363,7 @@ class _AdminScreenState extends ConsumerState<AdminScreen>
 
     return RefreshIndicator(
       onRefresh: () => _loadMetrics(),
+      _loadSensors(),
       child: ListView(
         padding: const EdgeInsets.all(16),
         children: [

@@ -247,6 +247,7 @@ func main() {
 	mux.HandleFunc("/admin/me", apiLimiter.Limit(handlers.AdminMeHandler))
 	mux.HandleFunc("/admin/verify", authLimiter.Limit(handlers.AdminVerifyHandler))
 	mux.HandleFunc("/admin/metrics", apiLimiter.Limit(handlers.AdminMetricsHandler))
+	mux.HandleFunc("/admin/sensors", apiLimiter.Limit(handlers.AdminSensorsHandler))
 	mux.HandleFunc("/admin/users", apiLimiter.Limit(handlers.AdminUsersHandler))
 	mux.HandleFunc("/admin/users/ban", apiLimiter.Limit(handlers.AdminUserBanHandler))
 	mux.HandleFunc("/admin/users/delete", apiLimiter.Limit(handlers.AdminUserDeleteHandler))
