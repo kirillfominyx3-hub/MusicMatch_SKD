@@ -157,7 +157,7 @@ class _NetworkSettingsSheetState extends State<NetworkSettingsSheet> {
                         mode: _proxyMode,
                         hostPort: _proxyCtrl.text,
                       );
-                      if (!mounted) return;
+                      if (!context.mounted) return;
                       ScaffoldMessenger.of(context).showSnackBar(
                         const SnackBar(content: Text('Настройки прокси сохранены')),
                       );
