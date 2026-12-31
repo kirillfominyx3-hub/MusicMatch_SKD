@@ -29,6 +29,7 @@ class MainActivity : AudioServiceActivity() {
     companion object {
         private const val CHANNEL_NAME = "musicmatch/downloads"
         private const val NATIVE_CHANNEL_NAME = "musicmatch/native"
+        private const val EMBEDDED_CHANNEL_NAME = "musicmatch/embedded_transport"
         private const val NOTIF_CHANNEL_ID = "musicmatch_downloads_channel"
         private const val REQ_POST_NOTIFICATIONS = 1001
     }
@@ -37,6 +38,8 @@ class MainActivity : AudioServiceActivity() {
     private var pendingSharedText: String? = null
     private var pendingShortcut: String? = null
     private var nativeChannel: MethodChannel? = null
+    private var embeddedRunning: Boolean = false
+    private var embeddedLink: String? = null
 
     override fun onCreate(savedInstanceState: android.os.Bundle?) {
         super.onCreate(savedInstanceState)
@@ -131,6 +134,34 @@ class MainActivity : AudioServiceActivity() {
                 else -> result.notImplemented()
             }
         }
+
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, EMBEDDED_CHANNEL_NAME)
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "start" -> {
+                        val link = call.argument<String>("link")?.trim()
+                        val socksPort = call.argument<Int>("socksPort") ?: 10808
+                        if (link.isNullOrEmpty()) {
+                            result.error("INVALID_ARGS", "Missing config link", null)
+                            return@setMethodCallHandler
+                        }
+                        // TODO: запуск нативного ядра (sing-box / xray-core .aar) на 127.0.0.1:$socksPort
+                        embeddedLink = link
+                        embeddedRunning = true
+                        result.success(mapOf("running" to true, "socksPort" to socksPort))
+                    }
+                    "stop" -> {
+                        // TODO: остановка нативного ядра
+                        embeddedRunning = false
+                        embeddedLink = null
+                        result.success(true)
+                    }
+                    "isRunning" -> {
+                        result.success(embeddedRunning)
+                    }
+                    else -> result.notImplemented()
+                }
+            }
 
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, CHANNEL_NAME)
             .setMethodCallHandler { call, result ->
