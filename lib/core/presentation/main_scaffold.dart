@@ -82,6 +82,7 @@ void _initAndroidNativeHandlers(BuildContext context, WidgetRef ref) {
         behavior: SnackBarBehavior.floating,
         margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         showCloseIcon: true,
+        closeIconColor: Colors.white70,
         content: Text(
           'Продолжить: ${saved.track.title}?',
           maxLines: 1,
