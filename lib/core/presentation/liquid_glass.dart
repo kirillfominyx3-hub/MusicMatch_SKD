@@ -39,18 +39,30 @@ class LiquidGlassContainer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final defaultTint = tintColor ?? const Color(0xFF121217);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final defaultTint = tintColor ?? (isDark ? const Color(0xFF121217) : Colors.white);
+    final highlightColor = isDark
+        ? Colors.white.withValues(alpha: !enableRealBlur ? 0.10 : 0.12)
+        : Colors.white.withValues(alpha: 0.95);
+    final tailColor = isDark
+        ? Colors.white.withValues(alpha: !enableRealBlur ? 0.04 : 0.03)
+        : Colors.white.withValues(alpha: 0.72);
+
     final effectiveBorder = border ??
         Border.all(
-          color: Colors.white.withOpacity(0.08),
+          color: isDark
+              ? Colors.white.withValues(alpha: 0.08)
+              : Colors.black.withValues(alpha: 0.07),
           width: 1.0,
         );
 
     final effectiveShadows = shadows ??
         [
           BoxShadow(
-            color: Colors.black.withValues(alpha: kIsWeb ? 0.26 : 0.38),
-            blurRadius: kIsWeb ? 10 : 24,
+            color: isDark
+                ? Colors.black.withValues(alpha: kIsWeb ? 0.26 : 0.38)
+                : Colors.black.withValues(alpha: kIsWeb ? 0.06 : 0.08),
+            blurRadius: kIsWeb ? 10 : 20,
             offset: const Offset(0, 6),
           ),
         ];
@@ -64,16 +76,16 @@ class LiquidGlassContainer extends StatelessWidget {
           end: Alignment.bottomRight,
           colors: !useBlur
               ? [
-                  Colors.white.withValues(alpha: 0.10),
-                  defaultTint.withValues(alpha: (opacity + 0.14).clamp(0.0, 0.96)),
-                  defaultTint.withValues(alpha: (opacity + 0.08).clamp(0.0, 0.94)),
-                  Colors.white.withValues(alpha: 0.04),
+                  highlightColor,
+                  defaultTint.withValues(alpha: (opacity + (isDark ? 0.14 : 0.22)).clamp(0.0, 0.96)),
+                  defaultTint.withValues(alpha: (opacity + (isDark ? 0.08 : 0.16)).clamp(0.0, 0.94)),
+                  tailColor,
                 ]
               : [
-                  Colors.white.withValues(alpha: 0.12),
-                  defaultTint.withValues(alpha: opacity),
-                  defaultTint.withValues(alpha: opacity * 0.9),
-                  Colors.white.withValues(alpha: 0.03),
+                  highlightColor,
+                  defaultTint.withValues(alpha: isDark ? opacity : (opacity + 0.15).clamp(0.0, 0.92)),
+                  defaultTint.withValues(alpha: isDark ? opacity * 0.9 : (opacity + 0.08).clamp(0.0, 0.88)),
+                  tailColor,
                 ],
           stops: const [0.0, 0.25, 0.85, 1.0],
         ),

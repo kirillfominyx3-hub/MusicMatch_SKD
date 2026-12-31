@@ -385,9 +385,7 @@ class _ProfileSettingsPageState extends ConsumerState<ProfileSettingsPage> {
                     ),
                     trailing: DropdownButton<ThemeMode>(
                       value: ref.watch(themeModeProvider),
-                      dropdownColor: Theme.of(context).brightness == Brightness.dark
-                          ? const Color(0xFF141419)
-                          : context.chipSelectedBg,
+                      dropdownColor: context.surfaceColor,
                       underline: const SizedBox.shrink(),
                       style: TextStyle(
                         color: Theme.of(context).colorScheme.onSurface,

@@ -1033,7 +1033,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                           OutlinedButton.icon(
                                             style: OutlinedButton.styleFrom(
                                               backgroundColor: context.surfaceAlt,
-                                              foregroundColor: Colors.white,
+                                              foregroundColor: context.textPrimary,
                                               side: BorderSide(
                                                 color: context.borderStrong,
                                               ),
@@ -1213,8 +1213,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                           });
                                         },
                                         style: TextButton.styleFrom(
-                                          foregroundColor: Colors.white,
-                                          backgroundColor: Colors.white
+                                          foregroundColor: context.textPrimary,
+                                          backgroundColor: context.chipIdleBg
                                               .withValues(alpha: 0.08),
                                           padding: const EdgeInsets.symmetric(
                                             horizontal: 24,
@@ -1307,8 +1307,8 @@ class _LivingGreetingTextState extends ConsumerState<_LivingGreetingText>
   Widget build(BuildContext context) {
     
     final accent = ref.watch(currentTrackAccentProvider);
-    final softAccent = Color.lerp(Colors.white, accent, 0.35) ?? Colors.white;
-    final mutedWhite = Colors.white.withValues(alpha: 0.72);
+    final softAccent = Color.lerp(context.textPrimary, accent, 0.35) ?? context.textPrimary;
+    final mutedWhite = context.textSecondary;
 
     return RepaintBoundary(
       child: AnimatedBuilder(
@@ -1322,9 +1322,9 @@ class _LivingGreetingTextState extends ConsumerState<_LivingGreetingText>
               end: Alignment(slide + 0.85, 0.2),
               colors: [
                 mutedWhite,
-                Colors.white,
+                context.textPrimary,
                 softAccent,
-                Colors.white,
+                context.textPrimary,
                 mutedWhite,
               ],
               stops: const [0.0, 0.32, 0.5, 0.68, 1.0],

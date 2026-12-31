@@ -53,7 +53,7 @@ class _PlaylistDetailPage extends ConsumerWidget {
           ElevatedButton(
             style: ElevatedButton.styleFrom(
               backgroundColor: Colors.redAccent,
-              foregroundColor: Colors.white,
+              foregroundColor: context.textPrimary,
             ),
             onPressed: () => Navigator.pop(ctx, true),
             child: const Text('Удалить'),
@@ -419,7 +419,7 @@ class _PlaylistHeroPanel extends ConsumerWidget {
             Tooltip(
               message: 'Слушать',
               child: Material(
-                color: tracks.isEmpty ? context.borderStrong : Colors.white,
+                color: tracks.isEmpty ? context.borderStrong : context.chipSelectedBg,
                 shape: const CircleBorder(),
                 child: InkWell(
                   customBorder: const CircleBorder(),
@@ -433,7 +433,7 @@ class _PlaylistHeroPanel extends ConsumerWidget {
                     height: compact ? 48 : 56,
                     child: Icon(
                       Icons.play_arrow,
-                      color: tracks.isEmpty ? context.textMuted : Colors.black,
+                      color: tracks.isEmpty ? context.textMuted : context.chipSelectedFg,
                       size: compact ? 28 : 34,
                     ),
                   ),
@@ -666,7 +666,7 @@ class _CircleActionBtn extends StatelessWidget {
     return Tooltip(
       message: tooltip,
       child: Material(
-        color: Colors.white.withValues(alpha: disabled ? 0.04 : 0.09),
+        color: context.hoverBg,
         shape: const CircleBorder(),
         child: InkWell(
           customBorder: const CircleBorder(),
@@ -676,7 +676,7 @@ class _CircleActionBtn extends StatelessWidget {
             height: 40,
             child: Icon(
               icon,
-              color: disabled ? context.borderStrong : Colors.white,
+              color: disabled ? context.borderStrong : context.textPrimary,
               size: 19,
             ),
           ),
@@ -952,7 +952,7 @@ class _PlaylistTrackListPanel extends ConsumerWidget {
                 TextButton.icon(
                   style: TextButton.styleFrom(
                     backgroundColor: context.borderColor,
-                    foregroundColor: Colors.white,
+                    foregroundColor: context.textPrimary,
                     padding: const EdgeInsets.symmetric(
                       horizontal: 14,
                       vertical: 8,
@@ -1094,7 +1094,7 @@ class _PlaylistTrackRow extends ConsumerWidget {
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         color:
-                            isActive ? const Color(0xFF00E5FF) : Colors.white,
+                            isActive ? const Color(0xFF00E5FF) : context.textPrimary,
                         fontSize: 14,
                         fontWeight: FontWeight.w600,
                       ),

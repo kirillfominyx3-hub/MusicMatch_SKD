@@ -191,7 +191,7 @@ class _PlaylistsScreenState extends ConsumerState<PlaylistsScreen> {
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
               ),
               onPressed: () => showImportPlaylistDialog(context, ref),
-              icon: Icon(Icons.download_rounded, size: 16, color: Colors.white),
+              icon: Icon(Icons.download_rounded, size: 16, color: context.textPrimary),
               label: const Text('Импорт', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
             ),
           ),
@@ -243,7 +243,7 @@ class _PlaylistsScreenState extends ConsumerState<PlaylistsScreen> {
                           ),
                           borderRadius: BorderRadius.circular(14),
                         ),
-                        child: Icon(Icons.favorite, color: context.textPrimary, size: 28),
+                        child: const Icon(Icons.favorite, color: Colors.white, size: 28),
                       ),
                       const SizedBox(width: 14),
                       Expanded(
@@ -442,7 +442,7 @@ class _PlaylistsScreenState extends ConsumerState<PlaylistsScreen> {
                       ),
                       borderRadius: BorderRadius.circular(20),
                       border: Border.all(
-                        color: Colors.white70.withValues(alpha: 0.34),
+                        color: context.borderStrong,
                       ),
                       boxShadow: [
                         BoxShadow(
@@ -508,7 +508,7 @@ class _PlaylistsScreenState extends ConsumerState<PlaylistsScreen> {
                                       vertical: 2,
                                     ),
                                     decoration: BoxDecoration(
-                                      color: Colors.white70
+                                      color: context.textSecondary
                                           .withValues(alpha: 0.18),
                                       borderRadius: BorderRadius.circular(999),
                                     ),
