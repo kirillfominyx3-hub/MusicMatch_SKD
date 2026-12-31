@@ -45,6 +45,8 @@ android {
 
     buildTypes {
         release {
+            isMinifyEnabled = false
+            isShrinkResources = false
             // Используем постоянный релизный ключ (если настроен android/key.properties),
             // чтобы все будущие обновления ставились поверх старого APK с сохранением данных!
             signingConfig = if (hasReleaseKeystore) {
