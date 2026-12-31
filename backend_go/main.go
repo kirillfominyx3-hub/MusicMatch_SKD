@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"log"
+	"runtime/debug"
 	"net"
 	"net/http"
 	"os"
@@ -78,7 +79,13 @@ func securityAndCORSMiddleware(next http.Handler) http.Handler {
 		next.ServeHTTP(sw, r)
 
 		p := r.URL.Path
-		if p == "/health" || p == "/admin/logs" || p == "/admin/metrics" {
+		defer func() {
+if rec := recover(); rec != nil {
+log.Printf("[PANIC] %s %s: %v\n%s", r.Method, r.URL.Path, rec, string(debug.Stack()))
+http.Error(w, "internal server error", http.StatusInternalServerError)
+}
+}()
+if p == "/health" || p == "/admin/logs" || p == "/admin/metrics" {
 			return
 		}
 		if sw.status >= 400 ||

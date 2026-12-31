@@ -58,6 +58,9 @@ class _AdminScreenState extends ConsumerState<AdminScreen>
   final TextEditingController _logSearchCtrl = TextEditingController();
   List<String> _logs = [];
   bool _loadingLogs = false;
+  Timer? _logAutoTimer;
+  bool _logAutoRefresh = false;
+  Map<String, dynamic> _logStats = const {};
 
   // Runtime config & broadcast
   final TextEditingController _proxyCtrl = TextEditingController();
@@ -100,6 +103,7 @@ class _AdminScreenState extends ConsumerState<AdminScreen>
     _groqKeyCtrl.dispose();
     _openRouterKeyCtrl.dispose();
     _broadcastCtrl.dispose();
+    _logAutoTimer?.cancel();
     super.dispose();
   }
 
@@ -1252,13 +1256,39 @@ class _AdminScreenState extends ConsumerState<AdminScreen>
       ['S3 Cache', '[S3 Cache]'],
       ['HTTP', '[HTTP]'],
       ['Ошибки', 'ERROR'],
+      ['PANIC', '[PANIC]'],
       ['Telegram', '[Telegram]'],
       ['Proxy', 'Proxy'],
     ];
 
+    void toggleAutoRefresh() {
+      setState(() => _logAutoRefresh = !_logAutoRefresh);
+      _logAutoTimer?.cancel();
+      if (_logAutoRefresh) {
+        _logAutoTimer = Timer.periodic(const Duration(seconds: 3), (_) {
+          if (mounted) _loadLogs();
+        });
+      }
+    }
+
+    Future<void> clearLogs() async {
+      try {
+        await _buildDio().delete('/admin/logs', options: _adminOptions());
+        if (!mounted) return;
+        setState(() {
+          _logs = [];
+          _logStats = const {};
+        });
+        AppToast.success(context, 'Логи очищены');
+      } catch (_) {
+        if (mounted) AppToast.error(context, 'Не удалось очистить логи');
+      }
+    }
+
     Color lineColor(String line) {
       final low = line.toLowerCase();
-      if (low.contains('error') ||
+      if (low.contains('panic') ||
+          low.contains('error') ||
           low.contains('ошибка') ||
           low.contains('timeout') ||
           low.contains(' -> 5') ||
@@ -1266,30 +1296,28 @@ class _AdminScreenState extends ConsumerState<AdminScreen>
           low.contains(' -> 410')) {
         return Colors.redAccent;
       }
-      if (low.contains('warn')) {
-        return Colors.orangeAccent;
-      }
-      if (line.contains('[S3 Cache]')) {
-        return const Color(0xFF10B981);
-      }
-      if (line.contains('[Stream]') || low.contains('yt-dlp')) {
-        return const Color(0xFF00E5FF);
-      }
-      if (line.contains('[Telegram]') || line.contains('[Admin]')) {
-        return const Color(0xFFC084FC);
-      }
+      if (low.contains('warn')) return Colors.orangeAccent;
+      if (line.contains('[S3 Cache]')) return const Color(0xFF10B981);
+      if (line.contains('[Stream]') || low.contains('yt-dlp')) return const Color(0xFF00E5FF);
+      if (line.contains('[Telegram]') || line.contains('[Admin]')) return const Color(0xFFC084FC);
       return context.textSecondary;
     }
 
-    Future<void> clearLogs() async {
-      try {
-        await _buildDio().delete('/admin/logs', options: _adminOptions());
-        if (!mounted) return;
-        setState(() => _logs = []);
-        AppToast.success(context, 'Логи очищены');
-      } catch (e) {
-        if (mounted) AppToast.error(context, 'Не удалось очистить логи');
-      }
+    Widget statPill(String label, String key, Color color) {
+      final val = _logStats[key] ?? 0;
+      return Container(
+        margin: const EdgeInsets.only(right: 6),
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+        decoration: BoxDecoration(
+          color: color.withValues(alpha: val > 0 ? 0.18 : 0.06),
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(color: color.withValues(alpha: val > 0 ? 0.6 : 0.2)),
+        ),
+        child: Text(
+          '$label: $val',
+          style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: val > 0 ? color : context.textMuted),
+        ),
+      );
     }
 
     final currentQuery = _logSearchCtrl.text.trim();
@@ -1297,7 +1325,7 @@ class _AdminScreenState extends ConsumerState<AdminScreen>
     return Column(
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(14, 12, 14, 6),
+          padding: const EdgeInsets.fromLTRB(14, 10, 14, 6),
           child: Row(
             children: [
               Expanded(
@@ -1319,7 +1347,14 @@ class _AdminScreenState extends ConsumerState<AdminScreen>
                   ),
                 ),
               ),
-              const SizedBox(width: 4),
+              IconButton(
+                tooltip: _logAutoRefresh ? 'Автообновление ВКЛ (3с)' : 'Автообновление ВЫКЛ',
+                icon: Icon(
+                  _logAutoRefresh ? Icons.pause_circle_filled_rounded : Icons.play_circle_outline_rounded,
+                  color: _logAutoRefresh ? const Color(0xFF00E5FF) : context.textMuted,
+                ),
+                onPressed: toggleAutoRefresh,
+              ),
               IconButton(
                 tooltip: 'Очистить логи',
                 icon: const Icon(Icons.delete_sweep_rounded, color: Colors.redAccent),
@@ -1338,8 +1373,26 @@ class _AdminScreenState extends ConsumerState<AdminScreen>
             ],
           ),
         ),
+        if (_logStats.isNotEmpty)
+          SizedBox(
+            height: 28,
+            child: ListView(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: 14),
+              children: [
+                statPill('PANIC', 'panic', Colors.redAccent),
+                statPill('5xx', 'http_5xx', Colors.redAccent),
+                statPill('S3 err', 's3_err', Colors.orangeAccent),
+                statPill('Stream', 'stream_err', Colors.orangeAccent),
+                statPill('yt-dlp', 'ytdlp_err', Colors.orangeAccent),
+                statPill('Proxy', 'proxy_err', Colors.amberAccent),
+                statPill('Timeout', 'timeout', Colors.redAccent),
+              ],
+            ),
+          ),
+        const SizedBox(height: 6),
         SizedBox(
-          height: 38,
+          height: 36,
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
             padding: const EdgeInsets.symmetric(horizontal: 14),
@@ -1354,12 +1407,8 @@ class _AdminScreenState extends ConsumerState<AdminScreen>
                 selected: selected,
                 selectedColor: const Color(0xFF00E5FF).withValues(alpha: 0.22),
                 backgroundColor: context.chipIdleBg,
-                side: BorderSide(
-                  color: selected ? const Color(0xFF00E5FF) : Colors.transparent,
-                ),
-                labelStyle: TextStyle(
-                  color: selected ? const Color(0xFF00E5FF) : context.textSecondary,
-                ),
+                side: BorderSide(color: selected ? const Color(0xFF00E5FF) : Colors.transparent),
+                labelStyle: TextStyle(color: selected ? const Color(0xFF00E5FF) : context.textSecondary),
                 onSelected: (_) {
                   setState(() => _logSearchCtrl.text = query);
                   _loadLogs();

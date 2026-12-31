@@ -29,7 +29,7 @@ import (
 // 1. Кольцевой буфер живых логов сервера
 // ============================================================
 
-const maxAdminLogLines = 400
+const maxAdminLogLines = 2000
 
 var (
 	adminLogMu       sync.RWMutex
@@ -76,7 +76,15 @@ func AdminLogsHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	limit := 200
+	if r.Method == http.MethodDelete {
+		adminLogMu.Lock()
+		adminLogLines = nil
+		adminLogMu.Unlock()
+		_ = json.NewEncoder(w).Encode(map[string]any{"status": "cleared"})
+		return
+	}
+
+	limit := 300
 	if l, err := strconv.Atoi(r.URL.Query().Get("limit")); err == nil && l > 0 && l <= maxAdminLogLines {
 		limit = l
 	}
@@ -87,6 +95,41 @@ func AdminLogsHandler(w http.ResponseWriter, r *http.Request) {
 	copy(snapshot, adminLogLines)
 	adminLogMu.RUnlock()
 
+	stats := map[string]int{
+"total_lines": len(snapshot),
+"panic":       0,
+"http_5xx":    0,
+"s3_err":      0,
+"stream_err":  0,
+"ytdlp_err":   0,
+"proxy_err":   0,
+"timeout":     0,
+}
+for _, line := range snapshot {
+low := strings.ToLower(line)
+if strings.Contains(low, "panic") {
+stats["panic"]++
+}
+if strings.Contains(line, " -> 5") {
+stats["http_5xx"]++
+}
+if strings.Contains(low, "s3") && (strings.Contains(low, "error") || strings.Contains(low, "ошибка") || strings.Contains(low, "status=")) {
+stats["s3_err"]++
+}
+if strings.Contains(low, "[stream]") && (strings.Contains(low, "error") || strings.Contains(low, "ошибка") || strings.Contains(low, "fail")) {
+stats["stream_err"]++
+}
+if strings.Contains(low, "yt-dlp") && (strings.Contains(low, "error") || strings.Contains(low, "ошибка") || strings.Contains(low, "fail")) {
+stats["ytdlp_err"]++
+}
+if strings.Contains(low, "proxy") && (strings.Contains(low, "error") || strings.Contains(low, "ошибка") || strings.Contains(low, "fail") || strings.Contains(low, "dead")) {
+stats["proxy_err"]++
+}
+if strings.Contains(low, "timeout") || strings.Contains(low, "deadline exceeded") {
+stats["timeout"]++
+}
+}
+_ = stats // adminLogStats
 	var filtered []string
 	for _, line := range snapshot {
 		if q != "" && !strings.Contains(strings.ToLower(line), q) {
@@ -102,7 +145,7 @@ func AdminLogsHandler(w http.ResponseWriter, r *http.Request) {
 	}
 
 	json.NewEncoder(w).Encode(map[string]interface{}{
-		"lines": filtered,
+		"lines": filtered, "stats": stats,
 		"total": len(filtered),
 	})
 }

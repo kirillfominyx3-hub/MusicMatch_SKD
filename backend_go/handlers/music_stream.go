@@ -1643,7 +1643,7 @@ if s3Err == nil {
 if rangeHeader := r.Header.Get("Range"); rangeHeader != "" {
 s3Req.Header.Set("Range", rangeHeader)
 }
-if s3Resp, doErr := s3HTTPClient.Do(s3Req); doErr == nil {
+s3Resp, doErr := s3HTTPClient.Do(s3Req); if doErr != nil { log.Printf("[S3 Cache] ERROR GET %s: %v", videoID, doErr) } else if s3Resp.StatusCode != http.StatusOK && s3Resp.StatusCode != http.StatusPartialContent { log.Printf("[S3 Cache] WARN GET %s status=%d", videoID, s3Resp.StatusCode) }; if doErr == nil {
 defer s3Resp.Body.Close()
 if s3Resp.StatusCode == http.StatusOK || s3Resp.StatusCode == http.StatusPartialContent {
 if w.Header().Get("Access-Control-Allow-Origin") == "" {
@@ -1714,12 +1714,12 @@ return
 
 	resp, err := audioProxyClient.Do(req)
 	if err != nil {
-		http.Error(w, fmt.Sprintf("Ошибка прокси: %v", err), http.StatusBadGateway)
+		log.Printf("[Stream] ERROR proxy %s: %v", videoID, err); http.Error(w, fmt.Sprintf("Ошибка прокси: %v", err), http.StatusBadGateway)
 		return
 	}
 
 	// Если прямая ссылка googlevideo протухла (403/410), сбрасываем кэш и переизвлекаем (включая SoundCloud fallback)
-	if resp.StatusCode == http.StatusForbidden || resp.StatusCode == http.StatusGone {
+	if resp.StatusCode == http.StatusForbidden || resp.StatusCode == http.StatusGone { log.Printf("[Stream] WARN googlevideo %d for %s — refreshing stream URL", resp.StatusCode, videoID)
 		resp.Body.Close()
 		streamCacheMu.Lock()
 		delete(streamCache, videoID)
@@ -1743,7 +1743,7 @@ return
 			}
 		}
 
-		if resp.StatusCode == http.StatusForbidden || resp.StatusCode == http.StatusGone {
+		if resp.StatusCode == http.StatusForbidden || resp.StatusCode == http.StatusGone { log.Printf("[Stream] WARN googlevideo %d for %s — refreshing stream URL", resp.StatusCode, videoID)
 			resp.Body.Close()
 			if !exact {
 				if scRes, scErr := fallbackYouTubeToSoundCloud(videoID, titleHint, artistHint); scErr == nil && strings.HasPrefix(scRes, "local:") {
