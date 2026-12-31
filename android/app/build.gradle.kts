@@ -66,3 +66,7 @@ kotlin {
 flutter {
     source = "../.."
 }
+
+dependencies {
+    implementation(files("libs/libv2ray.aar"))
+}
