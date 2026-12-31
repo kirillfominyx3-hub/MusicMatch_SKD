@@ -1157,7 +1157,7 @@ func finalizeCachedAudioFile(cacheID, tmpPath string) (string, error) {
 	streamCacheMu.Unlock()
 	db.SetCachedStreamURL(cacheID, resURL, exp.Unix())
 	db.MarkTrackLocalCached(cacheID, true)
-	uploadAudioToS3Async(cacheID, localPath)
+	if !strings.HasPrefix(cacheID, "scfb_") { uploadAudioToS3Async(cacheID, localPath) }
 	go cleanupOldAudioCache()
 	return resURL, nil
 }
