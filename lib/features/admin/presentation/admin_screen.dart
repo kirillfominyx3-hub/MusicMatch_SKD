@@ -1370,8 +1370,7 @@ class _AdminScreenState extends ConsumerState<AdminScreen>
     final uptimeStr = '${uptimeSec ~/ 3600}ч ${(uptimeSec % 3600) ~/ 60}м ${uptimeSec % 60}с';
 
     return RefreshIndicator(
-      onRefresh: () => _loadMetrics(),
-      _loadSensors(),
+      onRefresh: () async { await Future.wait([_loadMetrics(), _loadSensors()]); },
       child: ListView(
         padding: const EdgeInsets.all(16),
         children: [
