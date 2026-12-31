@@ -67,15 +67,30 @@ void _initAndroidNativeHandlers(BuildContext context, WidgetRef ref) {
   });
 
   final saved = ResumePlaybackHelper.load();
-  if (saved != null && !ref.read(playerProvider).hasTrack && context.mounted) {
+  final currentPath = GoRouterState.of(context).uri.path;
+  final isHomeScreen = currentPath == '/home' || currentPath == '/';
+  if (isHomeScreen &&
+      saved != null &&
+      !ref.read(playerProvider).hasTrack &&
+      context.mounted) {
     final notifier = ref.read(playerProvider.notifier);
-    ScaffoldMessenger.of(context).showSnackBar(
+    final messenger = ScaffoldMessenger.of(context);
+    messenger.clearSnackBars();
+    messenger.showSnackBar(
       SnackBar(
-        duration: const Duration(seconds: 6),
-        content: Text('Продолжить: ${saved.track.title}?'),
+        duration: const Duration(seconds: 4),
+        behavior: SnackBarBehavior.floating,
+        margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        showCloseIcon: true,
+        content: Text(
+          'Продолжить: ${saved.track.title}?',
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
         action: SnackBarAction(
           label: 'Включить',
           onPressed: () async {
+            messenger.hideCurrentSnackBar();
             await notifier.play(saved.track);
             if (saved.position > Duration.zero) {
               await notifier.seek(saved.position);
