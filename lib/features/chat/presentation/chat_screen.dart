@@ -1,3 +1,4 @@
+import '../../../core/presentation/app_colors.dart';
 // ============================================================
 // ЭКРАН ЧАТА — РАБОЧИЙ E2E ЧАТ НА GO WEBSOCKET
 // ============================================================
@@ -255,7 +256,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                           isBot ? const Color(0xFF03DAC6) : const Color(0xFF7C4DFF),
                       backgroundImage: avatarImg,
                       child: isBot
-                          ? const Icon(
+                          ? Icon(
                               Icons.smart_toy_outlined,
                               color: Colors.black,
                               size: 18,
@@ -265,8 +266,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                                   titleName.isNotEmpty
                                       ? titleName[0].toUpperCase()
                                       : '?',
-                                  style: const TextStyle(
-                                    color: Colors.white,
+                                  style: TextStyle(
+                                    color: context.textPrimary,
                                     fontSize: 14,
                                   ),
                                 )
@@ -278,7 +279,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                       children: [
                         Text(
                           titleName,
-                          style: const TextStyle(fontSize: 14),
+                          style: TextStyle(fontSize: 14),
                         ),
                     Row(
                       children: [
@@ -310,7 +311,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                               fontSize: 10,
                               color: chatState.isConnected
                                   ? const Color(0xFF03DAC6)
-                                  : (chatState.isAuthError ? Colors.orange : Colors.white54),
+                                  : (chatState.isAuthError ? Colors.orange : context.textMuted),
                             ),
                           ),
                         ],
@@ -327,24 +328,24 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
         actions: [
           if (!isBot)
             IconButton(
-              icon: const Icon(Icons.person_outline, size: 20),
+              icon: Icon(Icons.person_outline, size: 20),
               tooltip: 'Профиль собеседника',
               onPressed: () => _openPeerProfile(context),
             ),
           IconButton(
-            icon: const Icon(Icons.verified_user_outlined, size: 20),
+            icon: Icon(Icons.verified_user_outlined, size: 20),
             tooltip: 'Код безопасности (Safety Number)',
             onPressed: () => _showSafetyNumberModal(context),
           ),
           IconButton(
-            icon: const Icon(Icons.music_note_outlined, size: 20),
+            icon: Icon(Icons.music_note_outlined, size: 20),
             tooltip: 'Поделиться треком',
             onPressed: () => _shareTrack(context),
           ),
           PopupMenuButton<String>(
-            icon: const Icon(Icons.more_vert, size: 20),
+            icon: Icon(Icons.more_vert, size: 20),
             tooltip: 'Ещё',
-            color: const Color(0xFF1A1D29),
+            color: context.surfaceAlt,
             onSelected: (value) {
               if (value == 'clear') {
                 _confirmClearHistory(context, isBot: isBot);
@@ -382,7 +383,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      const Icon(Icons.lock_reset, size: 14, color: Colors.orange),
+                      Icon(Icons.lock_reset, size: 14, color: Colors.orange),
                       const SizedBox(width: 8),
                       const Flexible(
                         child: Text(
@@ -402,9 +403,9 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                           ref.read(authUserProvider.notifier).state = null;
                           context.go('/login');
                         },
-                        child: const Text(
+                        child: Text(
                           'Войти',
-                          style: TextStyle(color: Colors.white, fontSize: 11.5, fontWeight: FontWeight.bold),
+                          style: TextStyle(color: context.textPrimary, fontSize: 11.5, fontWeight: FontWeight.bold),
                         ),
                       ),
                     ],
@@ -414,14 +415,14 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                 Container(
                   width: double.infinity,
                   padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 12),
-                  color: const Color(0xFF12121A),
+                  color: context.surfaceColor,
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      const Icon(
+                      Icon(
                         Icons.lock_outline,
                         size: 11,
-                        color: Colors.white38,
+                        color: context.textMuted,
                       ),
                       const SizedBox(width: 5),
                       Flexible(
@@ -429,8 +430,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                           isBot
                               ? 'Тестовый чат с ботом через Go WebSocket relay'
                               : 'Сообщения передаются в реальном времени (E2E)',
-                          style: const TextStyle(
-                            color: Colors.white38,
+                          style: TextStyle(
+                            color: context.textMuted,
                             fontSize: 10,
                           ),
                         ),
@@ -449,14 +450,14 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                             Icon(
                               isBot ? Icons.smart_toy_outlined : Icons.chat_bubble_outline,
                               size: 40,
-                              color: Colors.white24,
+                              color: context.borderStrong,
                             ),
                             const SizedBox(height: 8),
                             Text(
                               isBot
                                   ? 'Напиши «Привет», чтобы проверить чат!'
                                   : 'Начни разговор с ${widget.userName}!',
-                              style: const TextStyle(color: Colors.white38, fontSize: 13),
+                              style: TextStyle(color: context.textMuted, fontSize: 13),
                             ),
                           ],
                         ),
@@ -499,7 +500,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
 
               if (_replyToMessage != null)
                 Container(
-                  color: const Color(0xEE18152C),
+                  color: context.surfaceColor,
                   padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                   child: Row(
                     children: [
@@ -521,7 +522,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                               _replyToMessage!.senderId == 'me'
                                   ? 'Ответ себе'
                                   : 'Ответ ${widget.userName}',
-                              style: const TextStyle(
+                              style: TextStyle(
                                 color: Color(0xFF00E5FF),
                                 fontSize: 11,
                                 fontWeight: FontWeight.w600,
@@ -529,7 +530,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                             ),
                             Text(
                               ChatRichPayload.previewLabel(_replyToMessage!.content),
-                              style: const TextStyle(color: Colors.white70, fontSize: 12),
+                              style: TextStyle(color: context.textSecondary, fontSize: 12),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                             ),
@@ -537,7 +538,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                         ),
                       ),
                       IconButton(
-                        icon: const Icon(Icons.close, size: 18, color: Colors.white54),
+                        icon: Icon(Icons.close, size: 18, color: context.textMuted),
                         padding: EdgeInsets.zero,
                         constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
                         onPressed: () => setState(() => _replyToMessage = null),
@@ -568,19 +569,19 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
       context: context,
       builder: (dialogCtx) => StatefulBuilder(
         builder: (ctx, setDialogState) => AlertDialog(
-          backgroundColor: const Color(0xFF141720),
+          backgroundColor: context.surfaceColor,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-          title: const Text(
+          title: Text(
             'Очистить историю переписки?',
-            style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w600),
+            style: TextStyle(color: context.textPrimary, fontSize: 16, fontWeight: FontWeight.w600),
           ),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
+              Text(
                 'Все сообщения в этом чате будут удалены.',
-                style: TextStyle(color: Colors.white70, fontSize: 13.5),
+                style: TextStyle(color: context.textSecondary, fontSize: 13.5),
               ),
               if (!isBot) ...[
                 const SizedBox(height: 12),
@@ -597,7 +598,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                       Expanded(
                         child: Text(
                           'Также удалить для ${widget.userName}',
-                          style: const TextStyle(color: Colors.white, fontSize: 13.5),
+                          style: TextStyle(color: context.textPrimary, fontSize: 13.5),
                         ),
                       ),
                     ],
@@ -609,7 +610,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
           actions: [
             TextButton(
               onPressed: () => Navigator.of(dialogCtx).pop(false),
-              child: const Text('Отмена', style: TextStyle(color: Colors.white60)),
+              child: Text('Отмена', style: TextStyle(color: context.textSecondary)),
             ),
             TextButton(
               onPressed: () => Navigator.of(dialogCtx).pop(true),
@@ -656,7 +657,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   void _openAttachmentMenu(BuildContext context) {
     showModalBottomSheet(
       context: context,
-      backgroundColor: const Color(0xFF1A1829),
+      backgroundColor: context.surfaceColor,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
       ),
@@ -671,10 +672,10 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                   backgroundColor: Color(0x337C4DFF),
                   child: Icon(Icons.photo_outlined, color: Color(0xFF00E5FF)),
                 ),
-                title: const Text('Фотография', style: TextStyle(color: Colors.white)),
-                subtitle: const Text(
+                title: Text('Фотография', style: TextStyle(color: context.textPrimary)),
+                subtitle: Text(
                   'JPG, PNG, WEBP, GIF до 10 МБ',
-                  style: TextStyle(color: Colors.white54, fontSize: 12),
+                  style: TextStyle(color: context.textMuted, fontSize: 12),
                 ),
                 onTap: () {
                   Navigator.pop(sheetCtx);
@@ -686,10 +687,10 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                   backgroundColor: Color(0x3300E5FF),
                   child: Icon(Icons.insert_drive_file_outlined, color: Color(0xFF00E5FF)),
                 ),
-                title: const Text('Документ или аудио', style: TextStyle(color: Colors.white)),
-                subtitle: const Text(
+                title: Text('Документ или аудио', style: TextStyle(color: context.textPrimary)),
+                subtitle: Text(
                   'PDF, DOC, DOCX, TXT, ZIP, MP3, M4A до 10 МБ',
-                  style: TextStyle(color: Colors.white54, fontSize: 12),
+                  style: TextStyle(color: context.textMuted, fontSize: 12),
                 ),
                 onTap: () {
                   Navigator.pop(sheetCtx);
@@ -704,10 +705,10 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                   backgroundColor: Color(0x33FF4081),
                   child: Icon(Icons.music_note, color: Colors.pinkAccent),
                 ),
-                title: const Text('Поделиться треком', style: TextStyle(color: Colors.white)),
-                subtitle: const Text(
+                title: Text('Поделиться треком', style: TextStyle(color: context.textPrimary)),
+                subtitle: Text(
                   'Текущий, любимый или найти в поиске',
-                  style: TextStyle(color: Colors.white54, fontSize: 12),
+                  style: TextStyle(color: context.textMuted, fontSize: 12),
                 ),
                 onTap: () {
                   Navigator.pop(sheetCtx);
@@ -719,10 +720,10 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                   backgroundColor: Color(0x3303DAC6),
                   child: Icon(Icons.badge_outlined, color: Color(0xFF03DAC6)),
                 ),
-                title: const Text('Отправить свою анкету', style: TextStyle(color: Colors.white)),
-                subtitle: const Text(
+                title: Text('Отправить свою анкету', style: TextStyle(color: context.textPrimary)),
+                subtitle: Text(
                   'Карточка с возрастом, вкусами и целью знакомства',
-                  style: TextStyle(color: Colors.white54, fontSize: 12),
+                  style: TextStyle(color: context.textMuted, fontSize: 12),
                 ),
                 onTap: () {
                   Navigator.pop(sheetCtx);
@@ -820,7 +821,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   void _shareTrack(BuildContext context) {
     showModalBottomSheet(
       context: context,
-      backgroundColor: const Color(0xFF141224),
+      backgroundColor: context.surfaceColor,
       isScrollControlled: true,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
@@ -865,7 +866,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
 
     showModalBottomSheet(
       context: context,
-      backgroundColor: const Color(0xFF161622),
+      backgroundColor: context.surfaceColor,
       isScrollControlled: true,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
@@ -882,7 +883,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                   width: 36,
                   height: 4,
                   decoration: BoxDecoration(
-                    color: Colors.white24,
+                    color: context.borderStrong,
                     borderRadius: BorderRadius.circular(2),
                   ),
                 ),
@@ -896,26 +897,26 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                   shape: BoxShape.circle,
                   color: const Color(0xFF03DAC6).withValues(alpha: 0.15),
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.verified_user_rounded,
                   color: Color(0xFF03DAC6),
                   size: 28,
                 ),
               ),
               const SizedBox(height: 12),
-              const Text(
+              Text(
                 'Код безопасности (Safety Number)',
                 style: TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.bold,
-                  color: Colors.white,
+                  color: context.textPrimary,
                 ),
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 6),
               Text(
                 'Сравните этот код с кодом на устройстве ${widget.userName}, чтобы подтвердить сквозное шифрование сообщений.',
-                style: const TextStyle(fontSize: 12, color: Colors.white60),
+                style: TextStyle(fontSize: 12, color: context.textSecondary),
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 18),
@@ -924,7 +925,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                 width: double.infinity,
                 padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 20),
                 decoration: BoxDecoration(
-                  color: const Color(0xFF0D0D14),
+                  color: context.bgColor,
                   borderRadius: BorderRadius.circular(12),
                   border: Border.all(color: const Color(0xFF7C4DFF).withValues(alpha: 0.3)),
                 ),
@@ -932,7 +933,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                   children: [
                     Text(
                       topHalf,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontFamily: 'monospace',
                         fontSize: 16,
                         letterSpacing: 2,
@@ -944,7 +945,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                       const SizedBox(height: 8),
                       Text(
                         bottomHalf,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontFamily: 'monospace',
                           fontSize: 16,
                           letterSpacing: 2,
@@ -971,11 +972,11 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                       ),
                     );
                   },
-                  icon: const Icon(Icons.copy, size: 16),
+                  icon: Icon(Icons.copy, size: 16),
                   label: const Text('Скопировать код'),
                   style: OutlinedButton.styleFrom(
                     foregroundColor: const Color(0xFF7C4DFF),
-                    side: const BorderSide(color: Color(0xFF7C4DFF)),
+                    side: BorderSide(color: Color(0xFF7C4DFF)),
                     padding: const EdgeInsets.symmetric(vertical: 11),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(10),
@@ -988,17 +989,17 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
               Container(
                 padding: const EdgeInsets.all(10),
                 decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.04),
+                  color: context.hoverBg,
                   borderRadius: BorderRadius.circular(8),
                 ),
-                child: const Row(
+                child: Row(
                   children: [
-                    Icon(Icons.lock_clock, size: 16, color: Colors.white38),
+                    Icon(Icons.lock_clock, size: 16, color: context.textMuted),
                     SizedBox(width: 8),
                     Expanded(
                       child: Text(
                         'Протокол: X25519 (ECDH) + AES-GCM 256-bit. Сервер видит только зашифрованные пакеты (Zero Knowledge).',
-                        style: TextStyle(fontSize: 10, color: Colors.white38),
+                        style: TextStyle(fontSize: 10, color: context.textMuted),
                       ),
                     ),
                   ],

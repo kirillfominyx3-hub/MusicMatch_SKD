@@ -1,3 +1,4 @@
+import '../../../core/presentation/app_colors.dart';
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -66,12 +67,12 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
     final rest = entries.length > 3 ? entries.sublist(3) : const <LeaderboardEntry>[];
 
     return Scaffold(
-      backgroundColor: const Color(0xFF0A0A0A),
+      backgroundColor: context.bgColor,
       body: SafeArea(
         bottom: false,
         child: RefreshIndicator(
-          color: Colors.white,
-          backgroundColor: const Color(0xFF1A1A1A),
+          color: context.textPrimary,
+          backgroundColor: context.surfaceAlt,
           onRefresh: _load,
           child: Center(
             child: ConstrainedBox(
@@ -91,15 +92,15 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
                                 width: 40,
                                 height: 40,
                                 decoration: BoxDecoration(
-                                  color: Colors.white.withValues(alpha: 0.08),
+                                  color: context.borderColor,
                                   borderRadius: BorderRadius.circular(12),
                                   border: Border.all(
-                                    color: Colors.white.withValues(alpha: 0.12),
+                                    color: context.borderStrong,
                                   ),
                                 ),
-                                child: const Icon(
+                                child: Icon(
                                   Icons.leaderboard_rounded,
-                                  color: Colors.white,
+                                  color: context.textPrimary,
                                   size: 20,
                                 ),
                               ),
@@ -108,10 +109,10 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    const Text(
+                                    Text(
                                       'Рейтинг слушателей',
                                       style: TextStyle(
-                                        color: Colors.white,
+                                        color: context.textPrimary,
                                         fontSize: 22,
                                         fontWeight: FontWeight.w800,
                                         letterSpacing: -0.4,
@@ -120,7 +121,7 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
                                     Text(
                                       'Топ пользователей по часам прослушивания',
                                       style: TextStyle(
-                                        color: Colors.white.withValues(alpha: 0.55),
+                                        color: context.textSecondary,
                                         fontSize: 12.5,
                                       ),
                                     ),
@@ -130,9 +131,9 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
                               IconButton(
                                 onPressed: _load,
                                 tooltip: 'Обновить рейтинг',
-                                icon: const Icon(
+                                icon: Icon(
                                   Icons.refresh_rounded,
-                                  color: Colors.white70,
+                                  color: context.textSecondary,
                                   size: 20,
                                 ),
                               ),
@@ -143,10 +144,10 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
                           Container(
                             padding: const EdgeInsets.all(4),
                             decoration: BoxDecoration(
-                              color: const Color(0xFF141414),
+                              color: context.surfaceColor,
                               borderRadius: BorderRadius.circular(12),
                               border: Border.all(
-                                color: Colors.white.withValues(alpha: 0.08),
+                                color: context.borderColor,
                               ),
                             ),
                             child: Row(
@@ -174,10 +175,10 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
                   ),
 
                   if (_loading)
-                    const SliverFillRemaining(
+                    SliverFillRemaining(
                       hasScrollBody: false,
                       child: Center(
-                        child: CircularProgressIndicator(color: Colors.white),
+                        child: CircularProgressIndicator(color: context.textPrimary),
                       ),
                     )
               else if (_error != null)
@@ -189,19 +190,19 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          const Icon(Icons.cloud_off_rounded,
-                              color: Colors.white38, size: 42),
+                          Icon(Icons.cloud_off_rounded,
+                              color: context.textMuted, size: 42),
                           const SizedBox(height: 12),
                           Text(
                             _error!,
-                            style: const TextStyle(
-                                color: Colors.white70, fontSize: 14),
+                            style: TextStyle(
+                                color: context.textSecondary, fontSize: 14),
                             textAlign: TextAlign.center,
                           ),
                           const SizedBox(height: 12),
                           OutlinedButton.icon(
                             onPressed: _load,
-                            icon: const Icon(Icons.refresh_rounded, size: 18),
+                            icon: Icon(Icons.refresh_rounded, size: 18),
                             label: const Text('Повторить'),
                           ),
                         ],
@@ -251,7 +252,7 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
                         'Слушайте музыку в MusicMatch — время учитывается автоматически каждые 30 секунд.',
                         textAlign: TextAlign.center,
                         style: TextStyle(
-                          color: Colors.white.withValues(alpha: 0.42),
+                          color: context.textMuted,
                           fontSize: 12,
                         ),
                       ),
@@ -288,12 +289,12 @@ class _PeriodTab extends StatelessWidget {
         padding: const EdgeInsets.symmetric(vertical: 9),
         decoration: BoxDecoration(
           color: selected
-              ? Colors.white.withValues(alpha: 0.14)
+              ? context.borderStrong
               : Colors.transparent,
           borderRadius: BorderRadius.circular(9),
           border: Border.all(
             color: selected
-                ? Colors.white.withValues(alpha: 0.18)
+                ? context.borderStrong
                 : Colors.transparent,
           ),
         ),
@@ -301,7 +302,7 @@ class _PeriodTab extends StatelessWidget {
           label,
           textAlign: TextAlign.center,
           style: TextStyle(
-            color: selected ? Colors.white : Colors.white54,
+            color: selected ? context.textPrimary : context.textMuted,
             fontSize: 13,
             fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
           ),
@@ -334,10 +335,10 @@ class _MyRankCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: const Color(0xFF141414),
+        color: context.surfaceColor,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(
-          color: Colors.white.withValues(alpha: 0.14),
+          color: context.borderStrong,
         ),
       ),
       child: Row(
@@ -347,13 +348,13 @@ class _MyRankCard extends StatelessWidget {
             height: 44,
             alignment: Alignment.center,
             decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.10),
+              color: context.borderColor,
               borderRadius: BorderRadius.circular(11),
             ),
             child: Text(
               '#${me.rank}',
-              style: const TextStyle(
-                color: Colors.white,
+              style: TextStyle(
+                color: context.textPrimary,
                 fontSize: 16,
                 fontWeight: FontWeight.w800,
               ),
@@ -366,8 +367,8 @@ class _MyRankCard extends StatelessWidget {
               children: [
                 Text(
                   'Ваша позиция · ${me.visibleName}',
-                  style: const TextStyle(
-                    color: Colors.white,
+                  style: TextStyle(
+                    color: context.textPrimary,
                     fontSize: 14,
                     fontWeight: FontWeight.w700,
                   ),
@@ -378,7 +379,7 @@ class _MyRankCard extends StatelessWidget {
                 Text(
                   gapStr,
                   style: TextStyle(
-                    color: Colors.white.withValues(alpha: 0.56),
+                    color: context.textSecondary,
                     fontSize: 12,
                   ),
                 ),
@@ -388,13 +389,13 @@ class _MyRankCard extends StatelessWidget {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
             decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.06),
+              color: context.borderColor,
               borderRadius: BorderRadius.circular(10),
             ),
             child: Text(
               timeStr,
-              style: const TextStyle(
-                color: Colors.white,
+              style: TextStyle(
+                color: context.textPrimary,
                 fontSize: 13,
                 fontWeight: FontWeight.w700,
               ),
@@ -475,11 +476,11 @@ class _PodiumCard extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 14),
         decoration: BoxDecoration(
-          color: isWinner ? const Color(0xFF181818) : const Color(0xFF141414),
+          color: isWinner ? context.surfaceAlt : context.surfaceColor,
           borderRadius: BorderRadius.circular(14),
           border: Border.all(
             color: entry.isMe
-                ? Colors.white.withValues(alpha: 0.35)
+                ? context.borderStrong
                 : accent.withValues(alpha: isWinner ? 0.38 : 0.18),
             width: isWinner ? 1.2 : 1,
           ),
@@ -502,8 +503,8 @@ class _PodiumCard extends StatelessWidget {
             const SizedBox(height: 8),
             Text(
               entry.visibleName,
-              style: const TextStyle(
-                color: Colors.white,
+              style: TextStyle(
+                color: context.textPrimary,
                 fontSize: 13,
                 fontWeight: FontWeight.w700,
               ),
@@ -516,7 +517,7 @@ class _PodiumCard extends StatelessWidget {
               Text(
                 entry.topGenre,
                 style: TextStyle(
-                  color: Colors.white.withValues(alpha: 0.45),
+                  color: context.textMuted,
                   fontSize: 10.5,
                 ),
                 maxLines: 1,
@@ -557,13 +558,13 @@ class _LeaderboardRow extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
         color: entry.isMe
-            ? const Color(0xFF1A1A1A)
-            : const Color(0xFF121212),
+            ? context.surfaceAlt
+            : context.surfaceColor,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
           color: entry.isMe
-              ? Colors.white.withValues(alpha: 0.24)
-              : Colors.white.withValues(alpha: 0.06),
+              ? context.borderStrong
+              : context.borderColor,
         ),
       ),
       child: Row(
@@ -573,7 +574,7 @@ class _LeaderboardRow extends StatelessWidget {
             child: Text(
               '#${entry.rank}',
               style: TextStyle(
-                color: entry.isMe ? Colors.white : Colors.white54,
+                color: entry.isMe ? context.textPrimary : context.textMuted,
                 fontSize: 13,
                 fontWeight: FontWeight.w700,
               ),
@@ -583,7 +584,7 @@ class _LeaderboardRow extends StatelessWidget {
             name: entry.visibleName,
             avatarUrl: entry.avatarUrl,
             radius: 19,
-            ringColor: Colors.white24,
+            ringColor: context.borderStrong,
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -592,8 +593,8 @@ class _LeaderboardRow extends StatelessWidget {
               children: [
                 Text(
                   entry.isMe ? '${entry.visibleName} (вы)' : entry.visibleName,
-                  style: const TextStyle(
-                    color: Colors.white,
+                  style: TextStyle(
+                    color: context.textPrimary,
                     fontSize: 14,
                     fontWeight: FontWeight.w600,
                   ),
@@ -604,7 +605,7 @@ class _LeaderboardRow extends StatelessWidget {
                   Text(
                     entry.topGenre,
                     style: TextStyle(
-                      color: Colors.white.withValues(alpha: 0.45),
+                      color: context.textMuted,
                       fontSize: 11.5,
                     ),
                     maxLines: 1,
@@ -615,8 +616,8 @@ class _LeaderboardRow extends StatelessWidget {
           ),
           Text(
             LeaderboardEntry.formatListeningTime(entry.listeningSeconds),
-            style: const TextStyle(
-              color: Colors.white,
+            style: TextStyle(
+              color: context.textPrimary,
               fontSize: 13,
               fontWeight: FontWeight.w700,
             ),
@@ -693,17 +694,18 @@ class _UserAvatar extends StatelessWidget {
   }
 
   Widget _fallback(String letter) {
-    return Container(
-      color: const Color(0xFF1F2335),
+    return Builder(builder: (context) => Container(
+      color: context.surfaceAlt,
       alignment: Alignment.center,
       child: Text(
         letter,
         style: TextStyle(
-          color: Colors.white,
+          color: context.textPrimary,
           fontSize: radius * 0.78,
           fontWeight: FontWeight.w800,
         ),
       ),
+    ),
     );
   }
 }

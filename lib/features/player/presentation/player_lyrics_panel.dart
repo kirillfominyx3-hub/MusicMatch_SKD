@@ -1,3 +1,4 @@
+import '../../../core/presentation/app_colors.dart';
 // ============================================================
 // ТЕКСТ ПЕСНИ (Apple Music Synced Karaoke Lyrics + Plain)
 // ============================================================
@@ -26,10 +27,10 @@ void showPlayerLyricsSheet(BuildContext context) {
       return Container(
         constraints: BoxConstraints(maxHeight: maxHeight, maxWidth: 600),
         decoration: BoxDecoration(
-          color: const Color(0xFF141225),
+          color: context.surfaceColor,
           borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
           border: Border.all(
-            color: Colors.white.withValues(alpha: 0.12),
+            color: context.borderStrong,
             width: 1,
           ),
           boxShadow: [
@@ -50,7 +51,7 @@ void showPlayerLyricsSheet(BuildContext context) {
                 width: 38,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: Colors.white24,
+                  color: context.borderStrong,
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
@@ -199,18 +200,18 @@ class _PlayerLyricsPanelState extends ConsumerState<PlayerLyricsPanel> {
       useRootNavigator: true,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDialogState) => AlertDialog(
-          backgroundColor: const Color(0xFF171529),
+          backgroundColor: context.surfaceColor,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(20),
-            side: BorderSide(color: Colors.white.withValues(alpha: 0.12)),
+            side: BorderSide(color: context.borderStrong),
           ),
           title: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
+              Text(
                 'Добавить текст песни',
                 style: TextStyle(
-                  color: Colors.white,
+                  color: context.textPrimary,
                   fontSize: 16,
                   fontWeight: FontWeight.w700,
                 ),
@@ -218,8 +219,8 @@ class _PlayerLyricsPanelState extends ConsumerState<PlayerLyricsPanel> {
               const SizedBox(height: 3),
               Text(
                 '${track.artist} — ${track.title}',
-                style: const TextStyle(
-                  color: Colors.white54,
+                style: TextStyle(
+                  color: context.textMuted,
                   fontSize: 12,
                   fontWeight: FontWeight.normal,
                 ),
@@ -237,7 +238,7 @@ class _PlayerLyricsPanelState extends ConsumerState<PlayerLyricsPanel> {
                 Text(
                   'Текст автоматически проверит ИИ-модератор (или администратор) перед публикацией.',
                   style: TextStyle(
-                    color: Colors.white.withValues(alpha: 0.58),
+                    color: context.textSecondary,
                     fontSize: 11.5,
                   ),
                 ),
@@ -246,22 +247,22 @@ class _PlayerLyricsPanelState extends ConsumerState<PlayerLyricsPanel> {
                   controller: controller,
                   maxLines: 10,
                   minLines: 6,
-                  style: const TextStyle(color: Colors.white, fontSize: 13),
+                  style: TextStyle(color: context.textPrimary, fontSize: 13),
                   decoration: InputDecoration(
                     hintText: 'Вставьте текст песни (минимум 4 строки)…',
-                    hintStyle: const TextStyle(color: Colors.white30),
+                    hintStyle: TextStyle(color: context.textMuted),
                     filled: true,
-                    fillColor: Colors.white.withValues(alpha: 0.05),
+                    fillColor: context.hoverBg,
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(12),
                       borderSide: BorderSide(
-                        color: Colors.white.withValues(alpha: 0.14),
+                        color: context.borderStrong,
                       ),
                     ),
                     enabledBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(12),
                       borderSide: BorderSide(
-                        color: Colors.white.withValues(alpha: 0.14),
+                        color: context.borderStrong,
                       ),
                     ),
                   ),
@@ -272,9 +273,9 @@ class _PlayerLyricsPanelState extends ConsumerState<PlayerLyricsPanel> {
           actions: [
             TextButton(
               onPressed: submitting ? null : () => Navigator.of(ctx).pop(),
-              child: const Text(
+              child: Text(
                 'Отмена',
-                style: TextStyle(color: Colors.white54),
+                style: TextStyle(color: context.textMuted),
               ),
             ),
             FilledButton.icon(
@@ -344,15 +345,15 @@ class _PlayerLyricsPanelState extends ConsumerState<PlayerLyricsPanel> {
                       }
                     },
               icon: submitting
-                  ? const SizedBox(
+                  ? SizedBox(
                       width: 14,
                       height: 14,
                       child: CircularProgressIndicator(
                         strokeWidth: 2,
-                        color: Colors.white,
+                        color: context.textPrimary,
                       ),
                     )
-                  : const Icon(Icons.send_rounded, size: 16),
+                  : Icon(Icons.send_rounded, size: 16),
               label: const Text('Отправить'),
             ),
           ],
@@ -402,10 +403,10 @@ class _PlayerLyricsPanelState extends ConsumerState<PlayerLyricsPanel> {
     final isPlaying = ref.watch(playerProvider.select((s) => s.isPlaying));
 
     if (track == null) {
-      return const Center(
+      return Center(
         child: Text(
           'Выберите трек, чтобы увидеть текст',
-          style: TextStyle(color: Colors.white54, fontSize: 13),
+          style: TextStyle(color: context.textMuted, fontSize: 13),
         ),
       );
     }
@@ -424,16 +425,16 @@ class _PlayerLyricsPanelState extends ConsumerState<PlayerLyricsPanel> {
             padding: const EdgeInsets.fromLTRB(20, 8, 16, 10),
             child: Row(
               children: [
-                const Icon(
+                Icon(
                   Icons.lyrics_rounded,
                   color: Color(0xFF00E5FF),
                   size: 20,
                 ),
                 const SizedBox(width: 8),
-                const Text(
+                Text(
                   'Текст песни',
                   style: TextStyle(
-                    color: Colors.white,
+                    color: context.textPrimary,
                     fontSize: 16,
                     fontWeight: FontWeight.w700,
                   ),
@@ -446,7 +447,7 @@ class _PlayerLyricsPanelState extends ConsumerState<PlayerLyricsPanel> {
                       vertical: 3,
                     ),
                     decoration: BoxDecoration(
-                      color: Colors.white70.withValues(alpha: 0.14),
+                      color: context.textSecondary.withValues(alpha: 0.14),
                       borderRadius: BorderRadius.circular(10),
                     ),
                     child: const Text(
@@ -461,7 +462,7 @@ class _PlayerLyricsPanelState extends ConsumerState<PlayerLyricsPanel> {
               ],
             ),
           ),
-          Divider(height: 1, color: Colors.white.withValues(alpha: 0.07)),
+          Divider(height: 1, color: context.borderColor),
         ],
         Expanded(
           child: _buildBody(track, isPlaying),
@@ -472,7 +473,7 @@ class _PlayerLyricsPanelState extends ConsumerState<PlayerLyricsPanel> {
 
   Widget _buildBody(Track track, bool isPlaying) {
     if (_isLoading || _lyrics == null) {
-      return const Center(
+      return Center(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -487,7 +488,7 @@ class _PlayerLyricsPanelState extends ConsumerState<PlayerLyricsPanel> {
             SizedBox(height: 12),
             Text(
               'Ищем текст песни…',
-              style: TextStyle(color: Colors.white54, fontSize: 13),
+              style: TextStyle(color: context.textMuted, fontSize: 13),
             ),
           ],
         ),
@@ -505,21 +506,21 @@ class _PlayerLyricsPanelState extends ConsumerState<PlayerLyricsPanel> {
               Icon(
                 Icons.music_off_rounded,
                 size: 36,
-                color: Colors.white.withValues(alpha: 0.24),
+                color: context.borderStrong,
               ),
               const SizedBox(height: 12),
-              const Text(
+              Text(
                 'Текст не найден',
                 style: TextStyle(
-                  color: Colors.white,
+                  color: context.textPrimary,
                   fontSize: 15,
                   fontWeight: FontWeight.w600,
                 ),
               ),
               const SizedBox(height: 6),
-              const Text(
+              Text(
                 'Возможно, это инструментал, кавер или редкий ремикс.',
-                style: TextStyle(color: Colors.white54, fontSize: 12),
+                style: TextStyle(color: context.textMuted, fontSize: 12),
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 16),
@@ -537,20 +538,20 @@ class _PlayerLyricsPanelState extends ConsumerState<PlayerLyricsPanel> {
                       foregroundColor: Colors.white,
                     ),
                     icon: _isTranscribing
-                        ? const SizedBox(
+                        ? SizedBox(
                             width: 14,
                             height: 14,
                             child: CircularProgressIndicator(
                               strokeWidth: 2,
-                              color: Colors.white,
+                              color: context.textPrimary,
                             ),
                           )
-                        : const Icon(Icons.graphic_eq_rounded, size: 16),
+                        : Icon(Icons.graphic_eq_rounded, size: 16),
                     label: Text(
                       _isTranscribing
                           ? 'ИИ слушает трек…'
                           : 'Распознать по аудио (ИИ)',
-                      style: const TextStyle(fontSize: 12),
+                      style: TextStyle(fontSize: 12),
                     ),
                   ),
                   OutlinedButton.icon(
@@ -560,10 +561,10 @@ class _PlayerLyricsPanelState extends ConsumerState<PlayerLyricsPanel> {
                     style: OutlinedButton.styleFrom(
                       foregroundColor: const Color(0xFF00E5FF),
                       side: BorderSide(
-                        color: Colors.white70.withValues(alpha: 0.45),
+                        color: context.textSecondary.withValues(alpha: 0.45),
                       ),
                     ),
-                    icon: const Icon(Icons.edit_note_rounded, size: 16),
+                    icon: Icon(Icons.edit_note_rounded, size: 16),
                     label: const Text(
                       'Добавить текст',
                       style: TextStyle(fontSize: 12),
@@ -579,10 +580,10 @@ class _PlayerLyricsPanelState extends ConsumerState<PlayerLyricsPanel> {
                 children: [
                   TextButton.icon(
                     onPressed: () => _loadLyrics(track, forceRefresh: true),
-                    icon: const Icon(Icons.refresh_rounded, size: 16),
+                    icon: Icon(Icons.refresh_rounded, size: 16),
                     label: const Text('Повторить'),
                     style: TextButton.styleFrom(
-                      foregroundColor: Colors.white70,
+                      foregroundColor: context.textSecondary,
                     ),
                   ),
                   OutlinedButton.icon(
@@ -595,7 +596,7 @@ class _PlayerLyricsPanelState extends ConsumerState<PlayerLyricsPanel> {
                         launchUrl(uri, mode: LaunchMode.externalApplication);
                       }
                     },
-                    icon: const Icon(Icons.auto_stories_rounded, size: 15),
+                    icon: Icon(Icons.auto_stories_rounded, size: 15),
                     label: const Text('Найти на Genius'),
                     style: OutlinedButton.styleFrom(
                       foregroundColor: const Color(0xFFFFFF64),
@@ -614,12 +615,12 @@ class _PlayerLyricsPanelState extends ConsumerState<PlayerLyricsPanel> {
                         launchUrl(uri, mode: LaunchMode.externalApplication);
                       }
                     },
-                    icon: const Icon(Icons.travel_explore_rounded, size: 15),
+                    icon: Icon(Icons.travel_explore_rounded, size: 15),
                     label: const Text('DuckDuckGo'),
                     style: OutlinedButton.styleFrom(
-                      foregroundColor: Colors.white70,
+                      foregroundColor: context.textSecondary,
                       side: BorderSide(
-                        color: Colors.white.withValues(alpha: 0.18),
+                        color: context.borderStrong,
                       ),
                     ),
                   ),
@@ -673,10 +674,10 @@ class _PlayerLyricsPanelState extends ConsumerState<PlayerLyricsPanel> {
                       curve: Curves.easeOutCubic,
                       style: TextStyle(
                         color: isActive
-                            ? Colors.white
+                            ? context.textPrimary
                             : isPast
-                                ? Colors.white.withValues(alpha: 0.34)
-                                : Colors.white.withValues(alpha: 0.56),
+                                ? context.textMuted
+                                : context.textSecondary,
                         fontSize: isActive ? 20 : 16.5,
                         fontWeight:
                             isActive ? FontWeight.w800 : FontWeight.w600,
@@ -711,7 +712,7 @@ class _PlayerLyricsPanelState extends ConsumerState<PlayerLyricsPanel> {
           Text(
             lyrics.plain,
             style: TextStyle(
-              color: Colors.white.withValues(alpha: 0.86),
+              color: context.textPrimary,
               fontSize: 15.5,
               fontWeight: FontWeight.w500,
               height: 1.65,
@@ -722,7 +723,7 @@ class _PlayerLyricsPanelState extends ConsumerState<PlayerLyricsPanel> {
             Text(
               'Источник: ${_formatLyricsSource(lyrics.source)}',
               style: TextStyle(
-                color: Colors.white.withValues(alpha: 0.35),
+                color: context.textMuted,
                 fontSize: 11,
               ),
             ),

@@ -1,3 +1,4 @@
+import '../../../core/presentation/app_colors.dart';
 // ============================================================
 // КОМПАКТНЫЙ МИНИ-ПЛЕЕР (Apple Music / Spotify / Tidal style)
 // ============================================================
@@ -58,14 +59,14 @@ class _MiniPlayerBarState extends ConsumerState<MiniPlayerBar> {
             borderRadius: 20,
             blur: 22,
             opacity: 0.92,
-            tintColor: const Color(0xFF101118),
+            tintColor: context.sidebarBg,
             border: Border.all(
-              color: Colors.white.withValues(alpha: 0.09),
+              color: context.borderColor,
               width: 1,
             ),
             shadows: [
               BoxShadow(
-                color: Colors.black.withValues(alpha: 0.45),
+                color: Colors.black.withValues(alpha: context.isDark ? 0.45 : 0.08),
                 blurRadius: 24,
                 offset: const Offset(0, 10),
               ),
@@ -148,8 +149,8 @@ class _MiniPlayerBarState extends ConsumerState<MiniPlayerBar> {
                                       children: [
                                         Text(
                                           track.title,
-                                          style: const TextStyle(
-                                            color: Colors.white,
+                                          style: TextStyle(
+                                            color: context.textPrimary,
                                             fontSize: 13.5,
                                             fontWeight: FontWeight.w600,
                                             letterSpacing: -0.1,
@@ -160,8 +161,8 @@ class _MiniPlayerBarState extends ConsumerState<MiniPlayerBar> {
                                         const SizedBox(height: 2),
                                         Text(
                                           track.artist,
-                                          style: const TextStyle(
-                                            color: Colors.white54,
+                                          style: TextStyle(
+                                            color: context.textMuted,
                                             fontSize: 11.5,
                                           ),
                                           maxLines: 1,
@@ -209,8 +210,8 @@ class _MiniPlayerBarState extends ConsumerState<MiniPlayerBar> {
                                   : pos;
                               return Text(
                                 '${_formatDuration(disp)} / ${_formatDuration(playerState.duration)}',
-                                style: const TextStyle(
-                                  color: Colors.white54,
+                                style: TextStyle(
+                                  color: context.textMuted,
                                   fontSize: 11,
                                   fontFeatures: [FontFeature.tabularFigures()],
                                 ),
@@ -226,7 +227,7 @@ class _MiniPlayerBarState extends ConsumerState<MiniPlayerBar> {
                             icon: Icons.skip_previous_rounded,
                             size: 21,
                             buttonSize: 32,
-                            color: Colors.white70,
+                            color: context.textSecondary,
                             tooltip: 'Предыдущий трек',
                             onPressed: () => ref
                                 .read(playerProvider.notifier)
@@ -251,7 +252,7 @@ class _MiniPlayerBarState extends ConsumerState<MiniPlayerBar> {
                           icon: Icons.skip_next_rounded,
                           size: 22,
                           buttonSize: 32,
-                          color: Colors.white70,
+                          color: context.textSecondary,
                           tooltip: 'Следующий трек',
                           onPressed: () =>
                               ref.read(playerProvider.notifier).skipNext(),
@@ -284,8 +285,8 @@ class _MiniPlayerBarState extends ConsumerState<MiniPlayerBar> {
                                       ? Icons.volume_down_rounded
                                       : Icons.volume_up_rounded,
                               color: playerState.volume == 0
-                                  ? Colors.white38
-                                  : Colors.white70,
+                                  ? context.textMuted
+                                  : context.textSecondary,
                             ),
                             onPressed: () =>
                                 ref.read(playerProvider.notifier).toggleMute(),
@@ -301,10 +302,10 @@ class _MiniPlayerBarState extends ConsumerState<MiniPlayerBar> {
                                 overlayShape: const RoundSliderOverlayShape(
                                   overlayRadius: 11,
                                 ),
-                                thumbColor: Colors.white,
+                                thumbColor: context.textPrimary,
                                 activeTrackColor: const Color(0xFF00E5FF),
                                 inactiveTrackColor:
-                                    Colors.white.withValues(alpha: 0.14),
+                                    context.borderStrong,
                               ),
                               child: Slider(
                                 value: playerState.volume.clamp(0.0, 1.0),
@@ -329,8 +330,8 @@ class _MiniPlayerBarState extends ConsumerState<MiniPlayerBar> {
                                       ? Icons.volume_down_rounded
                                       : Icons.volume_up_rounded,
                               color: playerState.volume == 0
-                                  ? Colors.white38
-                                  : Colors.white70,
+                                  ? context.textMuted
+                                  : context.textSecondary,
                             ),
                             tooltip:
                                 'Громкость (${(playerState.volume * 100).round()}%)',
@@ -360,16 +361,16 @@ class _MiniPlayerBarState extends ConsumerState<MiniPlayerBar> {
       height: 78,
       width: double.infinity,
       decoration: BoxDecoration(
-        color: const Color(0xFF0B0C11).withValues(alpha: 0.98),
+        color: context.sidebarBg.withValues(alpha: 0.96),
         border: Border(
           top: BorderSide(
-            color: Colors.white.withValues(alpha: 0.07),
+            color: context.borderColor,
             width: 1,
           ),
         ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.55),
+            color: Colors.black.withValues(alpha: context.isDark ? 0.55 : 0.10),
             blurRadius: 24,
             offset: const Offset(0, -6),
           ),
@@ -441,8 +442,8 @@ class _MiniPlayerBarState extends ConsumerState<MiniPlayerBar> {
                                       children: [
                                         Text(
                                           track.title,
-                                          style: const TextStyle(
-                                            color: Colors.white,
+                                          style: TextStyle(
+                                            color: context.textPrimary,
                                             fontSize: 13.5,
                                             fontWeight: FontWeight.w600,
                                           ),
@@ -452,8 +453,8 @@ class _MiniPlayerBarState extends ConsumerState<MiniPlayerBar> {
                                         const SizedBox(height: 2),
                                         Text(
                                           track.artist,
-                                          style: const TextStyle(
-                                            color: Colors.white54,
+                                          style: TextStyle(
+                                            color: context.textMuted,
                                             fontSize: 12,
                                           ),
                                           maxLines: 1,
@@ -507,8 +508,8 @@ class _MiniPlayerBarState extends ConsumerState<MiniPlayerBar> {
                               icon: Icon(
                                 Icons.shuffle_rounded,
                                 color: playerState.isShuffled
-                                    ? Colors.white
-                                    : Colors.white54,
+                                    ? context.textPrimary
+                                    : context.textMuted,
                               ),
                               onPressed: () => ref
                                   .read(playerProvider.notifier)
@@ -519,7 +520,7 @@ class _MiniPlayerBarState extends ConsumerState<MiniPlayerBar> {
                               icon: Icons.skip_previous_rounded,
                               size: 24,
                               buttonSize: 34,
-                              color: Colors.white,
+                              color: context.textPrimary,
                               tooltip: 'Предыдущий трек',
                               onPressed: () => ref
                                   .read(playerProvider.notifier)
@@ -539,7 +540,7 @@ class _MiniPlayerBarState extends ConsumerState<MiniPlayerBar> {
                               icon: Icons.skip_next_rounded,
                               size: 24,
                               buttonSize: 34,
-                              color: Colors.white,
+                              color: context.textPrimary,
                               tooltip: 'Следующий трек',
                               onPressed: () => ref
                                   .read(playerProvider.notifier)
@@ -560,7 +561,7 @@ class _MiniPlayerBarState extends ConsumerState<MiniPlayerBar> {
                                     : Icons.repeat_rounded,
                                 color: playerState.loopMode != LoopMode.off
                                     ? const Color(0xFF00E5FF)
-                                    : Colors.white54,
+                                    : context.textMuted,
                               ),
                               onPressed: () => ref
                                   .read(playerProvider.notifier)
@@ -582,8 +583,8 @@ class _MiniPlayerBarState extends ConsumerState<MiniPlayerBar> {
                                 : pos;
                             return Text(
                               '${_formatDuration(disp)} / ${_formatDuration(playerState.duration)}',
-                              style: const TextStyle(
-                                color: Colors.white54,
+                              style: TextStyle(
+                                color: context.textMuted,
                                 fontSize: 10.5,
                                 fontFeatures: [FontFeature.tabularFigures()],
                               ),
@@ -622,8 +623,8 @@ class _MiniPlayerBarState extends ConsumerState<MiniPlayerBar> {
                                     ? Icons.volume_down_rounded
                                     : Icons.volume_up_rounded,
                             color: playerState.volume == 0
-                                ? Colors.white38
-                                : Colors.white70,
+                                ? context.textMuted
+                                : context.textSecondary,
                           ),
                           onPressed: () =>
                               ref.read(playerProvider.notifier).toggleMute(),
@@ -639,10 +640,10 @@ class _MiniPlayerBarState extends ConsumerState<MiniPlayerBar> {
                               overlayShape: const RoundSliderOverlayShape(
                                 overlayRadius: 11,
                               ),
-                              thumbColor: Colors.white,
+                              thumbColor: context.textPrimary,
                               activeTrackColor: const Color(0xFF00E5FF),
                               inactiveTrackColor:
-                                  Colors.white.withValues(alpha: 0.15),
+                                  context.borderStrong,
                             ),
                             child: Slider(
                               value: playerState.volume.clamp(0.0, 1.0),
@@ -661,9 +662,9 @@ class _MiniPlayerBarState extends ConsumerState<MiniPlayerBar> {
                             minHeight: 32,
                           ),
                           tooltip: 'Открыть полноэкранный плеер',
-                          icon: const Icon(
+                          icon: Icon(
                             Icons.open_in_full_rounded,
-                            color: Colors.white70,
+                            color: context.textSecondary,
                           ),
                           onPressed: () => context.push('/player'),
                         ),
@@ -689,7 +690,7 @@ class _MiniPlayerBarState extends ConsumerState<MiniPlayerBar> {
     showModalBottomSheet(
       context: context,
       useRootNavigator: true,
-      backgroundColor: const Color(0xFF1A182E),
+      backgroundColor: context.surfaceColor,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
@@ -704,17 +705,17 @@ class _MiniPlayerBarState extends ConsumerState<MiniPlayerBar> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    const Text(
+                    Text(
                       'Громкость музыки',
                       style: TextStyle(
-                        color: Colors.white,
+                        color: context.textPrimary,
                         fontSize: 14,
                         fontWeight: FontWeight.bold,
                       ),
                     ),
                     Text(
                       '${(state.volume * 100).round()}%',
-                      style: const TextStyle(
+                      style: TextStyle(
                         color: Color(0xFF00E5FF),
                         fontSize: 13,
                         fontWeight: FontWeight.bold,
@@ -734,7 +735,7 @@ class _MiniPlayerBarState extends ConsumerState<MiniPlayerBar> {
                                 ? Icons.volume_down_rounded
                                 : Icons.volume_up_rounded,
                         color: state.volume == 0
-                            ? Colors.white38
+                            ? context.textMuted
                             : const Color(0xFF00E5FF),
                       ),
                       onPressed: () =>
@@ -742,13 +743,13 @@ class _MiniPlayerBarState extends ConsumerState<MiniPlayerBar> {
                     ),
                     Expanded(
                       child: SliderTheme(
-                        data: const SliderThemeData(
+                        data: SliderThemeData(
                           trackHeight: 3.5,
                           thumbShape:
                               RoundSliderThumbShape(enabledThumbRadius: 7),
-                          thumbColor: Colors.white,
+                          thumbColor: context.textPrimary,
                           activeTrackColor: Color(0xFF00E5FF),
-                          inactiveTrackColor: Colors.white12,
+                          inactiveTrackColor: context.borderStrong,
                         ),
                         child: Slider(
                           value: state.volume.clamp(0.0, 1.0),
@@ -823,13 +824,13 @@ class _InteractiveMiniProgressBar extends StatelessWidget {
                     duration: const Duration(milliseconds: 140),
                     height: barHeight,
                     width: width,
-                    color: Colors.white.withValues(alpha: 0.08),
+                    color: context.borderColor,
                     child: Align(
                       alignment: Alignment.centerLeft,
                       child: FractionallySizedBox(
                         widthFactor: progress.clamp(0.0, 1.0),
                         child: Container(
-                          color: Colors.white.withValues(alpha: 0.90),
+                          color: context.textPrimary,
                         ),
                       ),
                     ),
@@ -889,13 +890,15 @@ class _MiniArtwork extends StatelessWidget {
   }
 
   Widget _placeholder() {
-    return Container(
-      color: const Color(0xFF18181F),
-      child: const Icon(
+    return Builder(
+      builder: (context) => Container(
+      color: context.surfaceAlt,
+      child: Icon(
         Icons.music_note_rounded,
-        color: Colors.white38,
+        color: context.textMuted,
         size: 20,
       ),
+    ),
     );
   }
 }
@@ -916,10 +919,10 @@ class _PlayPausePillButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: Colors.white,
+      color: context.textPrimary,
       shape: const CircleBorder(),
       elevation: 2,
-      shadowColor: Colors.black.withValues(alpha: 0.45),
+      shadowColor: Colors.black.withValues(alpha: context.isDark ? 0.45 : 0.08),
       child: InkWell(
         onTap: onTap,
         customBorder: const CircleBorder(),
@@ -928,17 +931,17 @@ class _PlayPausePillButton extends StatelessWidget {
           height: size,
           child: Center(
             child: isLoading
-                ? const SizedBox(
+                ? SizedBox(
                     width: 16,
                     height: 16,
                     child: CircularProgressIndicator(
                       strokeWidth: 2,
-                      color: Color(0xFF141226),
+                      color: context.surfaceColor,
                     ),
                   )
                 : MorphingPlayPauseIcon(
                     isPlaying: isPlaying,
-                    color: const Color(0xFF121022),
+                    color: context.surfaceAlt,
                     size: size * 0.62,
                   ),
           ),
@@ -968,9 +971,9 @@ class _QueueIconButton extends StatelessWidget {
       icon: Stack(
         clipBehavior: Clip.none,
         children: [
-          const Icon(
+          Icon(
             Icons.queue_music_rounded,
-            color: Colors.white70,
+            color: context.textSecondary,
           ),
           if (queueCount > 1)
             Positioned(
@@ -979,13 +982,13 @@ class _QueueIconButton extends StatelessWidget {
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 3.5, vertical: 0.5),
                 decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.90),
+                  color: context.textPrimary,
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Text(
                   queueCount > 9 ? '9+' : '$queueCount',
-                  style: const TextStyle(
-                    color: Color(0xFF0A0A0D),
+                  style: TextStyle(
+                    color: context.chipSelectedFg,
                     fontSize: 8.5,
                     fontWeight: FontWeight.w800,
                   ),

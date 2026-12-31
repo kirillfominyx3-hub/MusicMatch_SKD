@@ -28,7 +28,7 @@ Future<void> showAddToPlaylistSheet(
   await showModalBottomSheet(
     context: context,
     useRootNavigator: true,
-    backgroundColor: const Color(0xFF141419),
+    backgroundColor: context.surfaceColor,
     isScrollControlled: true,
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
@@ -49,7 +49,7 @@ Future<void> showAddToPlaylistSheet(
                     height: 4,
                     margin: const EdgeInsets.only(bottom: 14),
                     decoration: BoxDecoration(
-                      color: Colors.white24,
+                      color: context.borderStrong,
                       borderRadius: BorderRadius.circular(2),
                     ),
                   ),
@@ -57,10 +57,10 @@ Future<void> showAddToPlaylistSheet(
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    const Text(
+                    Text(
                       'Добавить в плейлист',
                       style: TextStyle(
-                        color: Colors.white,
+                        color: context.textPrimary,
                         fontSize: 17,
                         fontWeight: FontWeight.bold,
                       ),
@@ -86,21 +86,21 @@ Future<void> showAddToPlaylistSheet(
                           }
                         }
                       },
-                      icon: const Icon(Icons.add, size: 18, color: Colors.white),
-                      label: const Text(
+                      icon: Icon(Icons.add, size: 18, color: context.textPrimary),
+                      label: Text(
                         'Новый',
-                        style: TextStyle(color: Colors.white),
+                        style: TextStyle(color: context.textPrimary),
                       ),
                     ),
                   ],
                 ),
                 const SizedBox(height: 8),
                 if (plState.playlists.isEmpty)
-                  const Padding(
+                  Padding(
                     padding: EdgeInsets.symmetric(vertical: 20),
                     child: Text(
                       'У вас пока нет плейлистов. Нажмите «+ Новый», чтобы создать первый и сразу добавить трек.',
-                      style: TextStyle(color: Colors.white54, fontSize: 13),
+                      style: TextStyle(color: context.textMuted, fontSize: 13),
                     ),
                   )
                 else
@@ -123,19 +123,19 @@ Future<void> showAddToPlaylistSheet(
                               ),
                               borderRadius: BorderRadius.circular(10),
                             ),
-                            child: const Icon(Icons.queue_music, color: Colors.white, size: 20),
+                            child: Icon(Icons.queue_music, color: context.textPrimary, size: 20),
                           ),
                           title: Text(
                             pl.name,
-                            style: const TextStyle(color: Colors.white, fontSize: 14),
+                            style: TextStyle(color: context.textPrimary, fontSize: 14),
                           ),
                           subtitle: Text(
                             '${pl.trackCount} треков',
-                            style: const TextStyle(color: Colors.white54, fontSize: 12),
+                            style: TextStyle(color: context.textMuted, fontSize: 12),
                           ),
                           trailing: alreadyIn
-                              ? const Icon(Icons.check_circle, color: Color(0xFF34D399))
-                              : const Icon(Icons.add_circle_outline, color: Colors.white70),
+                              ? Icon(Icons.check_circle, color: Color(0xFF34D399))
+                              : Icon(Icons.add_circle_outline, color: context.textSecondary),
                           onTap: () async {
                             final ok = await cRef
                                 .read(playlistsProvider.notifier)
@@ -204,10 +204,10 @@ Future<Playlist?> showPlaylistEditorDialog(
             constraints: const BoxConstraints(maxWidth: 460),
             child: Container(
               decoration: BoxDecoration(
-                color: const Color(0xFF111116),
+                color: context.surfaceColor,
                 borderRadius: BorderRadius.circular(22),
                 border: Border.all(
-                  color: Colors.white.withValues(alpha: 0.09),
+                  color: context.borderColor,
                 ),
                 boxShadow: [
                   BoxShadow(
@@ -235,8 +235,8 @@ Future<Playlist?> showPlaylistEditorDialog(
                                 existing == null
                                     ? 'Новый плейлист'
                                     : 'Редактировать плейлист',
-                                style: const TextStyle(
-                                  color: Colors.white,
+                                style: TextStyle(
+                                  color: context.textPrimary,
                                   fontSize: 18,
                                   fontWeight: FontWeight.w700,
                                   letterSpacing: -0.3,
@@ -248,7 +248,7 @@ Future<Playlist?> showPlaylistEditorDialog(
                                     ? 'Соберите свою коллекцию треков'
                                     : 'Обновите название, описание и оформление',
                                 style: TextStyle(
-                                  color: Colors.white.withValues(alpha: 0.50),
+                                  color: context.textMuted,
                                   fontSize: 12.5,
                                 ),
                               ),
@@ -258,9 +258,9 @@ Future<Playlist?> showPlaylistEditorDialog(
                         IconButton(
                           tooltip: 'Закрыть',
                           onPressed: saving ? null : () => Navigator.pop(ctx, null),
-                          icon: const Icon(
+                          icon: Icon(
                             Icons.close_rounded,
-                            color: Colors.white54,
+                            color: context.textMuted,
                             size: 20,
                           ),
                           visualDensity: VisualDensity.compact,
@@ -275,10 +275,10 @@ Future<Playlist?> showPlaylistEditorDialog(
                       curve: Curves.easeOutCubic,
                       padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
-                        color: const Color(0xFF17171D),
+                        color: context.surfaceAlt,
                         borderRadius: BorderRadius.circular(14),
                         border: Border.all(
-                          color: Colors.white.withValues(alpha: 0.07),
+                          color: context.borderColor,
                         ),
                       ),
                       child: Row(
@@ -298,9 +298,9 @@ Future<Playlist?> showPlaylistEditorDialog(
                                 ],
                               ),
                             ),
-                            child: const Icon(
+                            child: Icon(
                               Icons.queue_music_rounded,
-                              color: Colors.white,
+                              color: context.textPrimary,
                               size: 28,
                             ),
                           ),
@@ -314,7 +314,7 @@ Future<Playlist?> showPlaylistEditorDialog(
                                       ? 'ПРЕВЬЮ ОБЛОЖКИ'
                                       : '${existing.trackCount} ТРЕКОВ',
                                   style: TextStyle(
-                                    color: Colors.white.withValues(alpha: 0.42),
+                                    color: context.textMuted,
                                     fontSize: 9.5,
                                     fontWeight: FontWeight.w700,
                                     letterSpacing: 1.0,
@@ -327,7 +327,7 @@ Future<Playlist?> showPlaylistEditorDialog(
                                   overflow: TextOverflow.ellipsis,
                                   style: TextStyle(
                                     color: nameCtrl.text.trim().isEmpty
-                                        ? Colors.white54
+                                        ? context.textMuted
                                         : Colors.white,
                                     fontSize: 15,
                                     fontWeight: FontWeight.w700,
@@ -342,7 +342,7 @@ Future<Playlist?> showPlaylistEditorDialog(
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: TextStyle(
-                                    color: Colors.white.withValues(alpha: 0.48),
+                                    color: context.textMuted,
                                     fontSize: 12,
                                   ),
                                 ),
@@ -358,7 +358,7 @@ Future<Playlist?> showPlaylistEditorDialog(
                     Text(
                       'Название',
                       style: TextStyle(
-                        color: Colors.white.withValues(alpha: 0.70),
+                        color: context.textSecondary,
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
                       ),
@@ -369,7 +369,7 @@ Future<Playlist?> showPlaylistEditorDialog(
                       autofocus: true,
                       maxLength: 48,
                       enabled: !saving,
-                      style: const TextStyle(color: Colors.white, fontSize: 14),
+                      style: TextStyle(color: context.textPrimary, fontSize: 14),
                       onChanged: (_) => setDialogState(() {
                         if (nameError != null && nameCtrl.text.trim().isNotEmpty) {
                           nameError = null;
@@ -377,14 +377,14 @@ Future<Playlist?> showPlaylistEditorDialog(
                       }),
                       decoration: InputDecoration(
                         hintText: 'Например: Ночная дорога',
-                        hintStyle: const TextStyle(color: Colors.white30),
+                        hintStyle: TextStyle(color: context.textMuted),
                         errorText: nameError,
                         counterStyle: TextStyle(
-                          color: Colors.white.withValues(alpha: 0.35),
+                          color: context.textMuted,
                           fontSize: 10.5,
                         ),
                         filled: true,
-                        fillColor: const Color(0xFF0B0B0F),
+                        fillColor: context.bgColor,
                         contentPadding: const EdgeInsets.symmetric(
                           horizontal: 13,
                           vertical: 12,
@@ -392,13 +392,13 @@ Future<Playlist?> showPlaylistEditorDialog(
                         enabledBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(12),
                           borderSide: BorderSide(
-                            color: Colors.white.withValues(alpha: 0.10),
+                            color: context.borderColor,
                           ),
                         ),
                         focusedBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(12),
                           borderSide: BorderSide(
-                            color: Colors.white.withValues(alpha: 0.42),
+                            color: context.textMuted,
                           ),
                         ),
                       ),
@@ -409,7 +409,7 @@ Future<Playlist?> showPlaylistEditorDialog(
                     Text(
                       'Описание (необязательно)',
                       style: TextStyle(
-                        color: Colors.white.withValues(alpha: 0.70),
+                        color: context.textSecondary,
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
                       ),
@@ -420,17 +420,17 @@ Future<Playlist?> showPlaylistEditorDialog(
                       maxLines: 2,
                       maxLength: 140,
                       enabled: !saving,
-                      style: const TextStyle(color: Colors.white, fontSize: 13),
+                      style: TextStyle(color: context.textPrimary, fontSize: 13),
                       onChanged: (_) => setDialogState(() {}),
                       decoration: InputDecoration(
                         hintText: 'О чём этот плейлист или под какое настроение...',
-                        hintStyle: const TextStyle(color: Colors.white30),
+                        hintStyle: TextStyle(color: context.textMuted),
                         counterStyle: TextStyle(
-                          color: Colors.white.withValues(alpha: 0.35),
+                          color: context.textMuted,
                           fontSize: 10.5,
                         ),
                         filled: true,
-                        fillColor: const Color(0xFF0B0B0F),
+                        fillColor: context.bgColor,
                         contentPadding: const EdgeInsets.symmetric(
                           horizontal: 13,
                           vertical: 11,
@@ -438,13 +438,13 @@ Future<Playlist?> showPlaylistEditorDialog(
                         enabledBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(12),
                           borderSide: BorderSide(
-                            color: Colors.white.withValues(alpha: 0.10),
+                            color: context.borderColor,
                           ),
                         ),
                         focusedBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(12),
                           borderSide: BorderSide(
-                            color: Colors.white.withValues(alpha: 0.42),
+                            color: context.textMuted,
                           ),
                         ),
                       ),
@@ -455,7 +455,7 @@ Future<Playlist?> showPlaylistEditorDialog(
                       Text(
                         'Быстрые идеи',
                         style: TextStyle(
-                          color: Colors.white.withValues(alpha: 0.70),
+                          color: context.textSecondary,
                           fontSize: 12,
                           fontWeight: FontWeight.w600,
                         ),
@@ -482,16 +482,16 @@ Future<Playlist?> showPlaylistEditorDialog(
                                   vertical: 6,
                                 ),
                                 decoration: BoxDecoration(
-                                  color: const Color(0xFF18181F),
+                                  color: context.surfaceAlt,
                                   borderRadius: BorderRadius.circular(9),
                                   border: Border.all(
-                                    color: Colors.white.withValues(alpha: 0.08),
+                                    color: context.borderColor,
                                   ),
                                 ),
                                 child: Text(
                                   tpl.$1,
                                   style: TextStyle(
-                                    color: Colors.white.withValues(alpha: 0.80),
+                                    color: context.textPrimary,
                                     fontSize: 11.5,
                                     fontWeight: FontWeight.w500,
                                   ),
@@ -506,7 +506,7 @@ Future<Playlist?> showPlaylistEditorDialog(
                     Text(
                       'Цвет обложки',
                       style: TextStyle(
-                        color: Colors.white.withValues(alpha: 0.70),
+                        color: context.textSecondary,
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
                       ),
@@ -532,16 +532,16 @@ Future<Playlist?> showPlaylistEditorDialog(
                               shape: BoxShape.circle,
                               border: Border.all(
                                 color: isSelected
-                                    ? Colors.white
-                                    : Colors.white.withValues(alpha: 0.14),
+                                    ? context.textPrimary
+                                    : context.borderStrong,
                                 width: isSelected ? 2.5 : 1,
                               ),
                             ),
                             child: isSelected
-                                ? const Icon(
+                                ? Icon(
                                     Icons.check_rounded,
                                     size: 16,
-                                    color: Colors.white,
+                                    color: context.textPrimary,
                                   )
                                 : null,
                           ),
@@ -561,9 +561,9 @@ Future<Playlist?> showPlaylistEditorDialog(
                                   ? null
                                   : () => Navigator.pop(ctx, null),
                               style: OutlinedButton.styleFrom(
-                                foregroundColor: Colors.white70,
+                                foregroundColor: context.textSecondary,
                                 side: BorderSide(
-                                  color: Colors.white.withValues(alpha: 0.14),
+                                  color: context.borderStrong,
                                 ),
                                 shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(12),
@@ -583,9 +583,9 @@ Future<Playlist?> showPlaylistEditorDialog(
                             height: 44,
                             child: ElevatedButton(
                               style: ElevatedButton.styleFrom(
-                                backgroundColor: Colors.white,
-                                foregroundColor: const Color(0xFF0A0A0D),
-                                disabledBackgroundColor: Colors.white24,
+                                backgroundColor: context.chipSelectedBg,
+                                foregroundColor: context.chipSelectedFg,
+                                disabledBackgroundColor: context.borderStrong,
                                 elevation: 0,
                                 shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(12),
@@ -639,19 +639,19 @@ Future<Playlist?> showPlaylistEditorDialog(
                                       }
                                     },
                               child: saving
-                                  ? const SizedBox(
+                                  ? SizedBox(
                                       width: 18,
                                       height: 18,
                                       child: CircularProgressIndicator(
                                         strokeWidth: 2,
-                                        color: Color(0xFF0A0A0D),
+                                        color: context.chipSelectedFg,
                                       ),
                                     )
                                   : Text(
                                       existing == null
                                           ? 'Создать плейлист'
                                           : 'Сохранить',
-                                      style: const TextStyle(
+                                      style: TextStyle(
                                         fontWeight: FontWeight.w700,
                                       ),
                                     ),
@@ -683,16 +683,16 @@ Future<void> showImportVKPlaylistDialog(BuildContext context, WidgetRef ref) asy
       barrierDismissible: !isLoading,
       builder: (ctx) => StatefulBuilder(
       builder: (ctx, setDlgState) => AlertDialog(
-        backgroundColor: const Color(0xFF18162A),
+        backgroundColor: context.surfaceColor,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: const Row(
+        title: Row(
           children: [
             Icon(Icons.download_rounded, color: Color(0xFF60A5FA), size: 22),
             SizedBox(width: 8),
             Expanded(
               child: Text(
                 'Импорт из VK Музыки',
-                style: TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.bold),
+                style: TextStyle(color: context.textPrimary, fontSize: 17, fontWeight: FontWeight.bold),
               ),
             ),
           ],
@@ -702,22 +702,22 @@ Future<void> showImportVKPlaylistDialog(BuildContext context, WidgetRef ref) asy
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
+              Text(
                 'Вставьте публичную ссылку на плейлист, альбом или трек VK (vk.com / vk.ru):',
-                style: TextStyle(color: Colors.white70, fontSize: 12.5),
+                style: TextStyle(color: context.textSecondary, fontSize: 12.5),
               ),
               const SizedBox(height: 10),
               TextField(
                 controller: urlCtrl,
                 enabled: !isLoading,
-                style: const TextStyle(color: Colors.white, fontSize: 13),
-                decoration: const InputDecoration(
+                style: TextStyle(color: context.textPrimary, fontSize: 13),
+                decoration: InputDecoration(
                   labelText: 'Ссылка VK Музыки',
                   hintText: 'https://vk.com/music/playlist/...',
-                  labelStyle: TextStyle(color: Colors.white60),
-                  hintStyle: TextStyle(color: Colors.white24),
+                  labelStyle: TextStyle(color: context.textSecondary),
+                  hintStyle: TextStyle(color: context.borderStrong),
                   enabledBorder: UnderlineInputBorder(
-                    borderSide: BorderSide(color: Colors.white24),
+                    borderSide: BorderSide(color: context.borderStrong),
                   ),
                 ),
               ),
@@ -725,14 +725,14 @@ Future<void> showImportVKPlaylistDialog(BuildContext context, WidgetRef ref) asy
               TextField(
                 controller: nameCtrl,
                 enabled: !isLoading,
-                style: const TextStyle(color: Colors.white, fontSize: 13),
-                decoration: const InputDecoration(
+                style: TextStyle(color: context.textPrimary, fontSize: 13),
+                decoration: InputDecoration(
                   labelText: 'Название плейлиста (опционально)',
                   hintText: 'Возьмём из VK автоматически',
-                  labelStyle: TextStyle(color: Colors.white60),
-                  hintStyle: TextStyle(color: Colors.white24),
+                  labelStyle: TextStyle(color: context.textSecondary),
+                  hintStyle: TextStyle(color: context.borderStrong),
                   enabledBorder: UnderlineInputBorder(
-                    borderSide: BorderSide(color: Colors.white24),
+                    borderSide: BorderSide(color: context.borderStrong),
                   ),
                 ),
               ),
@@ -740,12 +740,12 @@ Future<void> showImportVKPlaylistDialog(BuildContext context, WidgetRef ref) asy
                 const SizedBox(height: 10),
                 Text(
                   errorMsg!,
-                  style: const TextStyle(color: Colors.redAccent, fontSize: 12),
+                  style: TextStyle(color: Colors.redAccent, fontSize: 12),
                 ),
               ],
               if (isLoading) ...[
                 const SizedBox(height: 14),
-                const Row(
+                Row(
                   children: [
                     SizedBox(
                       width: 16,
@@ -756,7 +756,7 @@ Future<void> showImportVKPlaylistDialog(BuildContext context, WidgetRef ref) asy
                     Expanded(
                       child: Text(
                         'Загружаем и подбираем треки...',
-                        style: TextStyle(color: Colors.white70, fontSize: 12),
+                        style: TextStyle(color: context.textSecondary, fontSize: 12),
                       ),
                     ),
                   ],
@@ -768,7 +768,7 @@ Future<void> showImportVKPlaylistDialog(BuildContext context, WidgetRef ref) asy
         actions: [
           TextButton(
             onPressed: isLoading ? null : () => Navigator.pop(ctx),
-            child: const Text('Отмена', style: TextStyle(color: Colors.white54)),
+            child: Text('Отмена', style: TextStyle(color: context.textMuted)),
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(

@@ -1,3 +1,4 @@
+import '../../../core/presentation/app_colors.dart';
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -59,7 +60,7 @@ class ChatRichContentView extends ConsumerWidget {
           if (payload.kind != 'text') const SizedBox(height: 6),
           SelectableText(
             payload.text,
-            style: const TextStyle(color: Colors.white, fontSize: 13.5),
+            style: TextStyle(color: context.textPrimary, fontSize: 13.5),
           ),
         ],
       ],
@@ -67,11 +68,11 @@ class ChatRichContentView extends ConsumerWidget {
   }
 
   Widget _buildReplyQuote(ChatReplyRef reply) {
-    return Container(
+    return Builder(builder: (context) => Container(
       margin: const EdgeInsets.only(bottom: 6),
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
       decoration: BoxDecoration(
-        color: Colors.black.withOpacity(0.22),
+        color: context.hoverBg,
         borderRadius: BorderRadius.circular(8),
         border: const Border(
           left: BorderSide(color: Color(0xFF00E5FF), width: 2.5),
@@ -83,7 +84,7 @@ class ChatRichContentView extends ConsumerWidget {
           if (reply.senderName.isNotEmpty)
             Text(
               reply.senderName,
-              style: const TextStyle(
+              style: TextStyle(
                 color: Color(0xFF00E5FF),
                 fontSize: 11,
                 fontWeight: FontWeight.w600,
@@ -91,12 +92,13 @@ class ChatRichContentView extends ConsumerWidget {
             ),
           Text(
             reply.preview,
-            style: const TextStyle(color: Colors.white70, fontSize: 11.5),
+            style: TextStyle(color: context.textSecondary, fontSize: 11.5),
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
           ),
         ],
       ),
+    ),
     );
   }
 
@@ -115,9 +117,9 @@ class ChatRichContentView extends ConsumerWidget {
     return Container(
       padding: const EdgeInsets.all(8),
       decoration: BoxDecoration(
-        color: Colors.black.withOpacity(0.24),
+        color: context.hoverBg,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.white.withOpacity(0.12)),
+        border: Border.all(color: context.borderStrong),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -141,8 +143,8 @@ class ChatRichContentView extends ConsumerWidget {
               children: [
                 Text(
                   track.title,
-                  style: const TextStyle(
-                    color: Colors.white,
+                  style: TextStyle(
+                    color: context.textPrimary,
                     fontSize: 13,
                     fontWeight: FontWeight.w600,
                   ),
@@ -151,7 +153,7 @@ class ChatRichContentView extends ConsumerWidget {
                 ),
                 Text(
                   track.artist,
-                  style: const TextStyle(color: Colors.white70, fontSize: 11),
+                  style: TextStyle(color: context.textSecondary, fontSize: 11),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
@@ -181,7 +183,7 @@ class ChatRichContentView extends ConsumerWidget {
             constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
             icon: Icon(
               isLiked ? Icons.favorite : Icons.favorite_border,
-              color: isLiked ? Colors.pinkAccent : Colors.white70,
+              color: isLiked ? Colors.pinkAccent : context.textSecondary,
             ),
             onPressed: () =>
                 ref.read(likedTracksProvider.notifier).toggleLike(track),
@@ -190,7 +192,7 @@ class ChatRichContentView extends ConsumerWidget {
             iconSize: 18,
             padding: EdgeInsets.zero,
             constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
-            icon: const Icon(Icons.download_outlined, color: Colors.white70),
+            icon: Icon(Icons.download_outlined, color: context.textSecondary),
             onPressed: () => downloadTrack(context, ref, track),
           ),
         ],
@@ -198,12 +200,12 @@ class ChatRichContentView extends ConsumerWidget {
     );
   }
 
-  Widget _trackPlaceholder() => Container(
+  Widget _trackPlaceholder() => Builder(builder: (context) => Container(
         width: 46,
         height: 46,
-        color: const Color(0xFF282838),
-        child: const Icon(Icons.music_note, color: Color(0xFF7C4DFF)),
-      );
+        color: context.surfaceAlt,
+        child: Icon(Icons.music_note, color: Color(0xFF7C4DFF)),
+      ));
 
   Widget _buildProfileCard(
     BuildContext context,
@@ -239,7 +241,7 @@ class ChatRichContentView extends ConsumerWidget {
       child: Container(
         padding: const EdgeInsets.all(10),
         decoration: BoxDecoration(
-          color: Colors.black.withOpacity(0.24),
+          color: context.hoverBg,
           borderRadius: BorderRadius.circular(12),
           border: Border.all(color: const Color(0xFF00E5FF).withOpacity(0.35)),
         ),
@@ -259,7 +261,7 @@ class ChatRichContentView extends ConsumerWidget {
                           displayName.isNotEmpty
                               ? displayName[0].toUpperCase()
                               : '?',
-                          style: const TextStyle(color: Colors.white),
+                          style: TextStyle(color: context.textPrimary),
                         )
                       : null,
                 ),
@@ -278,8 +280,8 @@ class ChatRichContentView extends ConsumerWidget {
                       ),
                       Text(
                         age > 0 ? '$displayName, $age' : displayName,
-                        style: const TextStyle(
-                          color: Colors.white,
+                        style: TextStyle(
+                          color: context.textPrimary,
                           fontSize: 14,
                           fontWeight: FontWeight.bold,
                         ),
@@ -289,8 +291,8 @@ class ChatRichContentView extends ConsumerWidget {
                       if (city.isNotEmpty)
                         Text(
                           city,
-                          style: const TextStyle(
-                              color: Colors.white60, fontSize: 11),
+                          style: TextStyle(
+                              color: context.textSecondary, fontSize: 11),
                         ),
                     ],
                   ),
@@ -301,7 +303,7 @@ class ChatRichContentView extends ConsumerWidget {
               const SizedBox(height: 6),
               Text(
                 '🎯 $goal',
-                style: const TextStyle(color: Colors.white70, fontSize: 12),
+                style: TextStyle(color: context.textSecondary, fontSize: 12),
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
               ),
@@ -310,7 +312,7 @@ class ChatRichContentView extends ConsumerWidget {
               const SizedBox(height: 4),
               Text(
                 '🎧 $genres',
-                style: const TextStyle(color: Colors.white60, fontSize: 11),
+                style: TextStyle(color: context.textSecondary, fontSize: 11),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
               ),
@@ -342,8 +344,8 @@ class ChatRichContentView extends ConsumerWidget {
     final e2eKey = attachment['e2e_key']?.toString() ?? '';
 
     if (fullUrl.isEmpty) {
-      return const Text('📷 Изображение недоступно',
-          style: TextStyle(color: Colors.white54));
+      return Text('📷 Изображение недоступно',
+          style: TextStyle(color: context.textMuted));
     }
 
     if (isE2E && e2eKey.isNotEmpty) {
@@ -374,14 +376,14 @@ class ChatRichContentView extends ConsumerWidget {
                 child: Row(
                   children: [
                     IconButton(
-                      icon: const Icon(Icons.download, color: Colors.white),
+                      icon: Icon(Icons.download, color: context.textPrimary),
                       onPressed: () {
                         final sep = fullUrl.contains('?') ? '&' : '?';
                         triggerFileDownload('${fullUrl}${sep}download=1', name);
                       },
                     ),
                     IconButton(
-                      icon: const Icon(Icons.close, color: Colors.white),
+                      icon: Icon(Icons.close, color: context.textPrimary),
                       onPressed: () => Navigator.pop(dCtx),
                     ),
                   ],
@@ -401,7 +403,7 @@ class ChatRichContentView extends ConsumerWidget {
           placeholder: (_, __) => Container(
             width: 220,
             height: 140,
-            color: Colors.white10,
+            color: context.borderColor,
             child: const Center(
               child: CircularProgressIndicator(strokeWidth: 2),
             ),
@@ -409,9 +411,9 @@ class ChatRichContentView extends ConsumerWidget {
           errorWidget: (_, __, ___) => Container(
             width: 220,
             height: 80,
-            color: Colors.white10,
-            child: const Center(
-              child: Icon(Icons.broken_image, color: Colors.white38),
+            color: context.borderColor,
+            child: Center(
+              child: Icon(Icons.broken_image, color: context.textMuted),
             ),
           ),
         ),
@@ -450,9 +452,9 @@ class ChatRichContentView extends ConsumerWidget {
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
           decoration: BoxDecoration(
-            color: Colors.black.withOpacity(0.24),
+            color: context.hoverBg,
             borderRadius: BorderRadius.circular(10),
-            border: Border.all(color: Colors.white.withOpacity(0.14)),
+            border: Border.all(color: context.borderStrong),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
@@ -463,7 +465,7 @@ class ChatRichContentView extends ConsumerWidget {
                   color: const Color(0xFF00E5FF).withOpacity(0.18),
                   borderRadius: BorderRadius.circular(8),
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.insert_drive_file_outlined,
                   color: Color(0xFF00E5FF),
                   size: 20,
@@ -476,8 +478,8 @@ class ChatRichContentView extends ConsumerWidget {
                   children: [
                     Text(
                       name,
-                      style: const TextStyle(
-                        color: Colors.white,
+                      style: TextStyle(
+                        color: context.textPrimary,
                         fontSize: 13,
                         fontWeight: FontWeight.w500,
                       ),
@@ -488,7 +490,7 @@ class ChatRichContentView extends ConsumerWidget {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         if (isE2E) ...[
-                          const Icon(
+                          Icon(
                             Icons.lock_outline,
                             size: 11,
                             color: Color(0xFF10B981),
@@ -498,8 +500,8 @@ class ChatRichContentView extends ConsumerWidget {
                         if (size > 0)
                           Text(
                             ChatRichPayload.formatBytes(size),
-                            style: const TextStyle(
-                              color: Colors.white60,
+                            style: TextStyle(
+                              color: context.textSecondary,
                               fontSize: 11,
                             ),
                           ),
@@ -509,7 +511,7 @@ class ChatRichContentView extends ConsumerWidget {
                 ),
               ),
               const SizedBox(width: 8),
-              const Icon(Icons.download_outlined, color: Color(0xFF00E5FF), size: 20),
+              Icon(Icons.download_outlined, color: Color(0xFF00E5FF), size: 20),
             ],
           ),
         ),
@@ -576,8 +578,8 @@ class ChatRichContentView extends ConsumerWidget {
                   children: [
                     Text(
                       name,
-                      style: const TextStyle(
-                        color: Colors.white,
+                      style: TextStyle(
+                        color: context.textPrimary,
                         fontSize: 13.5,
                         fontWeight: FontWeight.bold,
                       ),
@@ -597,7 +599,7 @@ class ChatRichContentView extends ConsumerWidget {
             const SizedBox(height: 6),
             Text(
               description,
-              style: const TextStyle(color: Colors.white70, fontSize: 11.5),
+              style: TextStyle(color: context.textSecondary, fontSize: 11.5),
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
             ),
@@ -609,12 +611,12 @@ class ChatRichContentView extends ConsumerWidget {
                     padding: const EdgeInsets.only(bottom: 3),
                     child: Row(
                       children: [
-                        const Icon(Icons.music_note, size: 12, color: Colors.white54),
+                        Icon(Icons.music_note, size: 12, color: context.textMuted),
                         const SizedBox(width: 5),
                         Expanded(
                           child: Text(
                             '${t.artist} — ${t.title}',
-                            style: const TextStyle(color: Colors.white70, fontSize: 11.5),
+                            style: TextStyle(color: context.textSecondary, fontSize: 11.5),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                           ),
@@ -626,7 +628,7 @@ class ChatRichContentView extends ConsumerWidget {
             if (tracks.length > 4)
               Text(
                 '+ ещё ${tracks.length - 4}',
-                style: const TextStyle(color: Colors.white54, fontSize: 11),
+                style: TextStyle(color: context.textMuted, fontSize: 11),
               ),
           ],
           const SizedBox(height: 10),
@@ -647,13 +649,13 @@ class ChatRichContentView extends ConsumerWidget {
                     ref.read(playerProvider.notifier).play(tracks.first, queue: tracks);
                     AppToast.info(context, 'Запускаем «$name»');
                   },
-                  icon: const Icon(Icons.play_arrow_rounded, size: 16),
+                  icon: Icon(Icons.play_arrow_rounded, size: 16),
                   label: const Text('Включить', style: TextStyle(fontSize: 11.5)),
                 ),
               OutlinedButton.icon(
                 style: OutlinedButton.styleFrom(
                   foregroundColor: Colors.white,
-                  side: BorderSide(color: Colors.white.withValues(alpha: 0.25)),
+                  side: BorderSide(color: context.borderStrong),
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                   minimumSize: Size.zero,
                   tapTargetSize: MaterialTapTargetSize.shrinkWrap,
@@ -662,7 +664,7 @@ class ChatRichContentView extends ConsumerWidget {
                   ref.read(playlistsProvider.notifier).refresh();
                   context.go('/playlists');
                 },
-                icon: const Icon(Icons.open_in_new_rounded, size: 14),
+                icon: Icon(Icons.open_in_new_rounded, size: 14),
                 label: const Text('Открыть', style: TextStyle(fontSize: 11.5)),
               ),
               if (tracks.isNotEmpty)
@@ -670,7 +672,7 @@ class ChatRichContentView extends ConsumerWidget {
                   tooltip: 'Включить в Discord',
                   padding: const EdgeInsets.all(5),
                   constraints: const BoxConstraints(),
-                  icon: const Icon(Icons.headset_mic_rounded, size: 18, color: Color(0xFF5865F2)),
+                  icon: Icon(Icons.headset_mic_rounded, size: 18, color: Color(0xFF5865F2)),
                   onPressed: () => ref
                       .read(discordServiceProvider)
                       .playPlaylistWithUi(context, ref, name, tracks),
@@ -680,7 +682,7 @@ class ChatRichContentView extends ConsumerWidget {
                   tooltip: 'Отправить в Telegram',
                   padding: const EdgeInsets.all(5),
                   constraints: const BoxConstraints(),
-                  icon: const Icon(Icons.send_rounded, size: 17, color: Color(0xFF29B6F6)),
+                  icon: Icon(Icons.send_rounded, size: 17, color: Color(0xFF29B6F6)),
                   onPressed: () => ref
                       .read(telegramServiceProvider)
                       .sendPlaylistToTelegram(context, ref, name: name, tracks: tracks),
@@ -772,8 +774,8 @@ class ChatRichContentView extends ConsumerWidget {
             Flexible(
               child: Text(
                 label,
-                style: const TextStyle(
-                  color: Colors.white,
+                style: TextStyle(
+                  color: context.textPrimary,
                   fontSize: 12.5,
                   fontWeight: FontWeight.w600,
                 ),

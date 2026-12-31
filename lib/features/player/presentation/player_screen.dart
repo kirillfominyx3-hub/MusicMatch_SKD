@@ -1,3 +1,4 @@
+import '../../../core/presentation/app_colors.dart';
 // ============================================================
 // ПОЛНОЭКРАННЫЙ ПЛЕЕР (Apple Music / Spotify / Tidal style)
 // ============================================================
@@ -44,15 +45,15 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
 
     if (track == null) {
       return Scaffold(
-        backgroundColor: const Color(0xFF0A0914),
+        backgroundColor: context.bgColor,
         appBar: AppBar(
           backgroundColor: Colors.transparent,
           elevation: 0,
         ),
-        body: const Center(
+        body: Center(
           child: Text(
             'Ничего не играет',
-            style: TextStyle(color: Colors.white60, fontSize: 15),
+            style: TextStyle(color: context.textSecondary, fontSize: 15),
           ),
         ),
       );
@@ -65,7 +66,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
 
     return PlayerKeyboardHandler(
       child: Scaffold(
-        backgroundColor: const Color(0xFF090714),
+        backgroundColor: context.bgColor,
         extendBodyBehindAppBar: true,
         appBar: AppBar(
           backgroundColor: Colors.transparent,
@@ -73,10 +74,10 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
           scrolledUnderElevation: 0,
           centerTitle: true,
           leading: IconButton(
-            icon: const Icon(
+            icon: Icon(
               Icons.keyboard_arrow_down_rounded,
               size: 32,
-              color: Colors.white,
+              color: context.textPrimary,
             ),
             tooltip: 'Свернуть',
             onPressed: () => Navigator.of(context).pop(),
@@ -84,13 +85,13 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
           title: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Text(
+              Text(
                 'СЕЙЧАС ИГРАЕТ',
                 style: TextStyle(
                   fontSize: 10,
                   fontWeight: FontWeight.w700,
                   letterSpacing: 1.4,
-                  color: Colors.white54,
+                  color: context.textMuted,
                 ),
               ),
               const SizedBox(height: 3),
@@ -130,7 +131,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
           ),
           actions: [
             IconButton(
-              icon: const Icon(Icons.more_horiz_rounded, color: Colors.white),
+              icon: Icon(Icons.more_horiz_rounded, color: context.textPrimary),
               tooltip: 'Ещё',
               onPressed: () => showTrackOptionsSheet(context, ref, track),
             ),
@@ -175,11 +176,11 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
                                 child: Container(
                                   height: 540,
                                   decoration: BoxDecoration(
-                                    color: Colors.white.withValues(alpha: 0.05),
+                                    color: context.hoverBg,
                                     borderRadius: BorderRadius.circular(24),
                                     border: Border.all(
                                       color:
-                                          Colors.white.withValues(alpha: 0.10),
+                                          context.borderColor,
                                     ),
                                   ),
                                   child: ClipRRect(
@@ -323,8 +324,8 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
                 children: [
                   Text(
                     track.title,
-                    style: const TextStyle(
-                      color: Colors.white,
+                    style: TextStyle(
+                      color: context.textPrimary,
                       fontSize: 21,
                       fontWeight: FontWeight.w800,
                       letterSpacing: -0.3,
@@ -336,7 +337,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
                   Text(
                     track.artist,
                     style: TextStyle(
-                      color: Colors.white.withValues(alpha: 0.68),
+                      color: context.textSecondary,
                       fontSize: 15,
                       fontWeight: FontWeight.w500,
                     ),
@@ -354,7 +355,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
                 );
                 return Container(
                   decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.08),
+                    color: context.borderColor,
                     shape: BoxShape.circle,
                   ),
                   child: AnimatedLikeButton(
@@ -397,10 +398,10 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
                     ),
                     overlayShape:
                         const RoundSliderOverlayShape(overlayRadius: 15),
-                    thumbColor: Colors.white,
-                    activeTrackColor: Colors.white,
-                    inactiveTrackColor: Colors.white.withValues(alpha: 0.18),
-                    overlayColor: Colors.white.withValues(alpha: 0.16),
+                    thumbColor: context.textPrimary,
+                    activeTrackColor: context.textPrimary,
+                    inactiveTrackColor: context.borderStrong,
+                    overlayColor: context.borderStrong,
                   ),
                   child: Slider(
                     value: eff,
@@ -425,7 +426,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
                       Text(
                         _formatDuration(dispPos),
                         style: TextStyle(
-                          color: Colors.white.withValues(alpha: 0.6),
+                          color: context.textSecondary,
                           fontSize: 11.5,
                           fontWeight: FontWeight.w500,
                           fontFeatures: const [FontFeature.tabularFigures()],
@@ -434,7 +435,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
                       Text(
                         _formatDuration(state.duration),
                         style: TextStyle(
-                          color: Colors.white.withValues(alpha: 0.6),
+                          color: context.textSecondary,
                           fontSize: 11.5,
                           fontWeight: FontWeight.w500,
                           fontFeatures: const [FontFeature.tabularFigures()],
@@ -465,7 +466,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
               icon: Icons.skip_previous_rounded,
               size: 38,
               buttonSize: 52,
-              color: Colors.white,
+              color: context.textPrimary,
               tooltip: 'Предыдущий',
               onPressed: () => ref.read(playerProvider.notifier).skipPrevious(),
             ),
@@ -477,7 +478,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
                 width: 68,
                 height: 68,
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: context.textPrimary,
                   shape: BoxShape.circle,
                   boxShadow: [
                     BoxShadow(
@@ -496,11 +497,11 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
                 ),
                 child: Center(
                   child: state.isLoading
-                      ? const SizedBox(
+                      ? SizedBox(
                           width: 26,
                           height: 26,
                           child: CircularProgressIndicator(
-                            color: Color(0xFF121022),
+                            color: context.surfaceColor,
                             strokeWidth: 2.6,
                           ),
                         )
@@ -508,7 +509,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
                           state.isPlaying
                               ? Icons.pause_rounded
                               : Icons.play_arrow_rounded,
-                          color: const Color(0xFF100E1E),
+                          color: context.surfaceAlt,
                           size: 38,
                         ),
                 ),
@@ -518,7 +519,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
               icon: Icons.skip_next_rounded,
               size: 38,
               buttonSize: 52,
-              color: Colors.white,
+              color: context.textPrimary,
               tooltip: 'Следующий',
               onPressed: () => ref.read(playerProvider.notifier).skipNext(),
             ),
@@ -552,8 +553,8 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
                           ? Icons.volume_down_rounded
                           : Icons.volume_up_rounded,
                   color: state.volume == 0
-                      ? Colors.white38
-                      : Colors.white.withValues(alpha: 0.85),
+                      ? context.textMuted
+                      : context.textPrimary,
                   size: 20,
                 ),
                 tooltip:
@@ -568,9 +569,9 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
                         const RoundSliderThumbShape(enabledThumbRadius: 5.5),
                     overlayShape:
                         const RoundSliderOverlayShape(overlayRadius: 12),
-                    thumbColor: Colors.white,
-                    activeTrackColor: Colors.white.withValues(alpha: 0.9),
-                    inactiveTrackColor: Colors.white.withValues(alpha: 0.16),
+                    thumbColor: context.textPrimary,
+                    activeTrackColor: context.textPrimary,
+                    inactiveTrackColor: context.borderStrong,
                   ),
                   child: Slider(
                     value: state.volume.clamp(0.0, 1.0),
@@ -583,8 +584,8 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
                 width: 38,
                 child: Text(
                   '${(state.volume * 100).round()}%',
-                  style: const TextStyle(
-                    color: Colors.white54,
+                  style: TextStyle(
+                    color: context.textMuted,
                     fontSize: 11,
                     fontFeatures: [FontFeature.tabularFigures()],
                   ),
@@ -697,16 +698,16 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
                     padding:
                         const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                     decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.08),
+                      color: context.borderColor,
                       borderRadius: BorderRadius.circular(12),
                       border: Border.all(
-                        color: Colors.white.withValues(alpha: 0.12),
+                        color: context.borderStrong,
                       ),
                     ),
                     child: Text(
                       g,
-                      style: const TextStyle(
-                        color: Colors.white70,
+                      style: TextStyle(
+                        color: context.textSecondary,
                         fontSize: 10.5,
                         fontWeight: FontWeight.w500,
                       ),
@@ -734,7 +735,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
           padding: const EdgeInsets.symmetric(vertical: 8),
           decoration: BoxDecoration(
             color: selected
-                ? Colors.white.withValues(alpha: 0.14)
+                ? context.selectedBg
                 : Colors.transparent,
             borderRadius: BorderRadius.circular(11),
           ),
@@ -744,13 +745,13 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
               Icon(
                 icon,
                 size: 16,
-                color: selected ? const Color(0xFF00E5FF) : Colors.white54,
+                color: selected ? const Color(0xFF00E5FF) : context.textMuted,
               ),
               const SizedBox(width: 6),
               Text(
                 label,
                 style: TextStyle(
-                  color: selected ? Colors.white : Colors.white60,
+                  color: selected ? context.textPrimary : context.textSecondary,
                   fontSize: 12.5,
                   fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
                 ),
@@ -814,7 +815,7 @@ class _PlayerAnimatedBackdrop extends StatelessWidget {
         fit: StackFit.expand,
         children: [
           // 1. Чистая глубокая тёмная подложка без цветных пятен
-          const ColoredBox(color: Color(0xFF0A0A0D)),
+          ColoredBox(color: context.bgColor),
 
           // 2. Размытая обложка текущего трека
           if (staticBlurredArtwork != null)
@@ -827,9 +828,9 @@ class _PlayerAnimatedBackdrop extends StatelessWidget {
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
                 colors: [
-                  const Color(0xFF0A0A0D).withValues(alpha: 0.36),
-                  const Color(0xFF0A0A0D).withValues(alpha: 0.56),
-                  const Color(0xFF08080B).withValues(alpha: 0.90),
+                  context.bgColor.withValues(alpha: 0.36),
+                  context.bgColor.withValues(alpha: 0.56),
+                  context.bgColor.withValues(alpha: 0.90),
                 ],
                 stops: const [0.0, 0.52, 1.0],
               ),
@@ -845,8 +846,8 @@ class _PlayerAnimatedBackdrop extends StatelessWidget {
                   radius: 1.18,
                   colors: [
                     Colors.transparent,
-                    const Color(0xFF08080B).withValues(alpha: 0.32),
-                    const Color(0xFF060608).withValues(alpha: 0.80),
+                    context.bgColor.withValues(alpha: 0.32),
+                    context.bgColor.withValues(alpha: 0.80),
                   ],
                   stops: const [0.42, 0.76, 1.0],
                 ),
@@ -903,13 +904,14 @@ class _HeroArtworkCard extends StatelessWidget {
   }
 
   Widget _fallback() {
-    return Container(
-      color: const Color(0xFF18181F),
-      child: const Icon(
+    return Builder(builder: (context) => Container(
+      color: context.surfaceAlt,
+      child: Icon(
         Icons.music_note_rounded,
-        color: Colors.white24,
+        color: context.borderStrong,
         size: 72,
       ),
+    ),
     );
   }
 }
@@ -928,9 +930,9 @@ class _ArtworkModeToggle extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(3),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.08),
+        color: context.borderColor,
         borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.10)),
+        border: Border.all(color: context.borderColor),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -958,14 +960,14 @@ class _ArtworkModeToggle extends StatelessWidget {
     required bool selected,
     required VoidCallback onTap,
   }) {
-    return GestureDetector(
+    return Builder(builder: (context) => GestureDetector(
       onTap: onTap,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 200),
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
         decoration: BoxDecoration(
           color: selected
-              ? Colors.white.withValues(alpha: 0.18)
+              ? context.borderStrong
               : Colors.transparent,
           borderRadius: BorderRadius.circular(999),
         ),
@@ -975,13 +977,13 @@ class _ArtworkModeToggle extends StatelessWidget {
             Icon(
               icon,
               size: 13,
-              color: selected ? Colors.white : Colors.white54,
+              color: selected ? context.textPrimary : context.textMuted,
             ),
             const SizedBox(width: 5),
             Text(
               label,
               style: TextStyle(
-                color: selected ? Colors.white : Colors.white54,
+                color: selected ? context.textPrimary : context.textMuted,
                 fontSize: 11,
                 fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
               ),
@@ -989,6 +991,7 @@ class _ArtworkModeToggle extends StatelessWidget {
           ],
         ),
       ),
+    ),
     );
   }
 }
@@ -1014,7 +1017,7 @@ class _ToggleControlIcon extends StatelessWidget {
         IconButton(
           icon: Icon(
             icon,
-            color: isActive ? const Color(0xFF00E5FF) : Colors.white54,
+            color: isActive ? const Color(0xFF00E5FF) : context.textMuted,
             size: 22,
           ),
           tooltip: tooltip,
@@ -1024,7 +1027,7 @@ class _ToggleControlIcon extends StatelessWidget {
           duration: const Duration(milliseconds: 200),
           width: isActive ? 4 : 0,
           height: isActive ? 4 : 0,
-          decoration: const BoxDecoration(
+          decoration: BoxDecoration(
             color: Color(0xFF00E5FF),
             shape: BoxShape.circle,
           ),
@@ -1048,7 +1051,7 @@ class _PrimaryPlayerTabPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: Colors.white.withValues(alpha: 0.08),
+      color: context.borderColor,
       borderRadius: BorderRadius.circular(14),
       child: InkWell(
         onTap: onTap,
@@ -1058,18 +1061,18 @@ class _PrimaryPlayerTabPill extends StatelessWidget {
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(14),
             border: Border.all(
-              color: Colors.white.withValues(alpha: 0.12),
+              color: context.borderStrong,
             ),
           ),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(icon, size: 18, color: Colors.white70),
+              Icon(icon, size: 18, color: context.textSecondary),
               const SizedBox(width: 8),
               Text(
                 label,
-                style: const TextStyle(
-                  color: Colors.white,
+                style: TextStyle(
+                  color: context.textPrimary,
                   fontSize: 13,
                   fontWeight: FontWeight.w600,
                 ),
@@ -1099,7 +1102,7 @@ class _QuickActionPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final effectiveColor = color ?? Colors.white70;
+    final effectiveColor = color ?? context.textSecondary;
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(14),
@@ -1112,10 +1115,10 @@ class _QuickActionPill extends StatelessWidget {
               width: 40,
               height: 40,
               decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.08),
+                color: context.borderColor,
                 borderRadius: BorderRadius.circular(13),
                 border: Border.all(
-                  color: Colors.white.withValues(alpha: 0.10),
+                  color: context.borderColor,
                 ),
               ),
               child: Center(
@@ -1134,8 +1137,8 @@ class _QuickActionPill extends StatelessWidget {
             const SizedBox(height: 5),
             Text(
               label,
-              style: const TextStyle(
-                color: Colors.white60,
+              style: TextStyle(
+                color: context.textSecondary,
                 fontSize: 10.5,
                 fontWeight: FontWeight.w500,
               ),

@@ -1,3 +1,4 @@
+import '../../../core/presentation/app_colors.dart';
 import 'dart:async';
 import 'dart:math' as math;
 
@@ -256,7 +257,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
     final isDesktopSplit = screenW >= 960;
 
     return Scaffold(
-      backgroundColor: const Color(0xFF09090D),
+      backgroundColor: context.bgColor,
       extendBodyBehindAppBar: true,
       appBar: kIsWeb
           ? AppBar(
@@ -271,7 +272,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
                     child: TextButton.icon(
                       onPressed: () => context.go('/welcome'),
                       style: TextButton.styleFrom(
-                        foregroundColor: Colors.white.withValues(alpha: 0.86),
+                        foregroundColor: context.textPrimary,
                         padding: const EdgeInsets.symmetric(
                           horizontal: 14,
                           vertical: 8,
@@ -279,13 +280,13 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(999),
                           side: BorderSide(
-                            color: Colors.white.withValues(alpha: 0.10),
+                            color: context.borderColor,
                           ),
                         ),
                         backgroundColor:
-                            const Color(0xFF11121A).withValues(alpha: 0.86),
+                            context.surfaceColor.withValues(alpha: 0.92),
                       ),
-                      icon: const Icon(Icons.arrow_back_rounded, size: 17),
+                      icon: Icon(Icons.arrow_back_rounded, size: 17),
                       label: const Text(
                         'О сайте',
                         style: TextStyle(
@@ -386,13 +387,13 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
           children: [
             _AnimatedWaveEmblem(pulseCtrl: _pulseCtrl, size: 54),
             const SizedBox(width: 14),
-            const Column(
+            Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   'MusicMatch',
                   style: TextStyle(
-                    color: Colors.white,
+                    color: context.textPrimary,
                     fontSize: 30,
                     fontWeight: FontWeight.w900,
                     letterSpacing: -0.9,
@@ -415,7 +416,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
         Text(
           'Твоя музыка, бесконечная волна и ИИ-плейлисты в одном месте',
           style: TextStyle(
-            color: Colors.white.withValues(alpha: 0.88),
+            color: context.textPrimary,
             fontSize: 19,
             fontWeight: FontWeight.w700,
             height: 1.32,
@@ -426,7 +427,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
         Text(
           'Слушай треки из VK Музыки, Spotify, SoundCloud и YouTube без ограничений — с синхронными текстами и умным подбором под настроение.',
           style: TextStyle(
-            color: Colors.white.withValues(alpha: 0.56),
+            color: context.textSecondary,
             fontSize: 13.5,
             height: 1.5,
           ),
@@ -467,7 +468,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
       borderRadius: 28,
       child: Container(
         decoration: BoxDecoration(
-          gradient: const LinearGradient(
+          gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
             colors: [
@@ -477,7 +478,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
           ),
           borderRadius: BorderRadius.circular(28),
           border: Border.all(
-            color: Colors.white.withValues(alpha: 0.10),
+            color: context.borderColor,
             width: 1,
           ),
           boxShadow: [
@@ -622,8 +623,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
               alignment: Alignment.centerLeft,
               child: Text(
                 _activeTab == 0 ? 'С возвращением' : 'Добро пожаловать',
-                style: const TextStyle(
-                  color: Colors.white,
+                style: TextStyle(
+                  color: context.textPrimary,
                   fontSize: 23,
                   fontWeight: FontWeight.w800,
                   letterSpacing: -0.5,
@@ -642,7 +643,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
                     ? 'Войдите, чтобы продолжить слушать любимые треки'
                     : 'Создайте аккаунт за 30 секунд и настройте свой вкус',
                 style: TextStyle(
-                  color: Colors.white.withValues(alpha: 0.58),
+                  color: context.textSecondary,
                   fontSize: 13,
                 ),
               ),
@@ -656,10 +657,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
       children: [
         _AnimatedWaveEmblem(pulseCtrl: _pulseCtrl, size: 58),
         const SizedBox(height: 14),
-        const Text(
+        Text(
           'MusicMatch',
           style: TextStyle(
-            color: Colors.white,
+            color: context.textPrimary,
             fontSize: 25,
             fontWeight: FontWeight.w900,
             letterSpacing: -0.7,
@@ -670,7 +671,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
           'Твоя музыка, волна и ИИ-плейлисты',
           textAlign: TextAlign.center,
           style: TextStyle(
-            color: Colors.white.withValues(alpha: 0.60),
+            color: context.textSecondary,
             fontSize: 13,
           ),
         ),
@@ -703,7 +704,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
           Expanded(
             child: Text(
               reason,
-              style: const TextStyle(
+              style: TextStyle(
                 color: Color(0xFFFFB3C1),
                 fontSize: 12.5,
                 fontWeight: FontWeight.w500,
@@ -721,9 +722,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
       height: 46,
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
-        color: const Color(0xFF0B0B0F),
+        color: context.surfaceColor,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
+        border: Border.all(color: context.borderColor),
       ),
       child: LayoutBuilder(
         builder: (context, constraints) {
@@ -739,7 +740,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
                 width: pillWidth,
                 child: Container(
                   decoration: BoxDecoration(
-                    gradient: const LinearGradient(
+                    gradient: LinearGradient(
                       colors: [Color(0xFF7C4DFF), Color(0xFF00C2FF)],
                     ),
                     borderRadius: BorderRadius.circular(10),
@@ -803,7 +804,7 @@ class _AnimatedWaveEmblem extends StatelessWidget {
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
                       border: Border.all(
-                        color: Colors.white70,
+                        color: context.textSecondary,
                         width: 1.4,
                       ),
                     ),
@@ -815,7 +816,7 @@ class _AnimatedWaveEmblem extends StatelessWidget {
           Container(
             width: size,
             height: size,
-            decoration: const BoxDecoration(
+            decoration: BoxDecoration(
               shape: BoxShape.circle,
               gradient: LinearGradient(
                 begin: Alignment.topLeft,
@@ -829,7 +830,7 @@ class _AnimatedWaveEmblem extends StatelessWidget {
             ),
             child: Icon(
               Icons.graphic_eq_rounded,
-              color: Colors.white,
+              color: context.textPrimary,
               size: size * 0.50,
             ),
           ),
@@ -873,8 +874,8 @@ class _AuthFeatureRow extends StatelessWidget {
             children: [
               Text(
                 title,
-                style: const TextStyle(
-                  color: Colors.white,
+                style: TextStyle(
+                  color: context.textPrimary,
                   fontSize: 13.5,
                   fontWeight: FontWeight.w700,
                 ),
@@ -882,7 +883,7 @@ class _AuthFeatureRow extends StatelessWidget {
               Text(
                 subtitle,
                 style: TextStyle(
-                  color: Colors.white.withValues(alpha: 0.54),
+                  color: context.textMuted,
                   fontSize: 12,
                 ),
               ),
@@ -1023,8 +1024,8 @@ class _ShowcaseMiniPlayerPreviewState
                       track?.title ?? 'Ночной эфир · Моя Волна',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: Colors.white,
+                      style: TextStyle(
+                        color: context.textPrimary,
                         fontSize: 13,
                         fontWeight: FontWeight.w700,
                       ),
@@ -1040,7 +1041,7 @@ class _ShowcaseMiniPlayerPreviewState
                       style: TextStyle(
                         color: _errorText != null
                             ? const Color(0xFFFF8A80)
-                            : Colors.white.withValues(alpha: 0.56),
+                            : context.textSecondary,
                         fontSize: 11.5,
                       ),
                     ),
@@ -1072,7 +1073,7 @@ class _ShowcaseMiniPlayerPreviewState
                               width: 2.5,
                               height: 16,
                               decoration: BoxDecoration(
-                                color: Colors.white.withValues(alpha: 0.90),
+                                color: context.textPrimary,
                                 borderRadius: BorderRadius.circular(99),
                               ),
                             ),
@@ -1092,14 +1093,14 @@ class _ShowcaseMiniPlayerPreviewState
                 constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
                 icon: Icon(
                   Icons.skip_previous_rounded,
-                  color: Colors.white.withValues(alpha: 0.72),
+                  color: context.textSecondary,
                   size: 19,
                 ),
                 onPressed: _handlePrev,
               ),
               const SizedBox(width: 2),
               Material(
-                color: Colors.white,
+                color: context.textPrimary,
                 shape: const CircleBorder(),
                 child: InkWell(
                   customBorder: const CircleBorder(),
@@ -1136,7 +1137,7 @@ class _ShowcaseMiniPlayerPreviewState
                 constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
                 icon: Icon(
                   Icons.skip_next_rounded,
-                  color: Colors.white.withValues(alpha: 0.72),
+                  color: context.textSecondary,
                   size: 19,
                 ),
                 onPressed: _handleNext,
@@ -1154,12 +1155,12 @@ class _ShowcaseMiniPlayerPreviewState
 
   Widget _coverPlaceholder() {
     return Container(
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         color: Color(0xFF242424),
       ),
       child: Icon(
         Icons.music_note_rounded,
-        color: Colors.white.withValues(alpha: 0.72),
+        color: context.textSecondary,
         size: 20,
       ),
     );
@@ -1197,7 +1198,7 @@ class _ShowcaseMiniProgressBar extends ConsumerWidget {
             height: 3,
             child: LinearProgressIndicator(
               value: progress,
-              backgroundColor: Colors.white.withValues(alpha: 0.14),
+              backgroundColor: context.borderStrong,
               valueColor: const AlwaysStoppedAnimation<Color>(Colors.white),
             ),
           ),
@@ -1256,7 +1257,7 @@ class _ShakeErrorBannerState extends State<_ShakeErrorBanner>
         ),
         child: Row(
           children: [
-            const Icon(
+            Icon(
               Icons.error_outline_rounded,
               color: Color(0xFFFF6B8B),
               size: 18,
@@ -1265,7 +1266,7 @@ class _ShakeErrorBannerState extends State<_ShakeErrorBanner>
             Expanded(
               child: Text(
                 widget.message,
-                style: const TextStyle(
+                style: TextStyle(
                   color: Color(0xFFFFB3C1),
                   fontSize: 12.5,
                   height: 1.35,
@@ -1301,7 +1302,7 @@ class _SegmentButton extends StatelessWidget {
           style: TextStyle(
             color: selected
                 ? Colors.white
-                : Colors.white.withValues(alpha: 0.60),
+                : context.textSecondary,
             fontSize: 13.5,
             fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
           ),
@@ -1363,7 +1364,7 @@ class _LoginForm extends StatelessWidget {
               obscure
                   ? Icons.visibility_outlined
                   : Icons.visibility_off_outlined,
-              color: Colors.white.withValues(alpha: 0.55),
+              color: context.textSecondary,
               size: 19,
             ),
           ),
@@ -1452,7 +1453,7 @@ class _RegisterForm extends StatelessWidget {
               obscure
                   ? Icons.visibility_outlined
                   : Icons.visibility_off_outlined,
-              color: Colors.white.withValues(alpha: 0.55),
+              color: context.textSecondary,
               size: 19,
             ),
           ),
@@ -1493,7 +1494,7 @@ class _RegisterForm extends StatelessWidget {
                           decoration: BoxDecoration(
                             color: active
                                 ? color
-                                : Colors.white.withValues(alpha: 0.10),
+                                : context.borderColor,
                             borderRadius: BorderRadius.circular(99),
                           ),
                         ),
@@ -1528,7 +1529,7 @@ class _RegisterForm extends StatelessWidget {
               textInputAction: TextInputAction.done,
               onSubmitted: (_) => onSubmit(),
               suffixIcon: matched
-                  ? const Icon(
+                  ? Icon(
                       Icons.check_circle_rounded,
                       color: Color(0xFF1ED760),
                       size: 19,
@@ -1548,7 +1549,7 @@ class _RegisterForm extends StatelessWidget {
           'Создавая аккаунт, вы принимаете правила сервиса.',
           textAlign: TextAlign.center,
           style: TextStyle(
-            color: Colors.white.withValues(alpha: 0.45),
+            color: context.textMuted,
             fontSize: 11.5,
             height: 1.35,
           ),
@@ -1562,7 +1563,7 @@ class _RegisterForm extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
               tapTargetSize: MaterialTapTargetSize.shrinkWrap,
             ),
-            icon: const Icon(Icons.mark_email_read_outlined, size: 15),
+            icon: Icon(Icons.mark_email_read_outlined, size: 15),
             label: const Text(
               'Ввести код подтверждения почты',
               style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
@@ -1603,30 +1604,30 @@ class _AuthTextField extends StatelessWidget {
       keyboardType: keyboardType,
       textInputAction: textInputAction,
       onSubmitted: onSubmitted,
-      style: const TextStyle(color: Colors.white, fontSize: 14),
+      style: TextStyle(color: context.textPrimary, fontSize: 14),
       decoration: InputDecoration(
         hintText: hintText,
         hintStyle: TextStyle(
-          color: Colors.white.withValues(alpha: 0.38),
+          color: context.textMuted,
           fontSize: 13.5,
         ),
         prefixIcon: Icon(
           icon,
-          color: Colors.white.withValues(alpha: 0.55),
+          color: context.textSecondary,
           size: 19,
         ),
         suffixIcon: suffixIcon,
         filled: true,
-        fillColor: const Color(0xFF0B0B0F).withValues(alpha: 0.85),
+        fillColor: context.bgColor.withValues(alpha: 0.85),
         contentPadding:
             const EdgeInsets.symmetric(horizontal: 14, vertical: 15),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
-          borderSide: BorderSide(color: Colors.white.withValues(alpha: 0.10)),
+          borderSide: BorderSide(color: context.borderColor),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
-          borderSide: const BorderSide(color: Color(0xFF00E5FF), width: 1.4),
+          borderSide: BorderSide(color: Color(0xFF00E5FF), width: 1.4),
         ),
       ),
     );
@@ -1697,7 +1698,7 @@ class _PrimaryAuthButtonState extends State<_PrimaryAuthButton>
                 children: [
                   DecoratedBox(
                     decoration: BoxDecoration(
-                      gradient: const LinearGradient(
+                      gradient: LinearGradient(
                         begin: Alignment.centerLeft,
                         end: Alignment.centerRight,
                         colors: [Color(0xFF7C4DFF), Color(0xFF00C2FF)],
@@ -1742,17 +1743,17 @@ class _PrimaryAuthButtonState extends State<_PrimaryAuthButton>
                       ),
                     ),
                     child: widget.loading
-                        ? const SizedBox(
+                        ? SizedBox(
                             width: 20,
                             height: 20,
                             child: CircularProgressIndicator(
                               strokeWidth: 2.2,
-                              color: Colors.white,
+                              color: context.textPrimary,
                             ),
                           )
                         : Text(
                             widget.label,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 15,
                               fontWeight: FontWeight.w700,
                               letterSpacing: 0.2,
@@ -2021,13 +2022,13 @@ class _ForgotPasswordDialogState extends ConsumerState<_ForgotPasswordDialog> {
         child: Container(
           padding: const EdgeInsets.all(24),
           decoration: BoxDecoration(
-            gradient: const LinearGradient(
+            gradient: LinearGradient(
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
-              colors: [Color(0xFF121217), Color(0xFF0E0E12)],
+              colors: [context.surfaceColor, context.surfaceAlt],
             ),
             borderRadius: BorderRadius.circular(24),
-            border: Border.all(color: Colors.white.withValues(alpha: 0.14)),
+            border: Border.all(color: context.borderStrong),
             boxShadow: [
               BoxShadow(
                 color: Colors.white70.withValues(alpha: 0.15),
@@ -2049,18 +2050,18 @@ class _ForgotPasswordDialogState extends ConsumerState<_ForgotPasswordDialog> {
                         borderRadius: BorderRadius.circular(12),
                         color: Colors.white70.withValues(alpha: 0.14),
                       ),
-                      child: const Icon(
+                      child: Icon(
                         Icons.lock_reset_rounded,
                         color: Color(0xFF00E5FF),
                         size: 22,
                       ),
                     ),
                     const SizedBox(width: 12),
-                    const Expanded(
+                    Expanded(
                       child: Text(
                         'Восстановление пароля',
                         style: TextStyle(
-                          color: Colors.white,
+                          color: context.textPrimary,
                           fontSize: 18,
                           fontWeight: FontWeight.w700,
                         ),
@@ -2070,7 +2071,7 @@ class _ForgotPasswordDialogState extends ConsumerState<_ForgotPasswordDialog> {
                       onPressed: () => Navigator.of(context).pop(),
                       icon: Icon(
                         Icons.close_rounded,
-                        color: Colors.white.withValues(alpha: 0.65),
+                        color: context.textSecondary,
                       ),
                     ),
                   ],
@@ -2086,7 +2087,7 @@ class _ForgotPasswordDialogState extends ConsumerState<_ForgotPasswordDialog> {
                             Text(
                               'Укажите почту, привязанную к аккаунту. Мы отправим 6-значный код для сброса пароля.',
                               style: TextStyle(
-                                color: Colors.white.withValues(alpha: 0.68),
+                                color: context.textSecondary,
                                 fontSize: 13,
                                 height: 1.4,
                               ),
@@ -2113,7 +2114,7 @@ class _ForgotPasswordDialogState extends ConsumerState<_ForgotPasswordDialog> {
                             Text(
                               'Введите 6-значный код из письма для ${_emailCtrl.text.trim()} и задайте новый пароль.',
                               style: TextStyle(
-                                color: Colors.white.withValues(alpha: 0.72),
+                                color: context.textSecondary,
                                 fontSize: 13,
                                 height: 1.4,
                               ),
@@ -2150,7 +2151,7 @@ class _ForgotPasswordDialogState extends ConsumerState<_ForgotPasswordDialog> {
                                   style: TextStyle(
                                     color: _resendSeconds == 0
                                         ? const Color(0xFF00E5FF)
-                                        : Colors.white.withValues(alpha: 0.45),
+                                        : context.textMuted,
                                     fontSize: 12.5,
                                   ),
                                 ),
@@ -2319,13 +2320,13 @@ class _EmailVerificationDialogState
         child: Container(
           padding: const EdgeInsets.all(24),
           decoration: BoxDecoration(
-            gradient: const LinearGradient(
+            gradient: LinearGradient(
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
-              colors: [Color(0xFF121217), Color(0xFF0E0E12)],
+              colors: [context.surfaceColor, context.surfaceAlt],
             ),
             borderRadius: BorderRadius.circular(24),
-            border: Border.all(color: Colors.white.withValues(alpha: 0.14)),
+            border: Border.all(color: context.borderStrong),
             boxShadow: [
               BoxShadow(
                 color: const Color(0xFF1ED760).withValues(alpha: 0.14),
@@ -2347,18 +2348,18 @@ class _EmailVerificationDialogState
                         borderRadius: BorderRadius.circular(12),
                         color: const Color(0xFF1ED760).withValues(alpha: 0.15),
                       ),
-                      child: const Icon(
+                      child: Icon(
                         Icons.mark_email_read_outlined,
                         color: Color(0xFF1ED760),
                         size: 22,
                       ),
                     ),
                     const SizedBox(width: 12),
-                    const Expanded(
+                    Expanded(
                       child: Text(
                         'Подтверждение почты',
                         style: TextStyle(
-                          color: Colors.white,
+                          color: context.textPrimary,
                           fontSize: 18,
                           fontWeight: FontWeight.w700,
                         ),
@@ -2368,7 +2369,7 @@ class _EmailVerificationDialogState
                       onPressed: () => Navigator.of(context).pop(),
                       icon: Icon(
                         Icons.close_rounded,
-                        color: Colors.white.withValues(alpha: 0.65),
+                        color: context.textSecondary,
                       ),
                     ),
                   ],
@@ -2377,14 +2378,14 @@ class _EmailVerificationDialogState
                 Text(
                   'Мы отправили 6-значный код на адрес:',
                   style: TextStyle(
-                    color: Colors.white.withValues(alpha: 0.68),
+                    color: context.textSecondary,
                     fontSize: 13,
                   ),
                 ),
                 const SizedBox(height: 4),
                 Text(
                   widget.email,
-                  style: const TextStyle(
+                  style: TextStyle(
                     color: Color(0xFF1ED760),
                     fontSize: 14,
                     fontWeight: FontWeight.w600,
@@ -2405,7 +2406,7 @@ class _EmailVerificationDialogState
                       style: TextStyle(
                         color: _resendSeconds == 0
                             ? const Color(0xFF00E5FF)
-                            : Colors.white.withValues(alpha: 0.45),
+                            : context.textMuted,
                         fontSize: 12.5,
                       ),
                     ),
@@ -2542,24 +2543,24 @@ class _OtpCodeInputState extends State<_OtpCodeInput> {
               textAlign: TextAlign.center,
               keyboardType: TextInputType.number,
               inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-              style: const TextStyle(
-                color: Colors.white,
+              style: TextStyle(
+                color: context.textPrimary,
                 fontSize: 20,
                 fontWeight: FontWeight.w700,
               ),
               decoration: InputDecoration(
                 filled: true,
-                fillColor: const Color(0xFF0B0B0F),
+                fillColor: context.bgColor,
                 contentPadding: const EdgeInsets.symmetric(vertical: 12),
                 enabledBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
                   borderSide: BorderSide(
-                    color: Colors.white.withValues(alpha: 0.14),
+                    color: context.borderStrong,
                   ),
                 ),
                 focusedBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
-                  borderSide: const BorderSide(
+                  borderSide: BorderSide(
                     color: Color(0xFF00E5FF),
                     width: 1.6,
                   ),
@@ -2582,7 +2583,7 @@ class _AuthAuroraPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final basePaint = Paint()
-      ..shader = const LinearGradient(
+      ..shader = LinearGradient(
         begin: Alignment.topCenter,
         end: Alignment.bottomCenter,
         colors: [Color(0xFF0B0C14), Color(0xFF09090D), Color(0xFF060609)],

@@ -1,3 +1,4 @@
+import '../../core/presentation/app_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -48,27 +49,27 @@ class _LocalTracksSheetState extends ConsumerState<_LocalTracksSheet> {
     final saved = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: const Color(0xFF141624),
+        backgroundColor: context.surfaceColor,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(20),
-          side: BorderSide(color: Colors.white.withValues(alpha: 0.10)),
+          side: BorderSide(color: context.borderColor),
         ),
-        title: const Text(
+        title: Text(
           'Редактировать трек',
-          style: TextStyle(color: Colors.white, fontSize: 16),
+          style: TextStyle(color: context.textPrimary, fontSize: 16),
         ),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             TextField(
               controller: titleCtrl,
-              style: const TextStyle(color: Colors.white, fontSize: 14),
+              style: TextStyle(color: context.textPrimary, fontSize: 14),
               decoration: const InputDecoration(labelText: 'Название'),
             ),
             const SizedBox(height: 12),
             TextField(
               controller: artistCtrl,
-              style: const TextStyle(color: Colors.white, fontSize: 14),
+              style: TextStyle(color: context.textPrimary, fontSize: 14),
               decoration: const InputDecoration(labelText: 'Исполнитель'),
             ),
           ],
@@ -76,7 +77,7 @@ class _LocalTracksSheetState extends ConsumerState<_LocalTracksSheet> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Отмена', style: TextStyle(color: Colors.white54)),
+            child: Text('Отмена', style: TextStyle(color: context.textMuted)),
           ),
           FilledButton(
             style: FilledButton.styleFrom(
@@ -105,23 +106,23 @@ class _LocalTracksSheetState extends ConsumerState<_LocalTracksSheet> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: const Color(0xFF141624),
+        backgroundColor: context.surfaceColor,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(20),
-          side: BorderSide(color: Colors.white.withValues(alpha: 0.10)),
+          side: BorderSide(color: context.borderColor),
         ),
-        title: const Text(
+        title: Text(
           'Удалить с устройства?',
-          style: TextStyle(color: Colors.white, fontSize: 16),
+          style: TextStyle(color: context.textPrimary, fontSize: 16),
         ),
         content: Text(
           'Трек «${entry.title}» будет удалён из памяти MusicMatch.',
-          style: const TextStyle(color: Colors.white70, fontSize: 13),
+          style: TextStyle(color: context.textSecondary, fontSize: 13),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Отмена', style: TextStyle(color: Colors.white54)),
+            child: Text('Отмена', style: TextStyle(color: context.textMuted)),
           ),
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: Colors.redAccent),
@@ -177,7 +178,7 @@ class _LocalTracksSheetState extends ConsumerState<_LocalTracksSheet> {
             colors: [Color(0xFF131624), Color(0xFF0A0B12)],
           ),
           borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
-          border: Border.all(color: Colors.white.withValues(alpha: 0.10)),
+          border: Border.all(color: context.borderColor),
         ),
         child: SafeArea(
           top: false,
@@ -189,7 +190,7 @@ class _LocalTracksSheetState extends ConsumerState<_LocalTracksSheet> {
                 width: 40,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: Colors.white24,
+                  color: context.borderStrong,
                   borderRadius: BorderRadius.circular(99),
                 ),
               ),
@@ -209,9 +210,9 @@ class _LocalTracksSheetState extends ConsumerState<_LocalTracksSheet> {
                           colors: [Color(0xFF1ED760), Color(0xFF00C2FF)],
                         ),
                       ),
-                      child: const Icon(
+                      child: Icon(
                         Icons.smartphone_rounded,
-                        color: Colors.white,
+                        color: context.textPrimary,
                         size: 22,
                       ),
                     ),
@@ -222,11 +223,11 @@ class _LocalTracksSheetState extends ConsumerState<_LocalTracksSheet> {
                         children: [
                           Row(
                             children: [
-                              const Flexible(
+                              Flexible(
                                 child: Text(
                                   'Музыка с телефона',
                                   style: TextStyle(
-                                    color: Colors.white,
+                                    color: context.textPrimary,
                                     fontSize: 17,
                                     fontWeight: FontWeight.w800,
                                     letterSpacing: -0.3,
@@ -262,7 +263,7 @@ class _LocalTracksSheetState extends ConsumerState<_LocalTracksSheet> {
                                 ? 'Храните и слушайте свои файлы без интернета'
                                 : '${localState.entries.length} треков · ${localState.formattedSize} в памяти',
                             style: TextStyle(
-                              color: Colors.white.withValues(alpha: 0.56),
+                              color: context.textSecondary,
                               fontSize: 12,
                             ),
                           ),
@@ -272,7 +273,7 @@ class _LocalTracksSheetState extends ConsumerState<_LocalTracksSheet> {
                     IconButton(
                       tooltip: 'Закрыть',
                       onPressed: () => Navigator.of(context).pop(),
-                      icon: const Icon(Icons.close_rounded, color: Colors.white54),
+                      icon: Icon(Icons.close_rounded, color: context.textMuted),
                     ),
                   ],
                 ),
@@ -314,12 +315,12 @@ class _LocalTracksSheetState extends ConsumerState<_LocalTracksSheet> {
                                       color: Color(0xFF06130B),
                                     ),
                                   )
-                                : const Icon(Icons.upload_file_rounded, size: 19),
+                                : Icon(Icons.upload_file_rounded, size: 19),
                             label: Text(
                               localState.isImporting
                                   ? 'Копируем...'
                                   : 'Загрузить треки',
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontWeight: FontWeight.w800,
                                 fontSize: 13.5,
                               ),
@@ -338,7 +339,7 @@ class _LocalTracksSheetState extends ConsumerState<_LocalTracksSheet> {
                             padding: EdgeInsets.zero,
                             foregroundColor: Colors.white,
                             side: BorderSide(
-                              color: Colors.white.withValues(alpha: 0.16),
+                              color: context.borderStrong,
                             ),
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(14),
@@ -349,7 +350,7 @@ class _LocalTracksSheetState extends ConsumerState<_LocalTracksSheet> {
                                 .read(playerProvider.notifier)
                                 .playShuffled(allTracks);
                           },
-                          child: const Icon(Icons.shuffle_rounded, size: 20),
+                          child: Icon(Icons.shuffle_rounded, size: 20),
                         ),
                       ),
                       const SizedBox(width: 8),
@@ -371,7 +372,7 @@ class _LocalTracksSheetState extends ConsumerState<_LocalTracksSheet> {
                                 .read(playerProvider.notifier)
                                 .play(allTracks.first, queue: allTracks);
                           },
-                          child: const Icon(Icons.play_arrow_rounded, size: 24),
+                          child: Icon(Icons.play_arrow_rounded, size: 24),
                         ),
                       ),
                     ],
@@ -385,22 +386,22 @@ class _LocalTracksSheetState extends ConsumerState<_LocalTracksSheet> {
                   child: TextField(
                     controller: _searchCtrl,
                     onChanged: (v) => setState(() => _query = v.trim()),
-                    style: const TextStyle(color: Colors.white, fontSize: 13.5),
+                    style: TextStyle(color: context.textPrimary, fontSize: 13.5),
                     decoration: InputDecoration(
                       hintText: 'Поиск среди загруженных треков...',
                       hintStyle:
-                          const TextStyle(color: Colors.white38, fontSize: 13),
-                      prefixIcon: const Icon(
+                          TextStyle(color: context.textMuted, fontSize: 13),
+                      prefixIcon: Icon(
                         Icons.search_rounded,
                         size: 18,
-                        color: Colors.white38,
+                        color: context.textMuted,
                       ),
                       suffixIcon: _query.isNotEmpty
                           ? IconButton(
-                              icon: const Icon(
+                              icon: Icon(
                                 Icons.close_rounded,
                                 size: 16,
-                                color: Colors.white54,
+                                color: context.textMuted,
                               ),
                               onPressed: () {
                                 _searchCtrl.clear();
@@ -410,11 +411,11 @@ class _LocalTracksSheetState extends ConsumerState<_LocalTracksSheet> {
                           : null,
                       isDense: true,
                       filled: true,
-                      fillColor: const Color(0xFF0B0C14),
+                      fillColor: context.bgColor,
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(13),
                         borderSide: BorderSide(
-                          color: Colors.white.withValues(alpha: 0.10),
+                          color: context.borderColor,
                         ),
                       ),
                     ),
@@ -426,11 +427,11 @@ class _LocalTracksSheetState extends ConsumerState<_LocalTracksSheet> {
                 child: localState.entries.isEmpty
                     ? _buildEmptyState()
                     : filtered.isEmpty
-                        ? const Padding(
+                        ? Padding(
                             padding: EdgeInsets.all(32),
                             child: Text(
                               'Ничего не найдено',
-                              style: TextStyle(color: Colors.white54),
+                              style: TextStyle(color: context.textMuted),
                             ),
                           )
                         : ListView.builder(
@@ -449,13 +450,13 @@ class _LocalTracksSheetState extends ConsumerState<_LocalTracksSheet> {
                                   color: isCurrent
                                       ? const Color(0xFF1ED760)
                                           .withValues(alpha: 0.12)
-                                      : Colors.white.withValues(alpha: 0.03),
+                                      : context.hoverBg,
                                   borderRadius: BorderRadius.circular(15),
                                   border: Border.all(
                                     color: isCurrent
                                         ? const Color(0xFF1ED760)
                                             .withValues(alpha: 0.45)
-                                        : Colors.white.withValues(alpha: 0.06),
+                                        : context.chipIdleBg,
                                   ),
                                 ),
                                 child: ListTile(
@@ -482,9 +483,9 @@ class _LocalTracksSheetState extends ConsumerState<_LocalTracksSheet> {
                                               isPlaying: isPlaying,
                                               size: 16,
                                             )
-                                          : const Icon(
+                                          : Icon(
                                               Icons.audiotrack_rounded,
-                                              color: Colors.white,
+                                              color: context.textPrimary,
                                               size: 21,
                                             ),
                                     ),
@@ -508,8 +509,8 @@ class _LocalTracksSheetState extends ConsumerState<_LocalTracksSheet> {
                                           entry.artist,
                                           maxLines: 1,
                                           overflow: TextOverflow.ellipsis,
-                                          style: const TextStyle(
-                                            color: Colors.white60,
+                                          style: TextStyle(
+                                            color: context.textSecondary,
                                             fontSize: 12,
                                           ),
                                         ),
@@ -517,8 +518,8 @@ class _LocalTracksSheetState extends ConsumerState<_LocalTracksSheet> {
                                       const SizedBox(width: 6),
                                       Text(
                                         '· ${entry.extension} · ${_formatFileSize(entry.sizeBytes)}',
-                                        style: const TextStyle(
-                                          color: Colors.white38,
+                                        style: TextStyle(
+                                          color: context.textMuted,
                                           fontSize: 11,
                                         ),
                                       ),
@@ -528,12 +529,12 @@ class _LocalTracksSheetState extends ConsumerState<_LocalTracksSheet> {
                                       .read(playerProvider.notifier)
                                       .play(track, queue: allTracks),
                                   trailing: PopupMenuButton<String>(
-                                    icon: const Icon(
+                                    icon: Icon(
                                       Icons.more_vert_rounded,
-                                      color: Colors.white54,
+                                      color: context.textMuted,
                                       size: 20,
                                     ),
-                                    color: const Color(0xFF161829),
+                                    color: context.surfaceAlt,
                                     onSelected: (v) {
                                       if (v == 'edit') {
                                         _editTrackDialog(entry);
@@ -549,7 +550,7 @@ class _LocalTracksSheetState extends ConsumerState<_LocalTracksSheet> {
                                         _confirmDelete(entry);
                                       }
                                     },
-                                    itemBuilder: (_) => const [
+                                    itemBuilder: (_) => [
                                       PopupMenuItem(
                                         value: 'edit',
                                         child: Row(
@@ -571,7 +572,7 @@ class _LocalTracksSheetState extends ConsumerState<_LocalTracksSheet> {
                                             Icon(
                                               Icons.queue_music_rounded,
                                               size: 17,
-                                              color: Colors.white70,
+                                              color: context.textSecondary,
                                             ),
                                             SizedBox(width: 9),
                                             Text('В очередь'),
@@ -618,9 +619,9 @@ class _LocalTracksSheetState extends ConsumerState<_LocalTracksSheet> {
         width: double.infinity,
         padding: const EdgeInsets.all(24),
         decoration: BoxDecoration(
-          color: Colors.white.withValues(alpha: 0.03),
+          color: context.hoverBg,
           borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: Colors.white.withValues(alpha: 0.07)),
+          border: Border.all(color: context.borderColor),
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -632,18 +633,18 @@ class _LocalTracksSheetState extends ConsumerState<_LocalTracksSheet> {
                 shape: BoxShape.circle,
                 color: const Color(0xFF1ED760).withValues(alpha: 0.14),
               ),
-              child: const Icon(
+              child: Icon(
                 Icons.library_music_rounded,
                 color: Color(0xFF1ED760),
                 size: 28,
               ),
             ),
             const SizedBox(height: 14),
-            const Text(
+            Text(
               'Собственная офлайн-медиатека',
               textAlign: TextAlign.center,
               style: TextStyle(
-                color: Colors.white,
+                color: context.textPrimary,
                 fontSize: 15.5,
                 fontWeight: FontWeight.w700,
               ),
@@ -653,7 +654,7 @@ class _LocalTracksSheetState extends ConsumerState<_LocalTracksSheet> {
               'Загружайте MP3, FLAC, M4A, WAV, OGG или целые ZIP-архивы прямо с телефона. Треки сохраняются внутри MusicMatch и играют даже без интернета.',
               textAlign: TextAlign.center,
               style: TextStyle(
-                color: Colors.white.withValues(alpha: 0.56),
+                color: context.textSecondary,
                 fontSize: 12.5,
                 height: 1.4,
               ),

@@ -487,7 +487,7 @@ class _TrackTile extends ConsumerWidget {
   }
 
   Widget _rowFallback(double size) {
-    return Container(
+    return Builder(builder: (context) => Container(
       width: size,
       height: size,
       color: context.surfaceAlt,
@@ -496,7 +496,7 @@ class _TrackTile extends ConsumerWidget {
         color: context.textMuted,
         size: size * 0.44,
       ),
-    );
+    ));
   }
 
   String _formatDuration(Duration d) {

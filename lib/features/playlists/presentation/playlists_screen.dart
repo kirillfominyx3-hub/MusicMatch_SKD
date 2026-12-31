@@ -1,3 +1,4 @@
+import '../../../core/presentation/app_colors.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
@@ -120,16 +121,16 @@ class _PlaylistsScreenState extends ConsumerState<PlaylistsScreen> {
     final confirm = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: const Color(0xFF18162A),
-        title: const Text('Удалить плейлист?', style: TextStyle(color: Colors.white)),
+        backgroundColor: context.surfaceColor,
+        title: Text('Удалить плейлист?', style: TextStyle(color: context.textPrimary)),
         content: Text(
           'Плейлист «${pl.name}» будет удалён без возможности восстановления.',
-          style: const TextStyle(color: Colors.white70),
+          style: TextStyle(color: context.textSecondary),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Отмена', style: TextStyle(color: Colors.white54)),
+            child: Text('Отмена', style: TextStyle(color: context.textMuted)),
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(backgroundColor: Colors.redAccent),
@@ -164,13 +165,13 @@ class _PlaylistsScreenState extends ConsumerState<PlaylistsScreen> {
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
-        title: const Text(
+        title: Text(
           'Плейлисты',
-          style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.white),
+          style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: context.textPrimary),
         ),
         actions: [
           IconButton(
-            icon: const Icon(Icons.refresh, size: 20),
+            icon: Icon(Icons.refresh, size: 20),
             tooltip: 'Обновить',
             onPressed: () {
               ref.read(playlistsProvider.notifier).refresh();
@@ -181,16 +182,16 @@ class _PlaylistsScreenState extends ConsumerState<PlaylistsScreen> {
             padding: const EdgeInsets.only(right: 6),
             child: TextButton.icon(
               style: TextButton.styleFrom(
-                backgroundColor: Colors.white.withValues(alpha: 0.08),
-                foregroundColor: Colors.white,
+                backgroundColor: context.chipIdleBg,
+                foregroundColor: context.textPrimary,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(18),
-                  side: BorderSide(color: Colors.white.withValues(alpha: 0.16)),
+                  side: BorderSide(color: context.borderStrong),
                 ),
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
               ),
               onPressed: () => showImportPlaylistDialog(context, ref),
-              icon: const Icon(Icons.download_rounded, size: 16, color: Colors.white),
+              icon: Icon(Icons.download_rounded, size: 16, color: Colors.white),
               label: const Text('Импорт', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
             ),
           ),
@@ -199,15 +200,15 @@ class _PlaylistsScreenState extends ConsumerState<PlaylistsScreen> {
             child: TextButton.icon(
               style: TextButton.styleFrom(
                 backgroundColor: const Color(0xFF7C4DFF).withValues(alpha: 0.25),
-                foregroundColor: Colors.white,
+                foregroundColor: context.textPrimary,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(18),
-                  side: const BorderSide(color: Color(0xFF7C4DFF)),
+                  side: BorderSide(color: Color(0xFF7C4DFF)),
                 ),
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
               ),
               onPressed: () => showPlaylistEditorDialog(context, ref),
-              icon: const Icon(Icons.add, size: 17, color: Color(0xFF00E5FF)),
+              icon: Icon(Icons.add, size: 17, color: Color(0xFF00E5FF)),
               label: const Text('Создать', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
             ),
           ),
@@ -242,17 +243,17 @@ class _PlaylistsScreenState extends ConsumerState<PlaylistsScreen> {
                           ),
                           borderRadius: BorderRadius.circular(14),
                         ),
-                        child: const Icon(Icons.favorite, color: Colors.white, size: 28),
+                        child: Icon(Icons.favorite, color: context.textPrimary, size: 28),
                       ),
                       const SizedBox(width: 14),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Text(
+                            Text(
                               'Любимые треки',
                               style: TextStyle(
-                                color: Colors.white,
+                                color: context.textPrimary,
                                 fontSize: 16,
                                 fontWeight: FontWeight.bold,
                               ),
@@ -260,21 +261,21 @@ class _PlaylistsScreenState extends ConsumerState<PlaylistsScreen> {
                             const SizedBox(height: 3),
                             Text(
                               '${_pluralTracks(likedState.tracks.length)} • Ваша коллекция ❤️',
-                              style: const TextStyle(color: Colors.white60, fontSize: 12),
+                              style: TextStyle(color: context.textSecondary, fontSize: 12),
                             ),
                           ],
                         ),
                       ),
                       if (likedState.tracks.isNotEmpty) ...[
                         IconButton(
-                          icon: const Icon(Icons.shuffle, color: Colors.white70, size: 20),
+                          icon: Icon(Icons.shuffle, color: context.textSecondary, size: 20),
                           tooltip: 'Перемешать любимые',
                           onPressed: () => ref
                               .read(playerProvider.notifier)
                               .playShuffled(likedState.tracks),
                         ),
                         IconButton(
-                          icon: const Icon(
+                          icon: Icon(
                             Icons.play_circle_filled,
                             color: Color(0xFF00E5FF),
                             size: 34,
@@ -305,7 +306,7 @@ class _PlaylistsScreenState extends ConsumerState<PlaylistsScreen> {
                           colors: [
                             const Color(0xFF1ED760).withValues(alpha: 0.20),
                             const Color(0xFF00C2FF).withValues(alpha: 0.12),
-                            const Color(0xFF111320).withValues(alpha: 0.94),
+                            context.surfaceColor,
                           ],
                         ),
                         borderRadius: BorderRadius.circular(20),
@@ -327,9 +328,9 @@ class _PlaylistsScreenState extends ConsumerState<PlaylistsScreen> {
                               ),
                               borderRadius: BorderRadius.circular(15),
                             ),
-                            child: const Icon(
+                            child: Icon(
                               Icons.smartphone_rounded,
-                              color: Colors.white,
+                              color: context.textPrimary,
                               size: 26,
                             ),
                           ),
@@ -340,11 +341,11 @@ class _PlaylistsScreenState extends ConsumerState<PlaylistsScreen> {
                               children: [
                                 Row(
                                   children: [
-                                    const Flexible(
+                                    Flexible(
                                       child: Text(
                                         'Музыка с телефона',
                                         style: TextStyle(
-                                          color: Colors.white,
+                                          color: context.textPrimary,
                                           fontSize: 15.5,
                                           fontWeight: FontWeight.w800,
                                           letterSpacing: -0.2,
@@ -381,7 +382,7 @@ class _PlaylistsScreenState extends ConsumerState<PlaylistsScreen> {
                                       ? 'Загружайте свои MP3/FLAC • Играет без интернета'
                                       : '${_pluralTracks(localState.entries.length)} · ${localState.formattedSize} • Офлайн',
                                   style: TextStyle(
-                                    color: Colors.white.withValues(alpha: 0.66),
+                                    color: context.textSecondary,
                                     fontSize: 12,
                                   ),
                                 ),
@@ -391,7 +392,7 @@ class _PlaylistsScreenState extends ConsumerState<PlaylistsScreen> {
                           if (localState.entries.isNotEmpty)
                             IconButton(
                               tooltip: 'Слушать локальные треки',
-                              icon: const Icon(
+                              icon: Icon(
                                 Icons.play_circle_filled,
                                 color: Color(0xFF1ED760),
                                 size: 34,
@@ -409,9 +410,9 @@ class _PlaylistsScreenState extends ConsumerState<PlaylistsScreen> {
                               height: 34,
                               decoration: BoxDecoration(
                                 shape: BoxShape.circle,
-                                color: Colors.white.withValues(alpha: 0.10),
+                                color: context.borderColor,
                               ),
-                              child: const Icon(
+                              child: Icon(
                                 Icons.add_rounded,
                                 color: Color(0xFF1ED760),
                                 size: 20,
@@ -436,7 +437,7 @@ class _PlaylistsScreenState extends ConsumerState<PlaylistsScreen> {
                         colors: [
                           const Color(0xFF7C4DFF).withValues(alpha: 0.24),
                           const Color(0xFF00E5FF).withValues(alpha: 0.14),
-                          const Color(0xFF141628).withValues(alpha: 0.92),
+                          context.surfaceColor,
                         ],
                       ),
                       borderRadius: BorderRadius.circular(20),
@@ -476,9 +477,9 @@ class _PlaylistsScreenState extends ConsumerState<PlaylistsScreen> {
                               ),
                             ],
                           ),
-                          child: const Icon(
+                          child: Icon(
                             Icons.auto_awesome_rounded,
-                            color: Colors.white,
+                            color: context.textPrimary,
                             size: 26,
                           ),
                         ),
@@ -489,11 +490,11 @@ class _PlaylistsScreenState extends ConsumerState<PlaylistsScreen> {
                             children: [
                               Row(
                                 children: [
-                                  const Flexible(
+                                  Flexible(
                                     child: Text(
                                       'Собрать плейлист с ИИ',
                                       style: TextStyle(
-                                        color: Colors.white,
+                                        color: context.textPrimary,
                                         fontSize: 15.5,
                                         fontWeight: FontWeight.w800,
                                         letterSpacing: -0.2,
@@ -526,7 +527,7 @@ class _PlaylistsScreenState extends ConsumerState<PlaylistsScreen> {
                               Text(
                                 'Опишите настроение — подберём треки под ваш вайб',
                                 style: TextStyle(
-                                  color: Colors.white.withValues(alpha: 0.65),
+                                  color: context.textSecondary,
                                   fontSize: 12,
                                 ),
                               ),
@@ -539,9 +540,9 @@ class _PlaylistsScreenState extends ConsumerState<PlaylistsScreen> {
                           height: 34,
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
-                            color: Colors.white.withValues(alpha: 0.10),
+                            color: context.borderColor,
                           ),
-                          child: const Icon(
+                          child: Icon(
                             Icons.arrow_forward_rounded,
                             color: Color(0xFF00E5FF),
                             size: 18,
@@ -559,11 +560,11 @@ class _PlaylistsScreenState extends ConsumerState<PlaylistsScreen> {
                   children: [
                     Text(
                       'МОИ ПЛЕЙЛИСТЫ (${plState.playlists.length})',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 11,
                         letterSpacing: 1.2,
                         fontWeight: FontWeight.bold,
-                        color: Colors.white54,
+                        color: context.textMuted,
                       ),
                     ),
                     if (plState.isLoading)
@@ -582,34 +583,34 @@ class _PlaylistsScreenState extends ConsumerState<PlaylistsScreen> {
                     padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 34),
                     child: Column(
                       children: [
-                        const Icon(Icons.library_music_outlined,
+                        Icon(Icons.library_music_outlined,
                             color: Color(0xFF00E5FF), size: 46),
                         const SizedBox(height: 12),
-                        const Text(
+                        Text(
                           'Создайте свой первый плейлист',
                           style: TextStyle(
-                            color: Colors.white,
+                            color: context.textPrimary,
                             fontSize: 16,
                             fontWeight: FontWeight.bold,
                           ),
                         ),
                         const SizedBox(height: 6),
-                        const Text(
+                        Text(
                           'Собирайте треки по настроению, меняйте порядок, слушайте вперемешку и делитесь подборками.',
                           textAlign: TextAlign.center,
-                          style: TextStyle(color: Colors.white54, fontSize: 13),
+                          style: TextStyle(color: context.textMuted, fontSize: 13),
                         ),
                         const SizedBox(height: 16),
                         ElevatedButton.icon(
                           style: ElevatedButton.styleFrom(
                             backgroundColor: const Color(0xFF7C4DFF),
-                            foregroundColor: Colors.white,
+                            foregroundColor: context.textPrimary,
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(14),
                             ),
                           ),
                           onPressed: () => showPlaylistEditorDialog(context, ref),
-                          icon: const Icon(Icons.add),
+                          icon: Icon(Icons.add),
                           label: const Text('Создать плейлист'),
                         ),
                       ],
@@ -652,8 +653,8 @@ class _PlaylistsScreenState extends ConsumerState<PlaylistsScreen> {
                                 children: [
                                   Text(
                                     pl.name,
-                                    style: const TextStyle(
-                                      color: Colors.white,
+                                    style: TextStyle(
+                                      color: context.textPrimary,
                                       fontSize: 15,
                                       fontWeight: FontWeight.w600,
                                     ),
@@ -663,8 +664,8 @@ class _PlaylistsScreenState extends ConsumerState<PlaylistsScreen> {
                                   if (pl.description.isNotEmpty)
                                     Text(
                                       pl.description,
-                                      style: const TextStyle(
-                                        color: Colors.white54,
+                                      style: TextStyle(
+                                        color: context.textMuted,
                                         fontSize: 12,
                                       ),
                                       maxLines: 1,
@@ -673,8 +674,8 @@ class _PlaylistsScreenState extends ConsumerState<PlaylistsScreen> {
                                   const SizedBox(height: 2),
                                   Text(
                                     '${_pluralTracks(pl.trackCount)} • ${_formatTotalDuration(pl.totalDuration)}',
-                                    style: const TextStyle(
-                                      color: Colors.white38,
+                                    style: TextStyle(
+                                      color: context.textMuted,
                                       fontSize: 11,
                                     ),
                                   ),
@@ -683,7 +684,7 @@ class _PlaylistsScreenState extends ConsumerState<PlaylistsScreen> {
                             ),
                             if (pl.tracks.isNotEmpty)
                               IconButton(
-                                icon: const Icon(
+                                icon: Icon(
                                   Icons.play_circle_filled,
                                   color: Color(0xFF7C4DFF),
                                   size: 32,
@@ -694,15 +695,15 @@ class _PlaylistsScreenState extends ConsumerState<PlaylistsScreen> {
                                     .play(pl.tracks.first, queue: pl.tracks),
                               ),
                             PopupMenuButton<String>(
-                              color: const Color(0xFF171625),
+                              color: context.surfaceColor,
                               elevation: 12,
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(16),
                                 side: BorderSide(
-                                  color: Colors.white.withValues(alpha: 0.1),
+                                  color: context.borderColor,
                                 ),
                               ),
-                              icon: const Icon(Icons.more_vert, color: Colors.white54),
+                              icon: Icon(Icons.more_vert, color: context.textMuted),
                               onSelected: (val) async {
                                 if (val == 'edit') {
                                   await showPlaylistEditorDialog(context, ref, existing: pl);
@@ -750,54 +751,54 @@ class _PlaylistsScreenState extends ConsumerState<PlaylistsScreen> {
                                 }
                               },
                               itemBuilder: (_) => [
-                                const PopupMenuItem(
+                                PopupMenuItem(
                                   value: 'edit',
                                   child: Row(
                                     children: [
-                                      Icon(Icons.edit_outlined, color: Colors.white70, size: 18),
+                                      Icon(Icons.edit_outlined, color: context.textSecondary, size: 18),
                                       SizedBox(width: 12),
-                                      Text('Редактировать', style: TextStyle(color: Colors.white, fontSize: 14)),
+                                      Text('Редактировать', style: TextStyle(color: context.textPrimary, fontSize: 14)),
                                     ],
                                   ),
                                 ),
                                 if (pl.tracks.isNotEmpty)
-                                  const PopupMenuItem(
+                                  PopupMenuItem(
                                     value: 'download',
                                     child: Row(
                                       children: [
                                         Icon(Icons.download_rounded, color: Color(0xFF34D399), size: 18),
                                         SizedBox(width: 12),
-                                        Text('Скачать плейлист', style: TextStyle(color: Colors.white, fontSize: 14)),
+                                        Text('Скачать плейлист', style: TextStyle(color: context.textPrimary, fontSize: 14)),
                                       ],
                                     ),
                                   ),
-                                const PopupMenuItem(
+                                PopupMenuItem(
                                   value: 'telegram',
                                   child: Row(
                                     children: [
                                       Icon(Icons.telegram, color: Color(0xFF29B6F6), size: 18),
                                       SizedBox(width: 12),
-                                      Text('Отправить в Telegram', style: TextStyle(color: Colors.white, fontSize: 14)),
+                                      Text('Отправить в Telegram', style: TextStyle(color: context.textPrimary, fontSize: 14)),
                                     ],
                                   ),
                                 ),
-                                const PopupMenuItem(
+                                PopupMenuItem(
                                   value: 'discord',
                                   child: Row(
                                     children: [
                                       Icon(Icons.headset_mic_rounded, color: kDiscordBlurple, size: 18),
                                       SizedBox(width: 12),
-                                      Text('Включить в Discord', style: TextStyle(color: Colors.white, fontSize: 14)),
+                                      Text('Включить в Discord', style: TextStyle(color: context.textPrimary, fontSize: 14)),
                                     ],
                                   ),
                                 ),
-                                const PopupMenuItem(
+                                PopupMenuItem(
                                   value: 'copy',
                                   child: Row(
                                     children: [
-                                      Icon(Icons.content_copy_rounded, color: Colors.white70, size: 18),
+                                      Icon(Icons.content_copy_rounded, color: context.textSecondary, size: 18),
                                       SizedBox(width: 12),
-                                      Text('Скопировать список', style: TextStyle(color: Colors.white, fontSize: 14)),
+                                      Text('Скопировать список', style: TextStyle(color: context.textPrimary, fontSize: 14)),
                                     ],
                                   ),
                                 ),
@@ -837,7 +838,7 @@ class _PlaylistsScreenState extends ConsumerState<PlaylistsScreen> {
             end: Alignment.bottomRight,
           ),
         ),
-        child: const Icon(Icons.queue_music, color: Colors.white, size: 26),
+        child: Icon(Icons.queue_music, color: context.textPrimary, size: 26),
       );
 }
 
@@ -853,19 +854,14 @@ Widget _trackArt(Track track) => ClipRRect(
               memCacheWidth: 120,
               fadeInDuration: const Duration(milliseconds: 100),
               fit: BoxFit.cover,
-              errorWidget: (_, __, ___) => Container(
+              errorWidget: (context, __, ___) => Container(
                 width: 40,
                 height: 40,
-                color: Colors.white10,
-                child: const Icon(Icons.music_note, color: Color(0xFF7C4DFF), size: 18),
+                color: context.surfaceAlt,
+                child: Icon(Icons.music_note, color: Color(0xFF7C4DFF), size: 18),
               ),
             )
-          : Container(
-              width: 40,
-              height: 40,
-              color: Colors.white10,
-              child: const Icon(Icons.music_note, color: Color(0xFF7C4DFF), size: 18),
-            ),
+          : Builder(builder: (context) => Container(width: 40, height: 40, color: context.surfaceAlt, child: const Icon(Icons.music_note, color: Color(0xFF7C4DFF), size: 18))),
     );
 
 Future<void> showImportPlaylistDialog(BuildContext context, WidgetRef ref) {
@@ -936,14 +932,14 @@ class _ImportPlaylistDialogState extends State<_ImportPlaylistDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      backgroundColor: const Color(0xFF14141A),
+      backgroundColor: context.surfaceColor,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(18),
-        side: BorderSide(color: Colors.white.withValues(alpha: 0.12)),
+        side: BorderSide(color: context.borderStrong),
       ),
-      title: const Text(
+      title: Text(
         'Импорт плейлиста',
-        style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w700),
+        style: TextStyle(color: context.textPrimary, fontSize: 18, fontWeight: FontWeight.w700),
       ),
       content: SizedBox(
         width: 400,
@@ -953,21 +949,21 @@ class _ImportPlaylistDialogState extends State<_ImportPlaylistDialog> {
           children: [
             Text(
               'YouTube, Spotify, VK Музыка или SoundCloud (публичный плейлист/альбом, до 1000 треков).',
-              style: TextStyle(color: Colors.white.withValues(alpha: 0.65), fontSize: 12.5),
+              style: TextStyle(color: context.textSecondary, fontSize: 12.5),
             ),
             const SizedBox(height: 12),
             TextField(
               controller: _urlController,
               enabled: !_loading,
-              style: const TextStyle(color: Colors.white, fontSize: 13.5),
+              style: TextStyle(color: context.textPrimary, fontSize: 13.5),
               decoration: InputDecoration(
                 hintText: 'https://open.spotify.com/playlist/...',
-                hintStyle: TextStyle(color: Colors.white.withValues(alpha: 0.35)),
+                hintStyle: TextStyle(color: context.textMuted),
                 filled: true,
-                fillColor: Colors.black.withValues(alpha: 0.35),
+                fillColor: context.hoverBg,
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
-                  borderSide: BorderSide(color: Colors.white.withValues(alpha: 0.15)),
+                  borderSide: BorderSide(color: context.borderStrong),
                 ),
               ),
             ),
@@ -976,22 +972,22 @@ class _ImportPlaylistDialogState extends State<_ImportPlaylistDialog> {
               controller: _nameController,
               enabled: !_loading,
               maxLength: 60,
-              style: const TextStyle(color: Colors.white, fontSize: 13.5),
+              style: TextStyle(color: context.textPrimary, fontSize: 13.5),
               decoration: InputDecoration(
                 hintText: 'Своё название (необязательно)',
-                hintStyle: TextStyle(color: Colors.white.withValues(alpha: 0.35)),
-                counterStyle: TextStyle(color: Colors.white.withValues(alpha: 0.35), fontSize: 10),
+                hintStyle: TextStyle(color: context.textMuted),
+                counterStyle: TextStyle(color: context.textMuted, fontSize: 10),
                 filled: true,
-                fillColor: Colors.black.withValues(alpha: 0.35),
+                fillColor: context.hoverBg,
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
-                  borderSide: BorderSide(color: Colors.white.withValues(alpha: 0.15)),
+                  borderSide: BorderSide(color: context.borderStrong),
                 ),
               ),
             ),
             if (_error != null) ...[
               const SizedBox(height: 6),
-              Text(_error!, style: const TextStyle(color: Color(0xFFFB7185), fontSize: 12)),
+              Text(_error!, style: TextStyle(color: Color(0xFFFB7185), fontSize: 12)),
             ],
             const SizedBox(height: 8),
             Align(
@@ -1009,7 +1005,7 @@ class _ImportPlaylistDialogState extends State<_ImportPlaylistDialog> {
                         Navigator.of(context).pop();
                         showImportVKPlaylistDialog(parentContext, widget.ref);
                       },
-                icon: const Icon(Icons.download_rounded, size: 15),
+                icon: Icon(Icons.download_rounded, size: 15),
                 label: const Text(
                   'Расширенный импорт из VK Музыки',
                   style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
@@ -1022,20 +1018,20 @@ class _ImportPlaylistDialogState extends State<_ImportPlaylistDialog> {
       actions: [
         TextButton(
           onPressed: _loading ? null : () => Navigator.of(context).pop(),
-          child: const Text('Отмена', style: TextStyle(color: Colors.white70)),
+          child: Text('Отмена', style: TextStyle(color: context.textSecondary)),
         ),
         ElevatedButton(
           style: ElevatedButton.styleFrom(
-            backgroundColor: Colors.white,
-            foregroundColor: const Color(0xFF0A0A0D),
+            backgroundColor: context.chipSelectedBg,
+            foregroundColor: context.chipSelectedFg,
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
           ),
           onPressed: _loading ? null : _submit,
           child: _loading
-              ? const SizedBox(
+              ? SizedBox(
                   width: 16,
                   height: 16,
-                  child: CircularProgressIndicator(strokeWidth: 2, color: Color(0xFF0A0A0D)),
+                  child: CircularProgressIndicator(strokeWidth: 2, color: context.chipSelectedFg),
                 )
               : const Text('Перенести', style: TextStyle(fontWeight: FontWeight.w700)),
         ),

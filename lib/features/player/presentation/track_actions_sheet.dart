@@ -1,3 +1,4 @@
+import '../../../core/presentation/app_colors.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
@@ -44,16 +45,16 @@ Future<void> downloadTrack(
     final allow = await showDialog<bool>(
       context: context,
       builder: (dlgCtx) => AlertDialog(
-        backgroundColor: const Color(0xFF141624),
-        title: const Text('Мобильный интернет', style: TextStyle(color: Colors.white)),
-        content: const Text(
+        backgroundColor: context.surfaceColor,
+        title: Text('Мобильный интернет', style: TextStyle(color: context.textPrimary)),
+        content: Text(
           'Сейчас используется мобильная сеть. Всё равно скачать трек?',
-          style: TextStyle(color: Colors.white70),
+          style: TextStyle(color: context.textSecondary),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dlgCtx, false),
-            child: const Text('Отмена', style: TextStyle(color: Colors.white60)),
+            child: Text('Отмена', style: TextStyle(color: context.textSecondary)),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(dlgCtx, true),
@@ -86,7 +87,7 @@ Future<void> showShareTrackSheet(
   await showModalBottomSheet(
     context: context,
     useRootNavigator: true,
-    backgroundColor: const Color(0xFF1A1A26),
+    backgroundColor: context.surfaceAlt,
     isScrollControlled: true,
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
@@ -103,7 +104,7 @@ Future<void> showTrackOptionsSheet(
   await showModalBottomSheet(
     context: context,
     useRootNavigator: true,
-    backgroundColor: const Color(0xFF1A1A26),
+    backgroundColor: context.surfaceAlt,
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
     ),
@@ -136,8 +137,8 @@ Future<void> showTrackOptionsSheet(
                   ),
                   title: Text(
                     track.title,
-                    style: const TextStyle(
-                      color: Colors.white,
+                    style: TextStyle(
+                      color: context.textPrimary,
                       fontWeight: FontWeight.w600,
                     ),
                     maxLines: 1,
@@ -145,20 +146,20 @@ Future<void> showTrackOptionsSheet(
                   ),
                   subtitle: Text(
                     track.artist,
-                    style: const TextStyle(color: Colors.white54),
+                    style: TextStyle(color: context.textMuted),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),
-                const Divider(color: Colors.white12),
+                Divider(color: context.borderColor),
                 ListTile(
                   leading: Icon(
                     isLiked ? Icons.favorite : Icons.favorite_border,
-                    color: isLiked ? Colors.pinkAccent : Colors.white70,
+                    color: isLiked ? Colors.pinkAccent : context.textSecondary,
                   ),
                   title: Text(
                     isLiked ? 'Убрать из любимых' : 'Добавить в любимые',
-                    style: const TextStyle(color: Colors.white),
+                    style: TextStyle(color: context.textPrimary),
                   ),
                   onTap: () async {
                     Navigator.pop(sheetCtx);
@@ -177,13 +178,13 @@ Future<void> showTrackOptionsSheet(
                   },
                 ),
                 ListTile(
-                  leading: const Icon(
+                  leading: Icon(
                     Icons.playlist_add,
                     color: Color(0xFF00E5FF),
                   ),
-                  title: const Text(
+                  title: Text(
                     'Добавить в плейлист',
-                    style: TextStyle(color: Colors.white),
+                    style: TextStyle(color: context.textPrimary),
                   ),
                   onTap: () {
                     Navigator.pop(sheetCtx);
@@ -191,13 +192,13 @@ Future<void> showTrackOptionsSheet(
                   },
                 ),
                 ListTile(
-                  leading: const Icon(
+                  leading: Icon(
                     Icons.send_rounded,
                     color: Color(0xFF00E5FF),
                   ),
-                  title: const Text(
+                  title: Text(
                     'Поделиться треком',
-                    style: TextStyle(color: Colors.white),
+                    style: TextStyle(color: context.textPrimary),
                   ),
                   onTap: () {
                     Navigator.pop(sheetCtx);
@@ -205,13 +206,13 @@ Future<void> showTrackOptionsSheet(
                   },
                 ),
                 ListTile(
-                  leading: const Icon(
+                  leading: Icon(
                     Icons.download_outlined,
-                    color: Colors.white70,
+                    color: context.textSecondary,
                   ),
-                  title: const Text(
+                  title: Text(
                     'Скачать трек',
-                    style: TextStyle(color: Colors.white),
+                    style: TextStyle(color: context.textPrimary),
                   ),
                   onTap: () {
                     Navigator.pop(sheetCtx);
@@ -227,12 +228,12 @@ Future<void> showTrackOptionsSheet(
                       final isSaving = offlineState.isDownloading(key);
                       return ListTile(
                         leading: isSaving
-                            ? const SizedBox(
+                            ? SizedBox(
                                 width: 22,
                                 height: 22,
                                 child: CircularProgressIndicator(
                                   strokeWidth: 2,
-                                  color: Colors.white70,
+                                  color: context.textSecondary,
                                 ),
                               )
                             : Icon(
@@ -241,7 +242,7 @@ Future<void> showTrackOptionsSheet(
                                     : Icons.offline_pin_outlined,
                                 color: isSaved
                                     ? const Color(0xFF10B981)
-                                    : Colors.white70,
+                                    : context.textSecondary,
                               ),
                         title: Text(
                           isSaving
@@ -249,14 +250,14 @@ Future<void> showTrackOptionsSheet(
                               : isSaved
                                   ? 'Удалить из оффлайн'
                                   : 'Сохранить оффлайн',
-                          style: const TextStyle(color: Colors.white),
+                          style: TextStyle(color: context.textPrimary),
                         ),
                         subtitle: Text(
                           isSaved
                               ? 'Доступно без интернета'
                               : 'Слушать без сети и трафика',
-                          style: const TextStyle(
-                            color: Colors.white54,
+                          style: TextStyle(
+                            color: context.textMuted,
                             fontSize: 11,
                           ),
                         ),
@@ -329,11 +330,11 @@ Future<void> showTrackOptionsSheet(
                             : isSent
                                 ? 'Отправлено в Telegram!'
                                 : 'Отправить в Telegram',
-                        style: const TextStyle(color: Colors.white),
+                        style: TextStyle(color: context.textPrimary),
                       ),
-                      subtitle: const Text(
+                      subtitle: Text(
                         'Прислать аудиофайл прямо в личку бота',
-                        style: TextStyle(color: Colors.white54, fontSize: 11),
+                        style: TextStyle(color: context.textMuted, fontSize: 11),
                       ),
                       onTap: isSending
                           ? null
@@ -377,11 +378,11 @@ Future<void> showTrackOptionsSheet(
                             : isSent
                                 ? 'Включено в Discord!'
                                 : 'Включить в Discord',
-                        style: const TextStyle(color: Colors.white),
+                        style: TextStyle(color: context.textPrimary),
                       ),
-                      subtitle: const Text(
+                      subtitle: Text(
                         'Добавить трек в ваш голосовой канал Discord',
-                        style: TextStyle(color: Colors.white54, fontSize: 11),
+                        style: TextStyle(color: context.textMuted, fontSize: 11),
                       ),
                       onTap: isSending
                           ? null
@@ -395,13 +396,13 @@ Future<void> showTrackOptionsSheet(
                   },
                 ),
                 ListTile(
-                  leading: const Icon(
+                  leading: Icon(
                     Icons.queue_music,
-                    color: Colors.white70,
+                    color: context.textSecondary,
                   ),
-                  title: const Text(
+                  title: Text(
                     'Добавить в очередь',
-                    style: TextStyle(color: Colors.white),
+                    style: TextStyle(color: context.textPrimary),
                   ),
                   onTap: () {
                     Navigator.pop(sheetCtx);
@@ -419,58 +420,58 @@ Future<void> showTrackOptionsSheet(
                   },
                 ),
                 ListTile(
-                  leading: const Icon(Icons.speed_rounded, color: Colors.white70),
-                  title: const Text('Скорость и тон', style: TextStyle(color: Colors.white)),
+                  leading: Icon(Icons.speed_rounded, color: context.textSecondary),
+                  title: Text('Скорость и тон', style: TextStyle(color: context.textPrimary)),
                   onTap: () {
                     Navigator.pop(sheetCtx);
                     showPlaybackSpeedSheet(context);
                   },
                 ),
                 ListTile(
-                  leading: const Icon(Icons.bookmark_outline_rounded, color: Colors.white70),
-                  title: const Text('Закладки по времени', style: TextStyle(color: Colors.white)),
+                  leading: Icon(Icons.bookmark_outline_rounded, color: context.textSecondary),
+                  title: Text('Закладки по времени', style: TextStyle(color: context.textPrimary)),
                   onTap: () {
                     Navigator.pop(sheetCtx);
                     showTimecodeBookmarksSheet(context, track);
                   },
                 ),
                 ListTile(
-                  leading: const Icon(Icons.directions_car_outlined, color: Colors.white70),
-                  title: const Text('Режим «В дороге»', style: TextStyle(color: Colors.white)),
+                  leading: Icon(Icons.directions_car_outlined, color: context.textSecondary),
+                  title: Text('Режим «В дороге»', style: TextStyle(color: context.textPrimary)),
                   onTap: () {
                     Navigator.pop(sheetCtx);
                     Navigator.of(context).push(MaterialPageRoute(builder: (_) => const DriveModeScreen()));
                   },
                 ),
                 ListTile(
-                  leading: const Icon(Icons.bedtime_outlined, color: Colors.white70),
-                  title: const Text('Таймер сна', style: TextStyle(color: Colors.white)),
+                  leading: Icon(Icons.bedtime_outlined, color: context.textSecondary),
+                  title: Text('Таймер сна', style: TextStyle(color: context.textPrimary)),
                   onTap: () {
                     Navigator.pop(sheetCtx);
                     showSleepTimerSheet(context);
                   },
                 ),
                 ListTile(
-                  leading: const Icon(Icons.repeat_rounded, color: Colors.white70),
-                  title: const Text('A–B повтор', style: TextStyle(color: Colors.white)),
+                  leading: Icon(Icons.repeat_rounded, color: context.textSecondary),
+                  title: Text('A–B повтор', style: TextStyle(color: context.textPrimary)),
                   onTap: () {
                     Navigator.pop(sheetCtx);
                     showAbLoopSheet(context);
                   },
                 ),
                 ListTile(
-                  leading: const Icon(Icons.equalizer_rounded, color: Colors.white70),
-                  title: const Text('Системный эквалайзер', style: TextStyle(color: Colors.white)),
+                  leading: Icon(Icons.equalizer_rounded, color: context.textSecondary),
+                  title: Text('Системный эквалайзер', style: TextStyle(color: context.textPrimary)),
                   onTap: () {
                     Navigator.pop(sheetCtx);
                     AndroidNativeBridge.openSystemEqualizer(audioSessionId: cRef.read(playerProvider.notifier).androidAudioSessionId);
                   },
                 ),
                 ListTile(
-                  leading: const Icon(Icons.copy, color: Colors.white70),
-                  title: const Text(
+                  leading: Icon(Icons.copy, color: context.textSecondary),
+                  title: Text(
                     'Скопировать название и ссылку',
-                    style: TextStyle(color: Colors.white),
+                    style: TextStyle(color: context.textPrimary),
                   ),
                   onTap: () async {
                     Navigator.pop(sheetCtx);
@@ -496,12 +497,12 @@ Future<void> showTrackOptionsSheet(
   );
 }
 
-Widget _placeholderCover() => Container(
+Widget _placeholderCover() => Builder(builder: (context) => Container(
       width: 48,
       height: 48,
-      color: const Color(0xFF282838),
-      child: const Icon(Icons.music_note, color: Color(0xFF7C4DFF)),
-    );
+      color: context.surfaceAlt,
+      child: Icon(Icons.music_note, color: Color(0xFF7C4DFF)),
+    ));
 
 class _ShareTrackSheet extends ConsumerWidget {
   final Track track;
@@ -523,15 +524,15 @@ class _ShareTrackSheet extends ConsumerWidget {
                 height: 4,
                 margin: const EdgeInsets.only(bottom: 14),
                 decoration: BoxDecoration(
-                  color: Colors.white24,
+                  color: context.borderStrong,
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
             ),
-            const Text(
+            Text(
               'Поделиться треком',
               style: TextStyle(
-                color: Colors.white,
+                color: context.textPrimary,
                 fontSize: 18,
                 fontWeight: FontWeight.bold,
               ),
@@ -540,7 +541,7 @@ class _ShareTrackSheet extends ConsumerWidget {
             Container(
               padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(
-                color: Colors.white.withOpacity(0.06),
+                color: context.chipIdleBg,
                 borderRadius: BorderRadius.circular(14),
               ),
               child: Row(
@@ -565,8 +566,8 @@ class _ShareTrackSheet extends ConsumerWidget {
                       children: [
                         Text(
                           track.title,
-                          style: const TextStyle(
-                            color: Colors.white,
+                          style: TextStyle(
+                            color: context.textPrimary,
                             fontWeight: FontWeight.w600,
                           ),
                           maxLines: 1,
@@ -574,8 +575,8 @@ class _ShareTrackSheet extends ConsumerWidget {
                         ),
                         Text(
                           track.artist,
-                          style: const TextStyle(
-                            color: Colors.white54,
+                          style: TextStyle(
+                            color: context.textMuted,
                             fontSize: 12,
                           ),
                           maxLines: 1,
@@ -585,7 +586,7 @@ class _ShareTrackSheet extends ConsumerWidget {
                     ),
                   ),
                   IconButton(
-                    icon: const Icon(Icons.copy, color: Color(0xFF00E5FF)),
+                    icon: Icon(Icons.copy, color: Color(0xFF00E5FF)),
                     tooltip: 'Скопировать ссылку',
                     onPressed: () async {
                       final url = ref
@@ -656,7 +657,7 @@ class _ShareTrackSheet extends ConsumerWidget {
                           : isSent
                               ? 'Трек отправлен в Telegram!'
                               : 'Отправить аудиофайл себе в Telegram',
-                      style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+                      style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
                     ),
                   ),
                 );
@@ -721,7 +722,7 @@ class _ShareTrackSheet extends ConsumerWidget {
                           : isSent
                               ? 'Трек добавлен в Discord!'
                               : 'Включить в Discord (голосовой канал)',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
                       ),

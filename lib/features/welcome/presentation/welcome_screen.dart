@@ -1,3 +1,4 @@
+import '../../../core/presentation/app_colors.dart';
 // ============================================================
 // ВСТУПИТЕЛЬНЫЙ ЭКРАН (WELCOME / LANDING PAGE — EDITORIAL DARK)
 // Чистая типографика, глубокий графит, минимум визуального шума.
@@ -263,7 +264,7 @@ class _WelcomeScreenState extends State<WelcomeScreen>
       decoration: BoxDecoration(
         color: _bg.withValues(alpha: 0.86),
         border: Border(
-          bottom: BorderSide(color: Colors.white.withValues(alpha: 0.06)),
+          bottom: BorderSide(color: context.borderColor),
         ),
       ),
       child: Center(
@@ -274,24 +275,24 @@ class _WelcomeScreenState extends State<WelcomeScreen>
               Container(
                 width: 30,
                 height: 30,
-                decoration: const BoxDecoration(
-                  color: Colors.white,
+                decoration: BoxDecoration(
+                  color: context.textPrimary,
                   shape: BoxShape.circle,
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.graphic_eq_rounded,
                   color: _bg,
                   size: 17,
                 ),
               ),
               const SizedBox(width: 10),
-              const Expanded(
+              Expanded(
                 child: Text(
                   'MusicMatch',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    color: Colors.white,
+                    color: context.textPrimary,
                     fontSize: 16.5,
                     fontWeight: FontWeight.w800,
                     letterSpacing: -0.4,
@@ -316,7 +317,7 @@ class _WelcomeScreenState extends State<WelcomeScreen>
               TextButton(
                 onPressed: () => context.go('/login'),
                 style: TextButton.styleFrom(
-                  foregroundColor: Colors.white70,
+                  foregroundColor: context.textSecondary,
                   padding: EdgeInsets.symmetric(
                     horizontal: isDesktop ? 14 : 8,
                     vertical: 8,
@@ -333,7 +334,7 @@ class _WelcomeScreenState extends State<WelcomeScreen>
               ElevatedButton(
                 onPressed: () => context.go('/login?mode=register'),
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.white,
+                  backgroundColor: context.chipSelectedBg,
                   foregroundColor: _bg,
                   elevation: 0,
                   padding: EdgeInsets.symmetric(
@@ -376,7 +377,7 @@ class _WelcomeScreenState extends State<WelcomeScreen>
             Text(
               'WEB · ANDROID · IOS · TELEGRAM',
               style: TextStyle(
-                color: Colors.white.withValues(alpha: 0.45),
+                color: context.textMuted,
                 fontSize: 11,
                 fontWeight: FontWeight.w600,
                 letterSpacing: 1.5,
@@ -388,14 +389,14 @@ class _WelcomeScreenState extends State<WelcomeScreen>
               subtitle:
                   'Единый плеер с каталогами YouTube Music, SoundCloud, VK и Spotify. Персональные подборки, плейлисты и выгрузка треков прямо в Telegram и Discord.',
               titleStyle: TextStyle(
-                color: Colors.white,
+                color: context.textPrimary,
                 fontSize: isDesktop ? 62 : 40,
                 fontWeight: FontWeight.w800,
                 height: 1.03,
                 letterSpacing: -2.0,
               ),
               subtitleStyle: TextStyle(
-                color: Colors.white.withValues(alpha: 0.6),
+                color: context.textSecondary,
                 fontSize: isDesktop ? 16 : 14.5,
                 height: 1.55,
               ),
@@ -408,7 +409,7 @@ class _WelcomeScreenState extends State<WelcomeScreen>
                 ElevatedButton(
                   onPressed: () => context.go('/login?mode=register'),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.white,
+                    backgroundColor: context.chipSelectedBg,
                     foregroundColor: _bg,
                     elevation: 0,
                     padding: const EdgeInsets.symmetric(
@@ -435,8 +436,8 @@ class _WelcomeScreenState extends State<WelcomeScreen>
                 TextButton(
                   onPressed: () => _scrollToSection(_featuresKey),
                   style: TextButton.styleFrom(
-                    foregroundColor: Colors.white.withValues(alpha: 0.85),
-                    backgroundColor: Colors.white.withValues(alpha: 0.07),
+                    foregroundColor: context.textPrimary,
+                    backgroundColor: context.chipIdleBg,
                     padding: const EdgeInsets.symmetric(
                       horizontal: 22,
                       vertical: 16,
@@ -464,14 +465,14 @@ class _WelcomeScreenState extends State<WelcomeScreen>
                   children: [
                     Icon(
                       Icons.download_rounded,
-                      color: Colors.white.withValues(alpha: 0.5),
+                      color: context.textMuted,
                       size: 16,
                     ),
                     const SizedBox(width: 6),
                     Text(
                       'Скачать Android (.apk) и iOS (.ipa)',
                       style: TextStyle(
-                        color: Colors.white.withValues(alpha: 0.55),
+                        color: context.textSecondary,
                         fontSize: 13,
                         fontWeight: FontWeight.w500,
                       ),
@@ -522,7 +523,7 @@ class _WelcomeScreenState extends State<WelcomeScreen>
       decoration: BoxDecoration(
         color: _surface,
         borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.07)),
+        border: Border.all(color: context.chipIdleBg),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -544,7 +545,7 @@ class _WelcomeScreenState extends State<WelcomeScreen>
               Text(
                 _previewPlaying ? 'СЕЙЧАС ИГРАЕТ' : 'НА ПАУЗЕ',
                 style: TextStyle(
-                  color: Colors.white.withValues(alpha: 0.45),
+                  color: context.textMuted,
                   fontSize: 10.5,
                   fontWeight: FontWeight.w600,
                   letterSpacing: 1.2,
@@ -615,7 +616,7 @@ class _WelcomeScreenState extends State<WelcomeScreen>
                                 ),
                                 child: Icon(
                                   Icons.music_note_rounded,
-                                  color: Colors.white.withValues(alpha: 0.72),
+                                  color: context.textSecondary,
                                   size: 26,
                                 ),
                               ),
@@ -628,8 +629,8 @@ class _WelcomeScreenState extends State<WelcomeScreen>
                                       track.$1,
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
-                                      style: const TextStyle(
-                                        color: Colors.white,
+                                      style: TextStyle(
+                                        color: context.textPrimary,
                                         fontWeight: FontWeight.w700,
                                         fontSize: 15,
                                         letterSpacing: -0.2,
@@ -642,7 +643,7 @@ class _WelcomeScreenState extends State<WelcomeScreen>
                                       overflow: TextOverflow.ellipsis,
                                       style: TextStyle(
                                         color:
-                                            Colors.white.withValues(alpha: 0.48),
+                                            context.textMuted,
                                         fontSize: 12,
                                       ),
                                     ),
@@ -658,7 +659,7 @@ class _WelcomeScreenState extends State<WelcomeScreen>
                     MouseRegion(
                       cursor: SystemMouseCursors.click,
                       child: Material(
-                        color: Colors.white,
+                        color: context.textPrimary,
                         shape: const CircleBorder(),
                         child: InkWell(
                           onTap: _togglePreviewPlay,
@@ -705,7 +706,7 @@ class _WelcomeScreenState extends State<WelcomeScreen>
                                 value: _progressCtrl.value,
                                 minHeight: 3.5,
                                 backgroundColor:
-                                    Colors.white.withValues(alpha: 0.12),
+                                    context.borderStrong,
                                 valueColor: const AlwaysStoppedAnimation(
                                   Colors.white,
                                 ),
@@ -776,7 +777,7 @@ class _WelcomeScreenState extends State<WelcomeScreen>
               Text(
                 item.$1,
                 style: TextStyle(
-                  color: Colors.white.withValues(alpha: 0.62),
+                  color: context.textSecondary,
                   fontSize: 13,
                   fontWeight: FontWeight.w500,
                 ),
@@ -799,7 +800,7 @@ class _WelcomeScreenState extends State<WelcomeScreen>
         Text(
           eyebrow,
           style: TextStyle(
-            color: Colors.white.withValues(alpha: 0.42),
+            color: context.textMuted,
             fontSize: 11,
             fontWeight: FontWeight.w600,
             letterSpacing: 1.4,
@@ -808,8 +809,8 @@ class _WelcomeScreenState extends State<WelcomeScreen>
         const SizedBox(height: 10),
         Text(
           title,
-          style: const TextStyle(
-            color: Colors.white,
+          style: TextStyle(
+            color: context.textPrimary,
             fontSize: 30,
             fontWeight: FontWeight.w800,
             letterSpacing: -0.9,
@@ -822,7 +823,7 @@ class _WelcomeScreenState extends State<WelcomeScreen>
           child: Text(
             subtitle,
             style: TextStyle(
-              color: Colors.white.withValues(alpha: 0.56),
+              color: context.textSecondary,
               fontSize: 14.5,
               height: 1.5,
             ),
@@ -947,7 +948,7 @@ class _WelcomeScreenState extends State<WelcomeScreen>
       decoration: BoxDecoration(
         color: _surface,
         borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.07)),
+        border: Border.all(color: context.chipIdleBg),
       ),
       child: isDesktop
           ? Row(
@@ -956,10 +957,10 @@ class _WelcomeScreenState extends State<WelcomeScreen>
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
+                      Text(
                         'Готов послушать?',
                         style: TextStyle(
-                          color: Colors.white,
+                          color: context.textPrimary,
                           fontSize: 28,
                           fontWeight: FontWeight.w800,
                           letterSpacing: -0.7,
@@ -969,7 +970,7 @@ class _WelcomeScreenState extends State<WelcomeScreen>
                       Text(
                         'Регистрация занимает пару секунд — сразу откроется лента, Моя Волна и плейлисты.',
                         style: TextStyle(
-                          color: Colors.white.withValues(alpha: 0.56),
+                          color: context.textSecondary,
                           fontSize: 14.5,
                         ),
                       ),
@@ -980,7 +981,7 @@ class _WelcomeScreenState extends State<WelcomeScreen>
                 ElevatedButton(
                   onPressed: () => context.go('/login?mode=register'),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.white,
+                    backgroundColor: context.chipSelectedBg,
                     foregroundColor: _bg,
                     elevation: 0,
                     padding: const EdgeInsets.symmetric(
@@ -999,10 +1000,10 @@ class _WelcomeScreenState extends State<WelcomeScreen>
           : Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
+                Text(
                   'Готов послушать?',
                   style: TextStyle(
-                    color: Colors.white,
+                    color: context.textPrimary,
                     fontSize: 24,
                     fontWeight: FontWeight.w800,
                     letterSpacing: -0.6,
@@ -1012,7 +1013,7 @@ class _WelcomeScreenState extends State<WelcomeScreen>
                 Text(
                   'Регистрация занимает пару секунд — сразу откроется лента и плейлисты.',
                   style: TextStyle(
-                    color: Colors.white.withValues(alpha: 0.56),
+                    color: context.textSecondary,
                     fontSize: 13.5,
                   ),
                 ),
@@ -1020,7 +1021,7 @@ class _WelcomeScreenState extends State<WelcomeScreen>
                 ElevatedButton(
                   onPressed: () => context.go('/login?mode=register'),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.white,
+                    backgroundColor: context.chipSelectedBg,
                     foregroundColor: _bg,
                     elevation: 0,
                     padding: const EdgeInsets.symmetric(
@@ -1050,7 +1051,7 @@ class _WelcomeScreenState extends State<WelcomeScreen>
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Divider(color: Colors.white.withValues(alpha: 0.08), height: 1),
+        Divider(color: context.borderColor, height: 1),
         const SizedBox(height: 28),
         Wrap(
           spacing: 10,
@@ -1059,10 +1060,10 @@ class _WelcomeScreenState extends State<WelcomeScreen>
             return Container(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
               decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.04),
+                color: context.hoverBg,
                 borderRadius: BorderRadius.circular(999),
                 border: Border.all(
-                  color: Colors.white.withValues(alpha: 0.07),
+                  color: context.chipIdleBg,
                 ),
               ),
               child: Row(
@@ -1070,7 +1071,7 @@ class _WelcomeScreenState extends State<WelcomeScreen>
                 children: [
                   Icon(
                     g.$1,
-                    color: Colors.white.withValues(alpha: 0.72),
+                    color: context.textSecondary,
                     size: 14.5,
                   ),
                   const SizedBox(width: 7),
@@ -1078,7 +1079,7 @@ class _WelcomeScreenState extends State<WelcomeScreen>
                     child: Text(
                       g.$2,
                       style: TextStyle(
-                        color: Colors.white.withValues(alpha: 0.72),
+                        color: context.textSecondary,
                         fontSize: 12,
                       ),
                     ),
@@ -1101,7 +1102,7 @@ class _WelcomeScreenState extends State<WelcomeScreen>
                 Text(
                   'ПОЛИТИКА И ПРАВОВАЯ ИНФОРМАЦИЯ',
                   style: TextStyle(
-                    color: Colors.white.withValues(alpha: 0.42),
+                    color: context.textMuted,
                     fontSize: 11,
                     fontWeight: FontWeight.w600,
                     letterSpacing: 1.3,
@@ -1113,7 +1114,7 @@ class _WelcomeScreenState extends State<WelcomeScreen>
                   child: Text(
                     'Данные профиля защищены, переписка шифруется E2E на устройстве, а аудиопотоки агрегируются из открытых источников без рекламных трекеров.',
                     style: TextStyle(
-                      color: Colors.white.withValues(alpha: 0.52),
+                      color: context.textSecondary,
                       fontSize: 12.5,
                       height: 1.5,
                     ),
@@ -1132,15 +1133,15 @@ class _WelcomeScreenState extends State<WelcomeScreen>
                     sections: _privacySections,
                   ),
                   style: TextButton.styleFrom(
-                    foregroundColor: Colors.white,
-                    backgroundColor: Colors.white.withValues(alpha: 0.07),
+                    foregroundColor: context.textPrimary,
+                    backgroundColor: context.chipIdleBg,
                     padding: const EdgeInsets.symmetric(
                       horizontal: 15,
                       vertical: 10,
                     ),
                     shape: const StadiumBorder(),
                   ),
-                  icon: const Icon(Icons.privacy_tip_outlined, size: 16),
+                  icon: Icon(Icons.privacy_tip_outlined, size: 16),
                   label: const Text(
                     'Политика конфиденциальности',
                     style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
@@ -1153,15 +1154,15 @@ class _WelcomeScreenState extends State<WelcomeScreen>
                     sections: _termsSections,
                   ),
                   style: TextButton.styleFrom(
-                    foregroundColor: Colors.white,
-                    backgroundColor: Colors.white.withValues(alpha: 0.07),
+                    foregroundColor: context.textPrimary,
+                    backgroundColor: context.chipIdleBg,
                     padding: const EdgeInsets.symmetric(
                       horizontal: 15,
                       vertical: 10,
                     ),
                     shape: const StadiumBorder(),
                   ),
-                  icon: const Icon(Icons.description_outlined, size: 16),
+                  icon: Icon(Icons.description_outlined, size: 16),
                   label: const Text(
                     'Условия использования',
                     style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
@@ -1180,7 +1181,7 @@ class _WelcomeScreenState extends State<WelcomeScreen>
             Text(
               '© 2026 MusicMatch. Все права соблюдены.',
               style: TextStyle(
-                color: Colors.white.withValues(alpha: 0.36),
+                color: context.textMuted,
                 fontSize: 12,
               ),
             ),
@@ -1189,7 +1190,7 @@ class _WelcomeScreenState extends State<WelcomeScreen>
               child: Text(
                 'Telegram-бот',
                 style: TextStyle(
-                  color: Colors.white.withValues(alpha: 0.52),
+                  color: context.textSecondary,
                   fontSize: 12,
                   fontWeight: FontWeight.w500,
                 ),
@@ -1198,7 +1199,7 @@ class _WelcomeScreenState extends State<WelcomeScreen>
             Text(
               'v1.0.0 · Редакция от 22.11.2026',
               style: TextStyle(
-                color: Colors.white.withValues(alpha: 0.32),
+                color: context.textMuted,
                 fontSize: 12,
               ),
             ),
@@ -1219,7 +1220,7 @@ class _WelcomeScreenState extends State<WelcomeScreen>
         backgroundColor: _surface,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(20),
-          side: BorderSide(color: Colors.white.withValues(alpha: 0.1)),
+          side: BorderSide(color: context.borderColor),
         ),
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 640, maxHeight: 600),
@@ -1234,8 +1235,8 @@ class _WelcomeScreenState extends State<WelcomeScreen>
                     Expanded(
                       child: Text(
                         title,
-                        style: const TextStyle(
-                          color: Colors.white,
+                        style: TextStyle(
+                          color: context.textPrimary,
                           fontSize: 18.5,
                           fontWeight: FontWeight.w700,
                           letterSpacing: -0.3,
@@ -1246,13 +1247,13 @@ class _WelcomeScreenState extends State<WelcomeScreen>
                       onPressed: () => Navigator.pop(ctx),
                       icon: Icon(
                         Icons.close_rounded,
-                        color: Colors.white.withValues(alpha: 0.6),
+                        color: context.textSecondary,
                       ),
                     ),
                   ],
                 ),
                 const SizedBox(height: 8),
-                Divider(color: Colors.white.withValues(alpha: 0.08), height: 1),
+                Divider(color: context.borderColor, height: 1),
                 const SizedBox(height: 14),
                 Flexible(
                   child: SelectionArea(
@@ -1267,8 +1268,8 @@ class _WelcomeScreenState extends State<WelcomeScreen>
                               children: [
                                 Text(
                                   s.$1,
-                                  style: const TextStyle(
-                                    color: Colors.white,
+                                  style: TextStyle(
+                                    color: context.textPrimary,
                                     fontWeight: FontWeight.w700,
                                     fontSize: 13.5,
                                   ),
@@ -1277,7 +1278,7 @@ class _WelcomeScreenState extends State<WelcomeScreen>
                                 Text(
                                   s.$2,
                                   style: TextStyle(
-                                    color: Colors.white.withValues(alpha: 0.6),
+                                    color: context.textSecondary,
                                     fontSize: 13,
                                     height: 1.55,
                                   ),
@@ -1296,7 +1297,7 @@ class _WelcomeScreenState extends State<WelcomeScreen>
                   child: ElevatedButton(
                     onPressed: () => Navigator.pop(ctx),
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.white,
+                      backgroundColor: context.chipSelectedBg,
                       foregroundColor: _bg,
                       elevation: 0,
                       shape: const StadiumBorder(),
@@ -1556,14 +1557,14 @@ class _NavTextButton extends StatelessWidget {
     return TextButton(
       onPressed: onTap,
       style: TextButton.styleFrom(
-        foregroundColor: Colors.white.withValues(alpha: 0.62),
+        foregroundColor: context.textSecondary,
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
         minimumSize: Size.zero,
         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
       ),
       child: Text(
         label,
-        style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500),
+        style: TextStyle(fontSize: 13, fontWeight: FontWeight.w500),
       ),
     );
   }
@@ -1583,12 +1584,12 @@ class _PreviewStatTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: Colors.white.withValues(alpha: 0.04),
+      color: context.hoverBg,
       borderRadius: BorderRadius.circular(12),
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(12),
-        hoverColor: Colors.white.withValues(alpha: 0.08),
+        hoverColor: context.borderColor,
         child: Padding(
           padding: const EdgeInsets.all(12),
           child: Column(
@@ -1597,7 +1598,7 @@ class _PreviewStatTile extends StatelessWidget {
               Text(
                 label,
                 style: TextStyle(
-                  color: Colors.white.withValues(alpha: 0.42),
+                  color: context.textMuted,
                   fontSize: 11,
                 ),
               ),
@@ -1606,8 +1607,8 @@ class _PreviewStatTile extends StatelessWidget {
                 value,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  color: Colors.white,
+                style: TextStyle(
+                  color: context.textPrimary,
                   fontSize: 12.5,
                   fontWeight: FontWeight.w600,
                   height: 1.25,
@@ -1638,23 +1639,23 @@ class _EditorialFeatureCard extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(22),
       decoration: BoxDecoration(
-        color: const Color(0xFF131318),
+        color: context.surfaceColor,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.06)),
+        border: Border.all(color: context.borderColor),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Icon(
             icon,
-            color: Colors.white.withValues(alpha: 0.85),
+            color: context.textPrimary,
             size: 22,
           ),
           const SizedBox(height: 16),
           Text(
             title,
-            style: const TextStyle(
-              color: Colors.white,
+            style: TextStyle(
+              color: context.textPrimary,
               fontSize: 17,
               fontWeight: FontWeight.w700,
               letterSpacing: -0.3,
@@ -1664,7 +1665,7 @@ class _EditorialFeatureCard extends StatelessWidget {
           Text(
             description,
             style: TextStyle(
-              color: Colors.white.withValues(alpha: 0.54),
+              color: context.textSecondary,
               fontSize: 13.5,
               height: 1.5,
             ),
@@ -1696,19 +1697,19 @@ class _PlatformTile extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(22),
       decoration: BoxDecoration(
-        color: const Color(0xFF131318),
+        color: context.surfaceColor,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.06)),
+        border: Border.all(color: context.borderColor),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, color: Colors.white, size: 22),
+          Icon(icon, color: context.textPrimary, size: 22),
           const SizedBox(height: 16),
           Text(
             title,
-            style: const TextStyle(
-              color: Colors.white,
+            style: TextStyle(
+              color: context.textPrimary,
               fontSize: 16.5,
               fontWeight: FontWeight.w700,
               letterSpacing: -0.2,
@@ -1718,7 +1719,7 @@ class _PlatformTile extends StatelessWidget {
           Text(
             subtitle,
             style: TextStyle(
-              color: Colors.white.withValues(alpha: 0.52),
+              color: context.textSecondary,
               fontSize: 13,
               height: 1.45,
             ),
@@ -1727,8 +1728,8 @@ class _PlatformTile extends StatelessWidget {
           TextButton(
             onPressed: onTap,
             style: TextButton.styleFrom(
-              foregroundColor: Colors.white,
-              backgroundColor: Colors.white.withValues(alpha: 0.08),
+              foregroundColor: context.textPrimary,
+              backgroundColor: context.borderColor,
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
               minimumSize: Size.zero,
               tapTargetSize: MaterialTapTargetSize.shrinkWrap,
@@ -1736,7 +1737,7 @@ class _PlatformTile extends StatelessWidget {
             ),
             child: Text(
               actionLabel,
-              style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
+              style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
             ),
           ),
         ],

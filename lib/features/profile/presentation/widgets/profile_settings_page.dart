@@ -1,3 +1,4 @@
+import '../../../../core/presentation/app_colors.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
@@ -150,19 +151,19 @@ class _ProfileSettingsPageState extends ConsumerState<ProfileSettingsPage> {
     final confirm = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: const Color(0xFF141419),
-        title: const Text(
+        backgroundColor: context.surfaceColor,
+        title: Text(
           'Очистить локальный кэш чатов?',
-          style: TextStyle(color: Colors.white, fontSize: 16),
+          style: TextStyle(color: context.chipSelectedBg, fontSize: 16),
         ),
-        content: const Text(
+        content: Text(
           'Удалит сохранённые на этом устройстве сообщения. Аккаунт не пострадает.',
-          style: TextStyle(color: Colors.white70, fontSize: 13),
+          style: TextStyle(color: context.textSecondary, fontSize: 13),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Отмена', style: TextStyle(color: Colors.white54)),
+            child: Text('Отмена', style: TextStyle(color: context.textMuted)),
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(backgroundColor: Colors.redAccent),
@@ -185,19 +186,19 @@ class _ProfileSettingsPageState extends ConsumerState<ProfileSettingsPage> {
     final confirm = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: const Color(0xFF141419),
-        title: const Text(
+        backgroundColor: context.surfaceColor,
+        title: Text(
           'Сбросить настройки?',
-          style: TextStyle(color: Colors.white, fontSize: 16),
+          style: TextStyle(color: context.chipSelectedBg, fontSize: 16),
         ),
-        content: const Text(
+        content: Text(
           'Все переключатели плеера и чата вернутся к значениям по умолчанию.',
-          style: TextStyle(color: Colors.white70, fontSize: 13),
+          style: TextStyle(color: context.textSecondary, fontSize: 13),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Отмена', style: TextStyle(color: Colors.white54)),
+            child: Text('Отмена', style: TextStyle(color: context.textMuted)),
           ),
           ElevatedButton(
             style:
@@ -226,20 +227,20 @@ class _ProfileSettingsPageState extends ConsumerState<ProfileSettingsPage> {
     final confirm = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: const Color(0xFF141419),
+        backgroundColor: context.surfaceColor,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-        title: const Text(
+        title: Text(
           'Выйти из аккаунта?',
-          style: TextStyle(color: Colors.white, fontSize: 17),
+          style: TextStyle(color: context.chipSelectedBg, fontSize: 17),
         ),
-        content: const Text(
+        content: Text(
           'Вы сможете снова войти в любое время.',
-          style: TextStyle(color: Colors.white60, fontSize: 13.5),
+          style: TextStyle(color: context.textSecondary, fontSize: 13.5),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Отмена', style: TextStyle(color: Colors.white54)),
+            child: Text('Отмена', style: TextStyle(color: context.textMuted)),
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(backgroundColor: Colors.redAccent),
@@ -265,14 +266,14 @@ class _ProfileSettingsPageState extends ConsumerState<ProfileSettingsPage> {
     final baseUrl = ref.watch(apiBaseUrlProvider);
 
     return Scaffold(
-      backgroundColor: const Color(0xFF0A0A0D),
+      backgroundColor: context.bgColor,
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
-        title: const Text(
+        title: Text(
           'Настройки',
           style: TextStyle(
-            color: Colors.white,
+            color: context.chipSelectedBg,
             fontSize: 18,
             fontWeight: FontWeight.w700,
           ),
@@ -327,20 +328,20 @@ class _ProfileSettingsPageState extends ConsumerState<ProfileSettingsPage> {
                     },
                   ),
                   ListTile(
-                    leading: const Icon(
+                    leading: Icon(
                       Icons.explore_outlined,
-                      color: Colors.white60,
+                      color: context.textSecondary,
                       size: 20,
                     ),
-                    title: const Text(
+                    title: Text(
                       'Источник на главной',
-                      style: TextStyle(color: Colors.white, fontSize: 14),
+                      style: TextStyle(color: context.chipSelectedBg, fontSize: 14),
                     ),
                     trailing: DropdownButton<String>(
                       value: _defaultSource,
-                      dropdownColor: const Color(0xFF141419),
+                      dropdownColor: context.surfaceColor,
                       underline: const SizedBox.shrink(),
-                      style: const TextStyle(color: Colors.white, fontSize: 13),
+                      style: TextStyle(color: context.chipSelectedBg, fontSize: 13),
                       items: const [
                         DropdownMenuItem(value: 'all', child: Text('Микс')),
                         DropdownMenuItem(
@@ -386,7 +387,7 @@ class _ProfileSettingsPageState extends ConsumerState<ProfileSettingsPage> {
                       value: ref.watch(themeModeProvider),
                       dropdownColor: Theme.of(context).brightness == Brightness.dark
                           ? const Color(0xFF141419)
-                          : Colors.white,
+                          : context.chipSelectedBg,
                       underline: const SizedBox.shrink(),
                       style: TextStyle(
                         color: Theme.of(context).colorScheme.onSurface,
@@ -437,31 +438,31 @@ class _ProfileSettingsPageState extends ConsumerState<ProfileSettingsPage> {
               _SettingsCard(
                 children: [
                   ListTile(
-                    leading: const Icon(
+                    leading: Icon(
                       Icons.cleaning_services_outlined,
-                      color: Colors.white70,
+                      color: context.textSecondary,
                       size: 20,
                     ),
-                    title: const Text(
+                    title: Text(
                       'Очистить кэш ленты',
-                      style: TextStyle(color: Colors.white, fontSize: 14),
+                      style: TextStyle(color: context.chipSelectedBg, fontSize: 14),
                     ),
                     onTap: _clearMusicFeedCache,
                   ),
                   ListTile(
-                    leading: const Icon(
+                    leading: Icon(
                       Icons.image_not_supported_outlined,
-                      color: Colors.white70,
+                      color: context.textSecondary,
                       size: 20,
                     ),
-                    title: const Text(
+                    title: Text(
                       'Очистить кэш обложек',
-                      style: TextStyle(color: Colors.white, fontSize: 14),
+                      style: TextStyle(color: context.chipSelectedBg, fontSize: 14),
                     ),
                     onTap: _clearImageCache,
                   ),
                   ListTile(
-                    leading: const Icon(
+                    leading: Icon(
                       Icons.restore_rounded,
                       color: Colors.orangeAccent,
                       size: 20,
@@ -473,14 +474,14 @@ class _ProfileSettingsPageState extends ConsumerState<ProfileSettingsPage> {
                     onTap: _resetAllPreferences,
                   ),
                   ListTile(
-                    leading: const Icon(
+                    leading: Icon(
                       Icons.backup_outlined,
-                      color: Colors.white70,
+                      color: context.textSecondary,
                       size: 20,
                     ),
-                    title: const Text(
+                    title: Text(
                       'Бэкап настроек (JSON)',
-                      style: TextStyle(color: Colors.white, fontSize: 14),
+                      style: TextStyle(color: context.chipSelectedBg, fontSize: 14),
                     ),
                     onTap: () => showSettingsBackupSheet(context),
                   ),
@@ -496,25 +497,25 @@ class _ProfileSettingsPageState extends ConsumerState<ProfileSettingsPage> {
                   ListTile(
                     leading: Icon(
                       Icons.info_outline_rounded,
-                      color: Colors.white.withValues(alpha: 0.5),
+                      color: context.textMuted,
                       size: 20,
                     ),
                     title: Text(
                       'О приложении',
                       style: TextStyle(
-                        color: Colors.white.withValues(alpha: 0.8),
+                        color: context.textPrimary,
                         fontSize: 14,
                       ),
                     ),
-                    subtitle: const Text(
+                    subtitle: Text(
                       'MusicMatch v$kAppVersion',
-                      style: TextStyle(color: Colors.white38, fontSize: 12),
+                      style: TextStyle(color: context.textMuted, fontSize: 12),
                     ),
                     trailing: Icon(
                       _showAboutDetails
                           ? Icons.keyboard_arrow_up_rounded
                           : Icons.keyboard_arrow_down_rounded,
-                      color: Colors.white38,
+                      color: context.textMuted,
                     ),
                     onTap: () =>
                         setState(() => _showAboutDetails = !_showAboutDetails),
@@ -525,12 +526,12 @@ class _ProfileSettingsPageState extends ConsumerState<ProfileSettingsPage> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Divider(color: Colors.white10),
+                          Divider(color: context.borderColor),
                           const SizedBox(height: 6),
                           Text(
                             'Сервер: $baseUrl',
-                            style: const TextStyle(
-                              color: Colors.white54,
+                            style: TextStyle(
+                              color: context.textMuted,
                               fontSize: 11.5,
                             ),
                           ),
@@ -538,8 +539,8 @@ class _ProfileSettingsPageState extends ConsumerState<ProfileSettingsPage> {
                             const SizedBox(height: 4),
                             Text(
                               'ID: ${user.userId}',
-                              style: const TextStyle(
-                                color: Colors.white38,
+                              style: TextStyle(
+                                color: context.textMuted,
                                 fontSize: 11,
                                 fontFamily: 'monospace',
                               ),
@@ -552,16 +553,16 @@ class _ProfileSettingsPageState extends ConsumerState<ProfileSettingsPage> {
                             children: [
                               OutlinedButton.icon(
                                 onPressed: _pinging ? null : _testServerPing,
-                                icon: const Icon(Icons.speed_rounded, size: 15),
+                                icon: Icon(Icons.speed_rounded, size: 15),
                                 label: Text(
                                   _pingResult ?? 'Проверить пинг',
-                                  style: const TextStyle(fontSize: 12),
+                                  style: TextStyle(fontSize: 12),
                                 ),
                               ),
                               OutlinedButton.icon(
                                 onPressed: () =>
                                     showServerSettingsDialog(context, ref),
-                                icon: const Icon(Icons.dns_outlined, size: 15),
+                                icon: Icon(Icons.dns_outlined, size: 15),
                                 label: const Text(
                                   'Адрес API',
                                   style: TextStyle(fontSize: 12),
@@ -590,7 +591,7 @@ class _ProfileSettingsPageState extends ConsumerState<ProfileSettingsPage> {
                       borderRadius: BorderRadius.circular(14),
                     ),
                   ),
-                  icon: const Icon(Icons.logout_rounded, size: 18),
+                  icon: Icon(Icons.logout_rounded, size: 18),
                   label: const Text(
                     'Выйти из аккаунта',
                     style: TextStyle(fontWeight: FontWeight.w700),
@@ -617,7 +618,7 @@ class _SettingsGroupTitle extends StatelessWidget {
       child: Text(
         title.toUpperCase(),
         style: TextStyle(
-          color: Colors.white.withValues(alpha: 0.45),
+          color: context.textMuted,
           fontSize: 11,
           fontWeight: FontWeight.w700,
           letterSpacing: 1.1,
@@ -636,9 +637,9 @@ class _SettingsCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       decoration: BoxDecoration(
-        color: const Color(0xFF121217),
+        color: context.surfaceColor,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
+        border: Border.all(color: context.borderColor),
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -649,7 +650,7 @@ class _SettingsCard extends StatelessWidget {
               Divider(
                 height: 1,
                 indent: 52,
-                color: Colors.white.withValues(alpha: 0.06),
+                color: context.borderColor,
               ),
           ],
         ],
@@ -676,23 +677,23 @@ class _SettingsSwitch extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SwitchListTile.adaptive(
-      secondary: Icon(icon, color: Colors.white60, size: 20),
+      secondary: Icon(icon, color: context.textSecondary, size: 20),
       title: Text(
         title,
-        style: const TextStyle(color: Colors.white, fontSize: 14),
+        style: TextStyle(color: context.chipSelectedBg, fontSize: 14),
       ),
       subtitle: Text(
         subtitle,
         style: TextStyle(
-          color: Colors.white.withValues(alpha: 0.50),
+          color: context.textMuted,
           fontSize: 12,
         ),
       ),
       value: value,
-      activeTrackColor: Colors.white,
-      activeThumbColor: const Color(0xFF0A0A0D),
-      inactiveTrackColor: Colors.white.withValues(alpha: 0.12),
-      inactiveThumbColor: Colors.white70,
+      activeTrackColor: context.chipSelectedBg,
+      activeThumbColor: context.chipSelectedFg,
+      inactiveTrackColor: context.borderStrong,
+      inactiveThumbColor: context.textSecondary,
       onChanged: onChanged,
     );
   }
@@ -746,7 +747,7 @@ class _UpdateCenterCardState extends ConsumerState<_UpdateCenterCard> {
     Color statusColor;
     if (_checking) {
       statusText = 'Проверяем наличие новой версии…';
-      statusColor = Colors.white70;
+      statusColor = context.textSecondary;
     } else if (_error != null) {
       statusText = _error!;
       statusColor = Colors.orangeAccent;
@@ -758,7 +759,7 @@ class _UpdateCenterCardState extends ConsumerState<_UpdateCenterCard> {
       statusColor = const Color(0xFF34D399);
     } else {
       statusText = 'Текущая версия: v$kAppVersion · Нажмите для проверки';
-      statusColor = Colors.white54;
+      statusColor = context.textMuted;
     }
 
     return _SettingsCard(
@@ -774,15 +775,15 @@ class _UpdateCenterCardState extends ConsumerState<_UpdateCenterCard> {
                     width: 38,
                     height: 38,
                     decoration: BoxDecoration(
-                      color: const Color(0xFF1C1C24),
+                      color: context.surfaceAlt,
                       borderRadius: BorderRadius.circular(11),
                       border: Border.all(
-                        color: Colors.white.withValues(alpha: 0.10),
+                        color: context.borderColor,
                       ),
                     ),
-                    child: const Icon(
+                    child: Icon(
                       Icons.system_update_rounded,
-                      color: Colors.white,
+                      color: context.chipSelectedBg,
                       size: 19,
                     ),
                   ),
@@ -791,10 +792,10 @@ class _UpdateCenterCardState extends ConsumerState<_UpdateCenterCard> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text(
+                        Text(
                           'Обновления MusicMatch',
                           style: TextStyle(
-                            color: Colors.white,
+                            color: context.chipSelectedBg,
                             fontSize: 14.5,
                             fontWeight: FontWeight.w700,
                           ),
@@ -818,13 +819,13 @@ class _UpdateCenterCardState extends ConsumerState<_UpdateCenterCard> {
                   width: double.infinity,
                   padding: const EdgeInsets.all(10),
                   decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.05),
+                    color: context.hoverBg,
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: Text(
                     info.changelog,
-                    style: const TextStyle(
-                      color: Colors.white70,
+                    style: TextStyle(
+                      color: context.textSecondary,
                       fontSize: 12,
                       height: 1.4,
                     ),
@@ -840,9 +841,9 @@ class _UpdateCenterCardState extends ConsumerState<_UpdateCenterCard> {
                     child: OutlinedButton.icon(
                       onPressed: _checking ? null : _checkUpdates,
                       style: OutlinedButton.styleFrom(
-                        foregroundColor: Colors.white,
+                        foregroundColor: context.textPrimary,
                         side: BorderSide(
-                          color: Colors.white.withValues(alpha: 0.18),
+                          color: context.borderStrong,
                         ),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(12),
@@ -850,15 +851,15 @@ class _UpdateCenterCardState extends ConsumerState<_UpdateCenterCard> {
                         padding: const EdgeInsets.symmetric(vertical: 10),
                       ),
                       icon: _checking
-                          ? const SizedBox(
+                          ? SizedBox(
                               width: 14,
                               height: 14,
                               child: CircularProgressIndicator(
                                 strokeWidth: 2,
-                                color: Colors.white70,
+                                color: context.textSecondary,
                               ),
                             )
-                          : const Icon(Icons.refresh_rounded, size: 17),
+                          : Icon(Icons.refresh_rounded, size: 17),
                       label: const Text(
                         'Проверить',
                         style: TextStyle(fontSize: 12.5),
@@ -880,19 +881,19 @@ class _UpdateCenterCardState extends ConsumerState<_UpdateCenterCard> {
                       style: FilledButton.styleFrom(
                         backgroundColor: hasUpdate
                             ? const Color(0xFF10B981)
-                            : Colors.white,
+                            : context.chipSelectedBg,
                         foregroundColor: hasUpdate
                             ? Colors.white
-                            : const Color(0xFF0A0A0D),
+                            : context.chipSelectedFg,
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(12),
                         ),
                         padding: const EdgeInsets.symmetric(vertical: 10),
                       ),
-                      icon: const Icon(Icons.download_rounded, size: 17),
+                      icon: Icon(Icons.download_rounded, size: 17),
                       label: Text(
                         hasUpdate ? 'Обновить' : 'Скачать APK',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 12.5,
                           fontWeight: FontWeight.w600,
                         ),
@@ -951,17 +952,17 @@ class _OfflineCacheSettingsCard extends ConsumerWidget {
             children: [
               Row(
                 children: [
-                  const Icon(
+                  Icon(
                     Icons.offline_pin_outlined,
-                    color: Colors.white70,
+                    color: context.textSecondary,
                     size: 20,
                   ),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Text(
                       '$trackCount треков сохранено',
-                      style: const TextStyle(
-                        color: Colors.white,
+                      style: TextStyle(
+                        color: context.chipSelectedBg,
                         fontSize: 14,
                         fontWeight: FontWeight.w600,
                       ),
@@ -969,8 +970,8 @@ class _OfflineCacheSettingsCard extends ConsumerWidget {
                   ),
                   Text(
                     '${_formatMB(usedBytes)} / ${_formatLimit(state.limitMB)}',
-                    style: const TextStyle(
-                      color: Colors.white54,
+                    style: TextStyle(
+                      color: context.textMuted,
                       fontSize: 12,
                     ),
                   ),
@@ -982,9 +983,9 @@ class _OfflineCacheSettingsCard extends ConsumerWidget {
                 child: LinearProgressIndicator(
                   value: ratio,
                   minHeight: 5,
-                  backgroundColor: Colors.white12,
+                  backgroundColor: context.borderColor,
                   valueColor: AlwaysStoppedAnimation<Color>(
-                    ratio > 0.88 ? Colors.orangeAccent : Colors.white70,
+                    ratio > 0.88 ? Colors.orangeAccent : context.textSecondary,
                   ),
                 ),
               ),
@@ -992,92 +993,92 @@ class _OfflineCacheSettingsCard extends ConsumerWidget {
           ),
         ),
         ListTile(
-          leading: const Icon(
+          leading: Icon(
             Icons.offline_pin_rounded,
-            color: Colors.white70,
+            color: context.textSecondary,
             size: 20,
           ),
-          title: const Text(
+          title: Text(
             'Открыть скачанные треки',
-            style: TextStyle(color: Colors.white, fontSize: 14),
+            style: TextStyle(color: context.chipSelectedBg, fontSize: 14),
           ),
-          trailing: const Icon(Icons.chevron_right_rounded, color: Colors.white38, size: 18),
+          trailing: Icon(Icons.chevron_right_rounded, color: context.textMuted, size: 18),
           onTap: () => Navigator.of(context).push(
             MaterialPageRoute(builder: (_) => const OfflineLibraryScreen()),
           ),
         ),
         ListTile(
-          leading: const Icon(
+          leading: Icon(
             Icons.wifi_off_rounded,
-            color: Colors.white70,
+            color: context.textSecondary,
             size: 20,
           ),
-          title: const Text(
+          title: Text(
             'Оффлайн-хаб',
-            style: TextStyle(color: Colors.white, fontSize: 14),
+            style: TextStyle(color: context.chipSelectedBg, fontSize: 14),
           ),
-          subtitle: const Text(
+          subtitle: Text(
             'Волна без сети и фильтры',
-            style: TextStyle(color: Colors.white54, fontSize: 11.5),
+            style: TextStyle(color: context.textMuted, fontSize: 11.5),
           ),
-          trailing: const Icon(Icons.chevron_right_rounded, color: Colors.white38, size: 18),
+          trailing: Icon(Icons.chevron_right_rounded, color: context.textMuted, size: 18),
           onTap: () => Navigator.of(context).push(
             MaterialPageRoute(builder: (_) => const OfflineHubScreen()),
           ),
         ),
         ListTile(
-          leading: const Icon(
+          leading: Icon(
             Icons.sd_storage_rounded,
-            color: Colors.white70,
+            color: context.textSecondary,
             size: 20,
           ),
-          title: const Text(
+          title: Text(
             'Память устройства',
-            style: TextStyle(color: Colors.white, fontSize: 14),
+            style: TextStyle(color: context.chipSelectedBg, fontSize: 14),
           ),
-          subtitle: const Text(
+          subtitle: Text(
             'Очистка кэша обложек, текстов и истории',
-            style: TextStyle(color: Colors.white54, fontSize: 11.5),
+            style: TextStyle(color: context.textMuted, fontSize: 11.5),
           ),
-          trailing: const Icon(Icons.chevron_right_rounded, color: Colors.white38, size: 18),
+          trailing: Icon(Icons.chevron_right_rounded, color: context.textMuted, size: 18),
           onTap: () => Navigator.of(context).push(
             MaterialPageRoute(builder: (_) => const StorageManagerScreen()),
           ),
         ),
         ListTile(
-          leading: const Icon(
+          leading: Icon(
             Icons.history_rounded,
-            color: Colors.white70,
+            color: context.textSecondary,
             size: 20,
           ),
-          title: const Text(
+          title: Text(
             'История прослушиваний',
-            style: TextStyle(color: Colors.white, fontSize: 14),
+            style: TextStyle(color: context.chipSelectedBg, fontSize: 14),
           ),
-          trailing: const Icon(Icons.chevron_right_rounded, color: Colors.white38, size: 18),
+          trailing: Icon(Icons.chevron_right_rounded, color: context.textMuted, size: 18),
           onTap: () => Navigator.of(context).push(
             MaterialPageRoute(builder: (_) => const ListeningHistoryScreen()),
           ),
         ),
         ListTile(
-          leading: const Icon(
+          leading: Icon(
             Icons.storage_rounded,
-            color: Colors.white60,
+            color: context.textSecondary,
             size: 20,
           ),
-          title: const Text(
+          title: Text(
             'Лимит оффлайн-памяти',
-            style: TextStyle(color: Colors.white, fontSize: 14),
+            style: TextStyle(color: context.chipSelectedBg, fontSize: 14),
           ),
-          subtitle: const Text(
+          subtitle: Text(
             'Старые треки удаляются автоматически',
-            style: TextStyle(color: Colors.white54, fontSize: 11.5),
+            style: TextStyle(color: context.textMuted, fontSize: 11.5),
           ),
           trailing: DropdownButton<int>(
             value: selectedLimit,
-            dropdownColor: const Color(0xFF141419),
+            dropdownColor: context.surfaceColor,
             underline: const SizedBox.shrink(),
-            style: const TextStyle(color: Colors.white, fontSize: 13),
+            style: TextStyle(color: context.chipSelectedBg, fontSize: 13),
             items: _limitOptionsMB
                 .map(
                   (mb) => DropdownMenuItem<int>(
@@ -1094,7 +1095,7 @@ class _OfflineCacheSettingsCard extends ConsumerWidget {
           ),
         ),
         ListTile(
-          leading: const Icon(
+          leading: Icon(
             Icons.delete_outline_rounded,
             color: Colors.redAccent,
             size: 20,
@@ -1102,7 +1103,7 @@ class _OfflineCacheSettingsCard extends ConsumerWidget {
           title: Text(
             'Очистить скачанные треки',
             style: TextStyle(
-              color: trackCount == 0 ? Colors.white38 : Colors.redAccent,
+              color: trackCount == 0 ? context.textMuted : Colors.redAccent,
               fontSize: 14,
             ),
           ),
@@ -1111,21 +1112,21 @@ class _OfflineCacheSettingsCard extends ConsumerWidget {
             final confirm = await showDialog<bool>(
               context: context,
               builder: (ctx) => AlertDialog(
-                backgroundColor: const Color(0xFF141419),
-                title: const Text(
+                backgroundColor: context.surfaceColor,
+                title: Text(
                   'Удалить все оффлайн-треки?',
-                  style: TextStyle(color: Colors.white, fontSize: 16),
+                  style: TextStyle(color: context.chipSelectedBg, fontSize: 16),
                 ),
                 content: Text(
                   'Будет освобождено ${_formatMB(usedBytes)} ($trackCount треков). Плейлисты в аккаунте останутся.',
-                  style: const TextStyle(color: Colors.white70, fontSize: 13),
+                  style: TextStyle(color: context.textSecondary, fontSize: 13),
                 ),
                 actions: [
                   TextButton(
                     onPressed: () => Navigator.pop(ctx, false),
-                    child: const Text(
+                    child: Text(
                       'Отмена',
-                      style: TextStyle(color: Colors.white54),
+                      style: TextStyle(color: context.textMuted),
                     ),
                   ),
                   ElevatedButton(

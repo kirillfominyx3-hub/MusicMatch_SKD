@@ -1,3 +1,4 @@
+import '../../../core/presentation/app_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -356,37 +357,37 @@ class _MusicPreferencesScreenState
     final isWide = MediaQuery.sizeOf(context).width >= 640;
 
     return Scaffold(
-      backgroundColor: const Color(0xFF0A0A0D),
+      backgroundColor: context.bgColor,
       extendBodyBehindAppBar: false,
       appBar: AppBar(
-        backgroundColor: const Color(0xFF0A0A0D),
+        backgroundColor: context.bgColor,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         automaticallyImplyLeading: !widget.isOnboarding,
         title: Text(
           widget.isOnboarding ? 'Музыкальные вкусы' : 'Мои предпочтения',
-          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
         ),
         actions: [
           if (widget.isOnboarding)
             TextButton(
               onPressed: _saving ? null : _skip,
-              child: const Text(
+              child: Text(
                 'Пропустить',
-                style: TextStyle(color: Colors.white60, fontSize: 13),
+                style: TextStyle(color: context.textSecondary, fontSize: 13),
               ),
             )
           else if (hasSelection)
             TextButton.icon(
               onPressed: _saving ? null : _clearAll,
-              icon: const Icon(
+              icon: Icon(
                 Icons.restart_alt_rounded,
                 size: 16,
-                color: Colors.white54,
+                color: context.textMuted,
               ),
-              label: const Text(
+              label: Text(
                 'Сбросить',
-                style: TextStyle(color: Colors.white60, fontSize: 13),
+                style: TextStyle(color: context.textSecondary, fontSize: 13),
               ),
             ),
           const SizedBox(width: 4),
@@ -471,10 +472,10 @@ class _MusicPreferencesScreenState
       constraints: BoxConstraints(maxHeight: maxHeight),
       child: Container(
         decoration: BoxDecoration(
-          color: const Color(0xFF121217),
+          color: context.surfaceColor,
           borderRadius: BorderRadius.circular(24),
           border: Border.all(
-            color: Colors.white.withValues(alpha: 0.08),
+            color: context.borderColor,
             width: 1,
           ),
           boxShadow: [
@@ -514,10 +515,10 @@ class _MusicPreferencesScreenState
                   12,
                 ),
                 decoration: BoxDecoration(
-                  color: const Color(0xFF0E0E13),
+                  color: context.surfaceAlt,
                   border: Border(
                     top: BorderSide(
-                      color: Colors.white.withValues(alpha: 0.07),
+                      color: context.borderColor,
                     ),
                   ),
                 ),
@@ -539,10 +540,10 @@ class _MusicPreferencesScreenState
     return Container(
       padding: EdgeInsets.all(isWide ? 26 : 18),
       decoration: BoxDecoration(
-        color: const Color(0xFF121217),
+        color: context.surfaceColor,
         borderRadius: BorderRadius.circular(24),
         border: Border.all(
-          color: Colors.white.withValues(alpha: 0.08),
+          color: context.borderColor,
           width: 1,
         ),
       ),
@@ -583,15 +584,15 @@ class _MusicPreferencesScreenState
                       width: 44,
                       height: 44,
                       decoration: BoxDecoration(
-                        color: const Color(0xFF1B1B22),
+                        color: context.surfaceAlt,
                         borderRadius: BorderRadius.circular(13),
                         border: Border.all(
-                          color: Colors.white.withValues(alpha: 0.10),
+                          color: context.borderColor,
                         ),
                       ),
-                      child: const Icon(
+                      child: Icon(
                         Icons.auto_awesome_rounded,
-                        color: Colors.white,
+                        color: context.textPrimary,
                         size: 21,
                       ),
                     ),
@@ -604,8 +605,8 @@ class _MusicPreferencesScreenState
                             widget.isOnboarding
                                 ? 'Какая музыка вам по душе?'
                                 : 'Настройте свой вкус',
-                            style: const TextStyle(
-                              color: Colors.white,
+                            style: TextStyle(
+                              color: context.textPrimary,
                               fontSize: 20,
                               fontWeight: FontWeight.w800,
                               letterSpacing: -0.4,
@@ -615,7 +616,7 @@ class _MusicPreferencesScreenState
                           Text(
                             'Подберём персональные треки и радио в ленте «Для вас»',
                             style: TextStyle(
-                              color: Colors.white.withValues(alpha: 0.62),
+                              color: context.textSecondary,
                               fontSize: 13,
                               height: 1.35,
                             ),
@@ -624,14 +625,14 @@ class _MusicPreferencesScreenState
                       ),
                     ),
                     if (_loadingRemote)
-                      const Padding(
+                      Padding(
                         padding: EdgeInsets.only(top: 10, left: 6),
                         child: SizedBox(
                           width: 16,
                           height: 16,
                           child: CircularProgressIndicator(
                             strokeWidth: 2,
-                            color: Colors.white70,
+                            color: context.textSecondary,
                           ),
                         ),
                       )
@@ -641,7 +642,7 @@ class _MusicPreferencesScreenState
                         onPressed: _saving ? null : _skip,
                         icon: Icon(
                           Icons.close_rounded,
-                          color: Colors.white.withValues(alpha: 0.55),
+                          color: context.textSecondary,
                         ),
                       ),
                   ],
@@ -705,30 +706,30 @@ class _MusicPreferencesScreenState
                     Expanded(
                       child: TextField(
                         controller: _customArtistCtrl,
-                        style: const TextStyle(
-                          color: Colors.white,
+                        style: TextStyle(
+                          color: context.textPrimary,
                           fontSize: 13.5,
                         ),
                         textInputAction: TextInputAction.done,
                         onSubmitted: (_) => _addCustomArtist(),
                         decoration: InputDecoration(
                           hintText: 'Найти или добавить исполнителя...',
-                          hintStyle: const TextStyle(
-                            color: Colors.white38,
+                          hintStyle: TextStyle(
+                            color: context.textMuted,
                             fontSize: 13,
                           ),
-                          prefixIcon: const Icon(
+                          prefixIcon: Icon(
                             Icons.search_rounded,
                             size: 18,
-                            color: Colors.white38,
+                            color: context.textMuted,
                           ),
                           suffixIcon: _artistQuery.isNotEmpty
                               ? IconButton(
                                   tooltip: 'Очистить',
-                                  icon: const Icon(
+                                  icon: Icon(
                                     Icons.close_rounded,
                                     size: 16,
-                                    color: Colors.white54,
+                                    color: context.textMuted,
                                   ),
                                   onPressed: () {
                                     _customArtistCtrl.clear();
@@ -738,7 +739,7 @@ class _MusicPreferencesScreenState
                               : null,
                           isDense: true,
                           filled: true,
-                          fillColor: const Color(0xFF0C0C10),
+                          fillColor: context.surfaceAlt,
                           contentPadding: const EdgeInsets.symmetric(
                             horizontal: 13,
                             vertical: 12,
@@ -746,13 +747,13 @@ class _MusicPreferencesScreenState
                           enabledBorder: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(12),
                             borderSide: BorderSide(
-                              color: Colors.white.withValues(alpha: 0.10),
+                              color: context.borderColor,
                             ),
                           ),
                           focusedBorder: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(12),
                             borderSide: BorderSide(
-                              color: Colors.white.withValues(alpha: 0.42),
+                              color: context.textMuted,
                               width: 1.2,
                             ),
                           ),
@@ -765,10 +766,10 @@ class _MusicPreferencesScreenState
                       child: FilledButton(
                         onPressed: _addCustomArtist,
                         style: FilledButton.styleFrom(
-                          backgroundColor: Colors.white.withValues(alpha: 0.08),
+                          backgroundColor: context.borderColor,
                           foregroundColor: Colors.white,
                           side: BorderSide(
-                            color: Colors.white.withValues(alpha: 0.14),
+                            color: context.borderStrong,
                           ),
                           padding: const EdgeInsets.symmetric(horizontal: 14),
                           shape: RoundedRectangleBorder(
@@ -811,7 +812,7 @@ class _MusicPreferencesScreenState
                   Text(
                     'Нажмите «Добавить», чтобы сохранить «$_artistQuery» в любимых исполнителей',
                     style: TextStyle(
-                      color: Colors.white.withValues(alpha: 0.5),
+                      color: context.textMuted,
                       fontSize: 12,
                     ),
                   ),
@@ -835,9 +836,9 @@ class _MusicPreferencesScreenState
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
       decoration: BoxDecoration(
-        color: const Color(0xFF0A0A0D),
+        color: context.bgColor,
         border: Border(
-          top: BorderSide(color: Colors.white.withValues(alpha: 0.08)),
+          top: BorderSide(color: context.borderColor),
         ),
       ),
       child: Center(
@@ -865,26 +866,26 @@ class _MusicPreferencesScreenState
           child: ElevatedButton(
             onPressed: _saving ? null : _save,
             style: ElevatedButton.styleFrom(
-              backgroundColor: Colors.white,
-              foregroundColor: const Color(0xFF0A0A0D),
-              disabledBackgroundColor: Colors.white24,
+              backgroundColor: context.chipSelectedBg,
+              foregroundColor: context.chipSelectedFg,
+              disabledBackgroundColor: context.borderStrong,
               elevation: 0,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(13),
               ),
             ),
             child: _saving
-                ? const SizedBox(
+                ? SizedBox(
                     width: 20,
                     height: 20,
                     child: CircularProgressIndicator(
                       strokeWidth: 2,
-                      color: Color(0xFF0A0A0D),
+                      color: context.chipSelectedFg,
                     ),
                   )
                 : Text(
                     buttonText,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 14.5,
                       fontWeight: FontWeight.w700,
                       letterSpacing: -0.1,
@@ -897,10 +898,10 @@ class _MusicPreferencesScreenState
           Center(
             child: TextButton(
               onPressed: _saving ? null : _skip,
-              child: const Text(
+              child: Text(
                 'Пропустить пока — настрою позже',
                 style: TextStyle(
-                  color: Colors.white54,
+                  color: context.textMuted,
                   fontSize: 12.5,
                 ),
               ),
@@ -930,12 +931,12 @@ class _TasteReadinessBar extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 10),
       decoration: BoxDecoration(
-        color: const Color(0xFF0D0D12),
+        color: context.surfaceColor,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
           color: ready
               ? const Color(0xFF10B981).withValues(alpha: 0.30)
-              : Colors.white.withValues(alpha: 0.08),
+              : context.borderColor,
         ),
       ),
       child: Column(
@@ -959,8 +960,8 @@ class _TasteReadinessBar extends StatelessWidget {
                       label,
                       style: TextStyle(
                         color: ready
-                            ? Colors.white.withValues(alpha: 0.88)
-                            : Colors.white.withValues(alpha: 0.62),
+                            ? context.textPrimary
+                            : context.textSecondary,
                         fontSize: 12,
                         fontWeight: FontWeight.w500,
                       ),
@@ -973,7 +974,7 @@ class _TasteReadinessBar extends StatelessWidget {
                 style: TextStyle(
                   color: ready
                       ? const Color(0xFF34D399)
-                      : Colors.white.withValues(alpha: 0.55),
+                      : context.textSecondary,
                   fontSize: 12,
                   fontWeight: FontWeight.w700,
                 ),
@@ -987,7 +988,7 @@ class _TasteReadinessBar extends StatelessWidget {
               height: 4,
               child: Stack(
                 children: [
-                  Container(color: Colors.white.withValues(alpha: 0.08)),
+                  Container(color: context.borderColor),
                   TweenAnimationBuilder<double>(
                     tween: Tween<double>(end: progress),
                     duration: const Duration(milliseconds: 320),
@@ -997,7 +998,7 @@ class _TasteReadinessBar extends StatelessWidget {
                       child: Container(
                         color: ready
                             ? const Color(0xFF34D399)
-                            : Colors.white.withValues(alpha: 0.80),
+                            : context.textPrimary,
                       ),
                     ),
                   ),
@@ -1038,8 +1039,8 @@ class _SectionHeaderRow extends StatelessWidget {
               Flexible(
                 child: Text(
                   title,
-                  style: const TextStyle(
-                    color: Colors.white,
+                  style: TextStyle(
+                    color: context.textPrimary,
                     fontSize: 15,
                     fontWeight: FontWeight.w700,
                     letterSpacing: -0.2,
@@ -1129,8 +1130,8 @@ class _GenreColorTileState extends State<_GenreColorTile> {
               color: s
                   ? Colors.white
                   : (_hovered
-                      ? const Color(0xFF1E1E26)
-                      : const Color(0xFF16161C)),
+                      ? context.surfaceAlt
+                      : context.surfaceColor),
               borderRadius: BorderRadius.circular(11),
               border: Border.all(
                 color: s
@@ -1158,7 +1159,7 @@ class _GenreColorTileState extends State<_GenreColorTile> {
                   style: TextStyle(
                     color: s
                         ? const Color(0xFF0A0A0D)
-                        : Colors.white.withValues(alpha: 0.88),
+                        : context.textPrimary,
                     fontSize: 13,
                     fontWeight: s ? FontWeight.w700 : FontWeight.w500,
                   ),
@@ -1171,14 +1172,14 @@ class _GenreColorTileState extends State<_GenreColorTile> {
                           margin: const EdgeInsets.only(left: 7),
                           width: 16,
                           height: 16,
-                          decoration: const BoxDecoration(
+                          decoration: BoxDecoration(
                             shape: BoxShape.circle,
-                            color: Color(0xFF0A0A0D),
+                            color: context.chipSelectedFg,
                           ),
-                          child: const Icon(
+                          child: Icon(
                             Icons.check_rounded,
                             size: 11,
-                            color: Colors.white,
+                            color: context.textPrimary,
                           ),
                         )
                       : const SizedBox.shrink(),
@@ -1242,8 +1243,8 @@ class _ArtistDiscChipState extends State<_ArtistDiscChip> {
               color: s
                   ? Colors.white.withValues(alpha: 0.12)
                   : (_hovered
-                      ? const Color(0xFF1E1E26)
-                      : const Color(0xFF16161C)),
+                      ? context.surfaceAlt
+                      : context.surfaceColor),
               borderRadius: BorderRadius.circular(999),
               border: Border.all(
                 color: s
@@ -1277,17 +1278,17 @@ class _ArtistDiscChipState extends State<_ArtistDiscChip> {
                         child: FadeTransition(opacity: anim, child: child),
                       ),
                       child: s
-                          ? const Icon(
+                          ? Icon(
                               Icons.check_rounded,
                               key: ValueKey('check'),
                               size: 15,
-                              color: Color(0xFF0A0A0D),
+                              color: context.chipSelectedFg,
                             )
                           : Text(
                               initials,
                               key: ValueKey('init_$initials'),
-                              style: const TextStyle(
-                                color: Colors.white,
+                              style: TextStyle(
+                                color: context.textPrimary,
                                 fontSize: 10,
                                 fontWeight: FontWeight.w700,
                                 letterSpacing: -0.2,

@@ -1,3 +1,4 @@
+import '../../../core/presentation/app_colors.dart';
 // ============================================================
 // ЭКРАН ПОИСКА (КОМПАКТНЫЙ)
 // ============================================================
@@ -113,7 +114,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
               IconButton(
                 icon: Icon(
                   Icons.tune,
-                  color: activeFilters > 0 ? const Color(0xFF00E5FF) : Colors.white70,
+                  color: activeFilters > 0 ? const Color(0xFF00E5FF) : context.textSecondary,
                 ),
                 tooltip: 'Расширенный фильтр',
                 onPressed: _openFilterSheet,
@@ -124,13 +125,13 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                   top: 8,
                   child: Container(
                     padding: const EdgeInsets.all(4),
-                    decoration: const BoxDecoration(
+                    decoration: BoxDecoration(
                       color: Color(0xFF7C4DFF),
                       shape: BoxShape.circle,
                     ),
                     child: Text(
                       '$activeFilters',
-                      style: const TextStyle(fontSize: 9, color: Colors.white, fontWeight: FontWeight.bold),
+                      style: TextStyle(fontSize: 9, color: context.textPrimary, fontWeight: FontWeight.bold),
                     ),
                   ),
                 ),
@@ -151,23 +152,23 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                       controller: _controller,
                       hintText: 'Трек, исполнитель или ссылка VK...',
                       hintStyle: WidgetStateProperty.all(
-                        const TextStyle(color: Colors.white38, fontSize: 13),
+                        TextStyle(color: context.textMuted, fontSize: 13),
                       ),
                       textStyle: WidgetStateProperty.all(
-                        const TextStyle(color: Colors.white, fontSize: 13),
+                        TextStyle(color: context.textPrimary, fontSize: 13),
                       ),
                       padding: WidgetStateProperty.all(
                         const EdgeInsets.symmetric(horizontal: 12),
                       ),
                       elevation: WidgetStateProperty.all(0),
-                      backgroundColor: WidgetStateProperty.all(Colors.white.withOpacity(0.07)),
+                      backgroundColor: WidgetStateProperty.all(context.chipIdleBg),
                       side: WidgetStateProperty.all(
-                        BorderSide(color: Colors.white.withOpacity(0.14), width: 1),
+                        BorderSide(color: context.borderStrong, width: 1),
                       ),
                       shape: WidgetStateProperty.all(
                         RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                       ),
-                      leading: const Icon(Icons.search, size: 18, color: Colors.white54),
+                      leading: Icon(Icons.search, size: 18, color: context.textMuted),
                       trailing: [
                         if (_isLoading)
                           const Padding(
@@ -183,7 +184,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                             iconSize: 18,
                             padding: EdgeInsets.zero,
                             constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
-                            icon: const Icon(Icons.clear, color: Colors.white38),
+                            icon: Icon(Icons.clear, color: context.textMuted),
                             onPressed: () {
                               _controller.clear();
                               setState(() {
@@ -205,20 +206,20 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                     style: OutlinedButton.styleFrom(
                       padding: const EdgeInsets.symmetric(horizontal: 12),
                       side: BorderSide(
-                        color: activeFilters > 0 ? const Color(0xFF00E5FF) : Colors.white24,
+                        color: activeFilters > 0 ? const Color(0xFF00E5FF) : context.borderStrong,
                       ),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                     ),
                     icon: Icon(
                       Icons.tune,
                       size: 16,
-                      color: activeFilters > 0 ? const Color(0xFF00E5FF) : Colors.white70,
+                      color: activeFilters > 0 ? const Color(0xFF00E5FF) : context.textSecondary,
                     ),
                     label: Text(
                       activeFilters > 0 ? 'Фильтр ($activeFilters)' : 'Фильтр',
                       style: TextStyle(
                         fontSize: 12,
-                        color: activeFilters > 0 ? const Color(0xFF00E5FF) : Colors.white70,
+                        color: activeFilters > 0 ? const Color(0xFF00E5FF) : context.textSecondary,
                       ),
                     ),
                   ),
@@ -239,10 +240,10 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                       child: InputChip(
                         label: Text(
                           searchSourceLabel(_filters.source),
-                          style: const TextStyle(fontSize: 11, color: Colors.white),
+                          style: TextStyle(fontSize: 11, color: Colors.white),
                         ),
                         backgroundColor: const Color(0xFF7C4DFF).withValues(alpha: 0.35),
-                        deleteIconColor: Colors.white70,
+                        deleteIconColor: context.textSecondary,
                         onDeleted: () =>
                             _applyFilterUpdate(_filters.copyWith(source: 'all')),
                       ),
@@ -251,9 +252,9 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                     Padding(
                       padding: const EdgeInsets.only(right: 6),
                       child: InputChip(
-                        label: Text(_filters.mood, style: const TextStyle(fontSize: 11, color: Colors.white)),
+                        label: Text(_filters.mood, style: TextStyle(fontSize: 11, color: Colors.white)),
                         backgroundColor: const Color(0xFF7C4DFF).withValues(alpha: 0.35),
-                        deleteIconColor: Colors.white70,
+                        deleteIconColor: context.textSecondary,
                         onDeleted: () =>
                             _applyFilterUpdate(_filters.copyWith(mood: '')),
                       ),
@@ -266,10 +267,10 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                           _filters.duration == 'short'
                               ? '< 3 мин'
                               : (_filters.duration == 'medium' ? '3–5 мин' : '> 5 мин'),
-                          style: const TextStyle(fontSize: 11, color: Colors.white),
+                          style: TextStyle(fontSize: 11, color: Colors.white),
                         ),
                         backgroundColor: const Color(0xFF00E5FF).withValues(alpha: 0.25),
-                        deleteIconColor: Colors.white70,
+                        deleteIconColor: context.textSecondary,
                         onDeleted: () =>
                             _applyFilterUpdate(_filters.copyWith(duration: 'any')),
                       ),
@@ -282,10 +283,10 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                           _filters.sort == 'duration_asc'
                               ? 'Короче сначала'
                               : (_filters.sort == 'duration_desc' ? 'Длиннее сначала' : 'А–Я'),
-                          style: const TextStyle(fontSize: 11, color: Colors.white),
+                          style: TextStyle(fontSize: 11, color: Colors.white),
                         ),
                         backgroundColor: const Color(0xFF7C4DFF).withValues(alpha: 0.35),
-                        deleteIconColor: Colors.white70,
+                        deleteIconColor: context.textSecondary,
                         onDeleted: () =>
                             _applyFilterUpdate(_filters.copyWith(sort: 'relevance')),
                       ),
@@ -298,7 +299,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
               padding: const EdgeInsets.all(12),
               child: Text(
                 _error!,
-                style: const TextStyle(color: Colors.red, fontSize: 12),
+                style: TextStyle(color: Colors.red, fontSize: 12),
               ),
             ),
           if (_results == null && !_isLoading && searchHistory.isNotEmpty)
@@ -343,14 +344,14 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                         errorWidget: (_, __, ___) => Container(
                           width: 40,
                           height: 40,
-                          color: const Color(0xFF1E1E2E),
-                          child: const Icon(Icons.music_note, color: Colors.white38, size: 18),
+                          color: context.surfaceAlt,
+                          child: Icon(Icons.music_note, color: context.textMuted, size: 18),
                         ),
                       ),
                     ),
                     title: Text(
                       track.title,
-                      style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w500),
+                      style: TextStyle(color: context.textPrimary, fontSize: 13, fontWeight: FontWeight.w500),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
@@ -435,7 +436,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                         Expanded(
                           child: Text(
                             track.artist,
-                            style: const TextStyle(color: Colors.white54, fontSize: 11),
+                            style: TextStyle(color: context.textMuted, fontSize: 11),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                           ),
@@ -452,13 +453,13 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                           children: [
                             Text(
                               '${track.duration.inMinutes}:${(track.duration.inSeconds % 60).toString().padLeft(2, '0')}',
-                              style: const TextStyle(color: Colors.white38, fontSize: 11),
+                              style: TextStyle(color: context.textMuted, fontSize: 11),
                             ),
                             IconButton(
                               icon: Icon(
                                 isLiked ? Icons.favorite : Icons.favorite_border,
                                 size: 18,
-                                color: isLiked ? Colors.pinkAccent : Colors.white54,
+                                color: isLiked ? Colors.pinkAccent : context.textMuted,
                               ),
                               tooltip: 'Нравится',
                               visualDensity: VisualDensity.compact,
@@ -469,7 +470,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                                   .toggleLike(track),
                             ),
                             IconButton(
-                              icon: const Icon(Icons.more_vert, size: 18, color: Colors.white54),
+                              icon: Icon(Icons.more_vert, size: 18, color: context.textMuted),
                               visualDensity: VisualDensity.compact,
                               padding: EdgeInsets.zero,
                               constraints: const BoxConstraints(minWidth: 28, minHeight: 32),

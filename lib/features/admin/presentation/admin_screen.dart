@@ -1,3 +1,4 @@
+import '../../../core/presentation/app_colors.dart';
 import 'dart:async';
 import 'dart:convert';
 
@@ -384,14 +385,14 @@ class _AdminScreenState extends ConsumerState<AdminScreen>
       final confirmed = await showDialog<bool>(
         context: context,
         builder: (ctx) => AlertDialog(
-          backgroundColor: const Color(0xFF171526),
-          title: Text('Забанить @$uname?', style: const TextStyle(color: Colors.white)),
+          backgroundColor: context.surfaceColor,
+          title: Text('Забанить @$uname?', style: TextStyle(color: context.textPrimary)),
           content: TextField(
             controller: reasonCtrl,
-            style: const TextStyle(color: Colors.white),
-            decoration: const InputDecoration(
+            style: TextStyle(color: context.textPrimary),
+            decoration: InputDecoration(
               labelText: 'Причина бана',
-              labelStyle: TextStyle(color: Colors.white60),
+              labelStyle: TextStyle(color: context.textSecondary),
             ),
           ),
           actions: [
@@ -438,11 +439,11 @@ class _AdminScreenState extends ConsumerState<AdminScreen>
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: const Color(0xFF171526),
-        title: Text('Удалить аккаунт @$uname?', style: const TextStyle(color: Colors.redAccent)),
-        content: const Text(
+        backgroundColor: context.surfaceColor,
+        title: Text('Удалить аккаунт @$uname?', style: TextStyle(color: Colors.redAccent)),
+        content: Text(
           'Аккаунт и все его данные (плейлисты, лайки, сообщения, анкета) будут удалены безвозвратно.',
-          style: TextStyle(color: Colors.white70),
+          style: TextStyle(color: context.textSecondary),
         ),
         actions: [
           TextButton(
@@ -738,15 +739,15 @@ class _AdminScreenState extends ConsumerState<AdminScreen>
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: const Color(0xFF171526),
-        title: Text('Сменить пароль @$uname', style: const TextStyle(color: Colors.white)),
+        backgroundColor: context.surfaceColor,
+        title: Text('Сменить пароль @$uname', style: TextStyle(color: context.textPrimary)),
         content: TextField(
           controller: passCtrl,
           obscureText: true,
-          style: const TextStyle(color: Colors.white),
-          decoration: const InputDecoration(
+          style: TextStyle(color: context.textPrimary),
+          decoration: InputDecoration(
             labelText: 'Новый пароль (от 6 символов)',
-            labelStyle: TextStyle(color: Colors.white60),
+            labelStyle: TextStyle(color: context.textSecondary),
           ),
         ),
         actions: [
@@ -787,11 +788,11 @@ class _AdminScreenState extends ConsumerState<AdminScreen>
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: const Color(0xFF171526),
+        backgroundColor: context.surfaceColor,
         title: const Text('Удалить строку из БД?', style: TextStyle(color: Colors.redAccent)),
         content: Text(
           'Таблица: $tbl\n$pkCol = $pkVal',
-          style: const TextStyle(color: Colors.white70),
+          style: TextStyle(color: context.textSecondary),
         ),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Отмена')),
@@ -821,21 +822,21 @@ class _AdminScreenState extends ConsumerState<AdminScreen>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF080712),
+      backgroundColor: context.bgColor,
       appBar: AppBar(
-        backgroundColor: const Color(0xFF0D0B1A),
-        title: const Row(
+        backgroundColor: context.sidebarBg,
+        title: Row(
           children: [
             Icon(Icons.admin_panel_settings_rounded, color: Color(0xFF00E5FF)),
             SizedBox(width: 8),
-            Text('Панель владельца', style: TextStyle(color: Colors.white, fontSize: 17)),
+            Text('Панель владельца', style: TextStyle(color: context.textPrimary, fontSize: 17)),
           ],
         ),
         actions: [
           if (_isAdmin)
             IconButton(
               tooltip: 'Обновить всё',
-              icon: const Icon(Icons.refresh_rounded, color: Color(0xFF00E5FF)),
+              icon: Icon(Icons.refresh_rounded, color: Color(0xFF00E5FF)),
               onPressed: _loadAllAdminData,
             ),
         ],
@@ -845,7 +846,7 @@ class _AdminScreenState extends ConsumerState<AdminScreen>
                 isScrollable: true,
                 indicatorColor: const Color(0xFF00E5FF),
                 labelColor: const Color(0xFF00E5FF),
-                unselectedLabelColor: Colors.white54,
+                unselectedLabelColor: context.textMuted,
                 tabs: const [
                   Tab(icon: Icon(Icons.speed_rounded, size: 18), text: 'Сервер'),
                   Tab(icon: Icon(Icons.terminal_rounded, size: 18), text: 'Логи'),
@@ -887,29 +888,29 @@ class _AdminScreenState extends ConsumerState<AdminScreen>
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(Icons.lock_outline_rounded, size: 48, color: Color(0xFF00E5FF)),
+                Icon(Icons.lock_outline_rounded, size: 48, color: Color(0xFF00E5FF)),
                 const SizedBox(height: 12),
-                const Text(
+                Text(
                   'Доступ только для владельца',
-                  style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold),
+                  style: TextStyle(color: context.textPrimary, fontSize: 18, fontWeight: FontWeight.bold),
                 ),
                 const SizedBox(height: 8),
-                const Text(
+                Text(
                   'Введите секретный ключ владельца (ADMIN_ACCESS_KEY из вашего Railway), чтобы открыть панель управления.',
                   textAlign: TextAlign.center,
-                  style: TextStyle(color: Colors.white60, fontSize: 12.5),
+                  style: TextStyle(color: context.textSecondary, fontSize: 12.5),
                 ),
                 const SizedBox(height: 16),
                 TextField(
                   controller: _keyCtrl,
                   obscureText: true,
-                  style: const TextStyle(color: Colors.white),
+                  style: TextStyle(color: context.textPrimary),
                   onSubmitted: (_) => _verifyKey(),
                   decoration: InputDecoration(
                     hintText: 'ADMIN_ACCESS_KEY',
-                    hintStyle: const TextStyle(color: Colors.white38),
+                    hintStyle: TextStyle(color: context.textMuted),
                     filled: true,
-                    fillColor: Colors.white.withValues(alpha: 0.06),
+                    fillColor: context.chipIdleBg,
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(14),
                       borderSide: BorderSide.none,
@@ -918,7 +919,7 @@ class _AdminScreenState extends ConsumerState<AdminScreen>
                 ),
                 if (_accessError != null) ...[
                   const SizedBox(height: 10),
-                  Text(_accessError!, style: const TextStyle(color: Colors.redAccent, fontSize: 12)),
+                  Text(_accessError!, style: TextStyle(color: Colors.redAccent, fontSize: 12)),
                 ],
                 const SizedBox(height: 16),
                 SizedBox(
@@ -932,12 +933,12 @@ class _AdminScreenState extends ConsumerState<AdminScreen>
                     ),
                     onPressed: _verifyingKey ? null : _verifyKey,
                     icon: _verifyingKey
-                        ? const SizedBox(
+                        ? SizedBox(
                             width: 16,
                             height: 16,
-                            child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                            child: CircularProgressIndicator(strokeWidth: 2, color: context.textPrimary),
                           )
-                        : const Icon(Icons.vpn_key_rounded),
+                        : Icon(Icons.vpn_key_rounded),
                     label: const Text('Войти в админ-панель'),
                   ),
                 ),
@@ -963,11 +964,11 @@ class _AdminScreenState extends ConsumerState<AdminScreen>
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.cloud_off_rounded, color: Colors.white38, size: 36),
+              Icon(Icons.cloud_off_rounded, color: context.textMuted, size: 36),
               const SizedBox(height: 10),
               Text(
                 err ?? 'Нет данных',
-                style: const TextStyle(color: Colors.white70, fontSize: 13.5),
+                style: TextStyle(color: context.textSecondary, fontSize: 13.5),
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 14),
@@ -978,7 +979,7 @@ class _AdminScreenState extends ConsumerState<AdminScreen>
                 children: [
                   OutlinedButton.icon(
                     onPressed: _loadAllAdminData,
-                    icon: const Icon(Icons.refresh_rounded, size: 16),
+                    icon: Icon(Icons.refresh_rounded, size: 16),
                     label: const Text('Повторить'),
                   ),
                   if (isAuthErr)
@@ -991,7 +992,7 @@ class _AdminScreenState extends ConsumerState<AdminScreen>
                           _accessError = 'Введите актуальный ключ владельца';
                         });
                       },
-                      icon: const Icon(Icons.vpn_key_rounded, size: 16),
+                      icon: Icon(Icons.vpn_key_rounded, size: 16),
                       label: const Text('Ввести ключ заново'),
                     ),
                 ],
@@ -1023,11 +1024,11 @@ class _AdminScreenState extends ConsumerState<AdminScreen>
             children: [
               Text(
                 'Аптайм: $uptimeStr • Go ${go['version'] ?? ''}',
-                style: const TextStyle(color: Colors.white70, fontSize: 12),
+                style: TextStyle(color: context.textSecondary, fontSize: 12),
               ),
               Row(
                 children: [
-                  const Text('Авто (5с)', style: TextStyle(color: Colors.white60, fontSize: 12)),
+                  Text('Авто (5с)', style: TextStyle(color: context.textSecondary, fontSize: 12)),
                   Switch(
                     value: _autoRefresh,
                     activeColor: const Color(0xFF00E5FF),
@@ -1103,13 +1104,13 @@ class _AdminScreenState extends ConsumerState<AdminScreen>
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    const Text(
+                    Text(
                       'Сводка всей базы данных',
-                      style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 14),
+                      style: TextStyle(color: context.textPrimary, fontWeight: FontWeight.bold, fontSize: 14),
                     ),
                     TextButton.icon(
                       onPressed: _cleanupCache,
-                      icon: const Icon(Icons.cleaning_services_rounded, size: 16, color: Color(0xFF00E5FF)),
+                      icon: Icon(Icons.cleaning_services_rounded, size: 16, color: Color(0xFF00E5FF)),
                       label: const Text('Очистить кэш', style: TextStyle(color: Color(0xFF00E5FF), fontSize: 12)),
                     ),
                   ],
@@ -1122,20 +1123,20 @@ class _AdminScreenState extends ConsumerState<AdminScreen>
                     OutlinedButton.icon(
                       style: OutlinedButton.styleFrom(
                         foregroundColor: const Color(0xFF00E5FF),
-                        side: const BorderSide(color: Color(0xFF00E5FF)),
+                        side: BorderSide(color: Color(0xFF00E5FF)),
                       ),
                       onPressed: _refreshingFeeds ? null : _refreshFeeds,
-                      icon: const Icon(Icons.dynamic_feed_rounded, size: 16),
-                      label: Text(_refreshingFeeds ? 'Запуск...' : 'Обновить ленты', style: const TextStyle(fontSize: 12)),
+                      icon: Icon(Icons.dynamic_feed_rounded, size: 16),
+                      label: Text(_refreshingFeeds ? 'Запуск...' : 'Обновить ленты', style: TextStyle(fontSize: 12)),
                     ),
                     OutlinedButton.icon(
                       style: OutlinedButton.styleFrom(
                         foregroundColor: const Color(0xFF10B981),
-                        side: const BorderSide(color: Color(0xFF10B981)),
+                        side: BorderSide(color: Color(0xFF10B981)),
                       ),
                       onPressed: _downloadingBackup ? null : _downloadDbBackup,
-                      icon: const Icon(Icons.download_rounded, size: 16),
-                      label: Text(_downloadingBackup ? 'Выгрузка...' : 'Скачать бэкап БД', style: const TextStyle(fontSize: 12)),
+                      icon: Icon(Icons.download_rounded, size: 16),
+                      label: Text(_downloadingBackup ? 'Выгрузка...' : 'Скачать бэкап БД', style: TextStyle(fontSize: 12)),
                     ),
                   ],
                 ),
@@ -1145,10 +1146,10 @@ class _AdminScreenState extends ConsumerState<AdminScreen>
                   runSpacing: 8,
                   children: counts.entries
                       .map((e) => Chip(
-                            backgroundColor: Colors.white.withValues(alpha: 0.08),
+                            backgroundColor: context.chipIdleBg,
                             label: Text(
                               '${e.key}: ${e.value}',
-                              style: const TextStyle(color: Colors.white, fontSize: 12),
+                              style: TextStyle(color: context.textPrimary, fontSize: 12),
                             ),
                           ))
                       .toList(),
@@ -1162,14 +1163,14 @@ class _AdminScreenState extends ConsumerState<AdminScreen>
             padding: const EdgeInsets.all(10),
             child: ExpansionTile(
               iconColor: const Color(0xFF00E5FF),
-              collapsedIconColor: Colors.white54,
+              collapsedIconColor: context.textMuted,
               title: Row(
                 children: [
-                  const Icon(Icons.audio_file_rounded, color: Color(0xFFFF4D9D), size: 18),
+                  Icon(Icons.audio_file_rounded, color: Color(0xFFFF4D9D), size: 18),
                   const SizedBox(width: 8),
                   Text(
                     'Файлы аудио-кэша (${_cacheFiles.length})',
-                    style: const TextStyle(color: Colors.white, fontSize: 13.5, fontWeight: FontWeight.w600),
+                    style: TextStyle(color: context.textPrimary, fontSize: 13.5, fontWeight: FontWeight.w600),
                   ),
                 ],
               ),
@@ -1180,9 +1181,9 @@ class _AdminScreenState extends ConsumerState<AdminScreen>
                     child: CircularProgressIndicator(),
                   )
                 else if (_cacheFiles.isEmpty)
-                  const Padding(
+                  Padding(
                     padding: EdgeInsets.all(12),
-                    child: Text('Кэш пуст', style: TextStyle(color: Colors.white54, fontSize: 12)),
+                    child: Text('Кэш пуст', style: TextStyle(color: context.textMuted, fontSize: 12)),
                   )
                 else
                   ..._cacheFiles.take(60).map((f) {
@@ -1190,12 +1191,12 @@ class _AdminScreenState extends ConsumerState<AdminScreen>
                     final mb = (f['size_mb'] as num?)?.toDouble() ?? 0;
                     return ListTile(
                       dense: true,
-                      title: Text(fname, style: const TextStyle(color: Colors.white, fontSize: 12)),
+                      title: Text(fname, style: TextStyle(color: context.textPrimary, fontSize: 12)),
                       subtitle: Text('${mb.toStringAsFixed(2)} MB • ${f['mod_time'] ?? ''}',
-                          style: const TextStyle(color: Colors.white54, fontSize: 11)),
+                          style: TextStyle(color: context.textMuted, fontSize: 11)),
                       trailing: IconButton(
                         tooltip: 'Удалить файл',
-                        icon: const Icon(Icons.delete_outline_rounded, color: Colors.redAccent, size: 18),
+                        icon: Icon(Icons.delete_outline_rounded, color: Colors.redAccent, size: 18),
                         onPressed: () => _deleteCacheFile(fname),
                       ),
                     );
@@ -1229,11 +1230,11 @@ class _AdminScreenState extends ConsumerState<AdminScreen>
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(title, style: const TextStyle(color: Colors.white54, fontSize: 11)),
+                  Text(title, style: TextStyle(color: context.textMuted, fontSize: 11)),
                   const SizedBox(height: 2),
-                  Text(value, style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold)),
+                  Text(value, style: TextStyle(color: context.textPrimary, fontSize: 16, fontWeight: FontWeight.bold)),
                   const SizedBox(height: 2),
-                  Text(sub, style: const TextStyle(color: Colors.white60, fontSize: 11)),
+                  Text(sub, style: TextStyle(color: context.textSecondary, fontSize: 11)),
                 ],
               ),
             ),
@@ -1253,14 +1254,14 @@ class _AdminScreenState extends ConsumerState<AdminScreen>
               Expanded(
                 child: TextField(
                   controller: _logSearchCtrl,
-                  style: const TextStyle(color: Colors.white, fontSize: 13),
+                  style: TextStyle(color: context.textPrimary, fontSize: 13),
                   onSubmitted: (_) => _loadLogs(),
                   decoration: InputDecoration(
                     hintText: 'Фильтр логов (например: [Admin], ERROR, Telegram)...',
-                    hintStyle: const TextStyle(color: Colors.white38),
-                    prefixIcon: const Icon(Icons.search, color: Colors.white54, size: 18),
+                    hintStyle: TextStyle(color: context.textMuted),
+                    prefixIcon: Icon(Icons.search, color: context.textMuted, size: 18),
                     filled: true,
-                    fillColor: Colors.white.withValues(alpha: 0.06),
+                    fillColor: context.chipIdleBg,
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(12),
                       borderSide: BorderSide.none,
@@ -1272,12 +1273,12 @@ class _AdminScreenState extends ConsumerState<AdminScreen>
               const SizedBox(width: 8),
               IconButton(
                 tooltip: 'Копировать весь лог',
-                icon: const Icon(Icons.copy_all_rounded, color: Color(0xFF10B981)),
+                icon: Icon(Icons.copy_all_rounded, color: Color(0xFF10B981)),
                 onPressed: _copyAllLogs,
               ),
               IconButton(
                 tooltip: 'Обновить логи',
-                icon: const Icon(Icons.refresh_rounded, color: Color(0xFF00E5FF)),
+                icon: Icon(Icons.refresh_rounded, color: Color(0xFF00E5FF)),
                 onPressed: () => _loadLogs(),
               ),
             ],
@@ -1287,7 +1288,7 @@ class _AdminScreenState extends ConsumerState<AdminScreen>
           child: _loadingLogs && _logs.isEmpty
               ? const Center(child: CircularProgressIndicator())
               : _logs.isEmpty
-                  ? const Center(child: Text('Логов пока нет', style: TextStyle(color: Colors.white54)))
+                  ? Center(child: Text('Логов пока нет', style: TextStyle(color: context.textMuted)))
                   : ListView.builder(
                       padding: const EdgeInsets.fromLTRB(14, 0, 14, 20),
                       itemCount: _logs.length,
@@ -1301,7 +1302,7 @@ class _AdminScreenState extends ConsumerState<AdminScreen>
                             style: TextStyle(
                               fontFamily: 'monospace',
                               fontSize: 11.5,
-                              color: isErr ? Colors.orangeAccent : Colors.white70,
+                              color: isErr ? Colors.orangeAccent : context.textSecondary,
                             ),
                           ),
                         );
@@ -1329,10 +1330,10 @@ class _AdminScreenState extends ConsumerState<AdminScreen>
         }
       }
       return Chip(
-        backgroundColor: isSet ? const Color(0xFF10B981).withValues(alpha: 0.18) : Colors.white.withValues(alpha: 0.06),
+        backgroundColor: isSet ? const Color(0xFF10B981).withValues(alpha: 0.18) : context.chipIdleBg,
         label: Text(
           isSet ? '$displayLabel: $preview' : '$label: не задан',
-          style: TextStyle(color: isSet ? const Color(0xFF10B981) : Colors.white54, fontSize: 11.5),
+          style: TextStyle(color: isSet ? const Color(0xFF10B981) : context.textMuted, fontSize: 11.5),
         ),
       );
     }
@@ -1346,9 +1347,9 @@ class _AdminScreenState extends ConsumerState<AdminScreen>
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
+              Text(
                 'Прокси и ключи ИИ (без перезапуска)',
-                style: TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.bold),
+                style: TextStyle(color: context.textPrimary, fontSize: 15, fontWeight: FontWeight.bold),
               ),
               const SizedBox(height: 8),
               Wrap(
@@ -1359,7 +1360,7 @@ class _AdminScreenState extends ConsumerState<AdminScreen>
                   Chip(
                     backgroundColor: _configStatus['youtube_cookies_configured'] == true
                         ? const Color(0xFF10B981).withValues(alpha: 0.18)
-                        : Colors.white.withValues(alpha: 0.06),
+                        : context.chipIdleBg,
                     label: Text(
                       _configStatus['youtube_cookies_configured'] == true
                           ? 'YT Cookies: ${_configStatus['youtube_cookies_lines'] ?? 0} строк'
@@ -1367,7 +1368,7 @@ class _AdminScreenState extends ConsumerState<AdminScreen>
                       style: TextStyle(
                         color: _configStatus['youtube_cookies_configured'] == true
                             ? const Color(0xFF10B981)
-                            : Colors.white54,
+                            : context.textMuted,
                         fontSize: 11.5,
                       ),
                     ),
@@ -1382,14 +1383,14 @@ class _AdminScreenState extends ConsumerState<AdminScreen>
                 controller: _proxyCtrl,
                 minLines: 2,
                 maxLines: 5,
-                style: const TextStyle(color: Colors.white, fontSize: 12.5),
+                style: TextStyle(color: context.textPrimary, fontSize: 12.5),
                 decoration: InputDecoration(
                   labelText: 'STREAM_PROXY_URL (можно несколько — каждый с новой строки или через запятую)',
                   hintText: 'http://user:pass@ip1:port\nhttp://user:pass@ip2:port',
-                  hintStyle: const TextStyle(color: Colors.white24, fontSize: 11.5),
-                  labelStyle: const TextStyle(color: Colors.white60, fontSize: 12),
+                  hintStyle: TextStyle(color: context.borderStrong, fontSize: 11.5),
+                  labelStyle: TextStyle(color: context.textSecondary, fontSize: 12),
                   filled: true,
-                  fillColor: Colors.white.withValues(alpha: 0.05),
+                  fillColor: context.hoverBg,
                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
                 ),
               ),
@@ -1398,14 +1399,14 @@ class _AdminScreenState extends ConsumerState<AdminScreen>
                 controller: _ytCookiesCtrl,
                 minLines: 2,
                 maxLines: 5,
-                style: const TextStyle(color: Colors.white, fontSize: 12),
+                style: TextStyle(color: context.textPrimary, fontSize: 12),
                 decoration: InputDecoration(
                   labelText: 'YOUTUBE_COOKIES (вставьте содержимое cookies.txt от запасного аккаунта)',
                   hintText: '# Netscape HTTP Cookie File\n.youtube.com\tTRUE\t/\tTRUE\t...',
-                  hintStyle: const TextStyle(color: Colors.white24, fontSize: 11),
-                  labelStyle: const TextStyle(color: Colors.white60, fontSize: 12),
+                  hintStyle: TextStyle(color: context.borderStrong, fontSize: 11),
+                  labelStyle: TextStyle(color: context.textSecondary, fontSize: 12),
                   filled: true,
-                  fillColor: Colors.white.withValues(alpha: 0.05),
+                  fillColor: context.hoverBg,
                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
                 ),
               ),
@@ -1413,12 +1414,12 @@ class _AdminScreenState extends ConsumerState<AdminScreen>
               TextField(
                 controller: _geminiKeyCtrl,
                 obscureText: true,
-                style: const TextStyle(color: Colors.white, fontSize: 13),
+                style: TextStyle(color: context.textPrimary, fontSize: 13),
                 decoration: InputDecoration(
                   labelText: 'GEMINI_API_KEY',
-                  labelStyle: const TextStyle(color: Colors.white60, fontSize: 12),
+                  labelStyle: TextStyle(color: context.textSecondary, fontSize: 12),
                   filled: true,
-                  fillColor: Colors.white.withValues(alpha: 0.05),
+                  fillColor: context.hoverBg,
                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
                 ),
               ),
@@ -1426,12 +1427,12 @@ class _AdminScreenState extends ConsumerState<AdminScreen>
               TextField(
                 controller: _groqKeyCtrl,
                 obscureText: true,
-                style: const TextStyle(color: Colors.white, fontSize: 13),
+                style: TextStyle(color: context.textPrimary, fontSize: 13),
                 decoration: InputDecoration(
                   labelText: 'GROQ_API_KEY',
-                  labelStyle: const TextStyle(color: Colors.white60, fontSize: 12),
+                  labelStyle: TextStyle(color: context.textSecondary, fontSize: 12),
                   filled: true,
-                  fillColor: Colors.white.withValues(alpha: 0.05),
+                  fillColor: context.hoverBg,
                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
                 ),
               ),
@@ -1439,12 +1440,12 @@ class _AdminScreenState extends ConsumerState<AdminScreen>
               TextField(
                 controller: _openRouterKeyCtrl,
                 obscureText: true,
-                style: const TextStyle(color: Colors.white, fontSize: 13),
+                style: TextStyle(color: context.textPrimary, fontSize: 13),
                 decoration: InputDecoration(
                   labelText: 'OPENROUTER_API_KEY',
-                  labelStyle: const TextStyle(color: Colors.white60, fontSize: 12),
+                  labelStyle: TextStyle(color: context.textSecondary, fontSize: 12),
                   filled: true,
-                  fillColor: Colors.white.withValues(alpha: 0.05),
+                  fillColor: context.hoverBg,
                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
                 ),
               ),
@@ -1457,14 +1458,14 @@ class _AdminScreenState extends ConsumerState<AdminScreen>
                       foregroundColor: Colors.black,
                     ),
                     onPressed: _savingConfig ? null : _saveConfig,
-                    icon: const Icon(Icons.save_rounded, size: 16),
+                    icon: Icon(Icons.save_rounded, size: 16),
                     label: Text(_savingConfig ? 'Сохранение...' : 'Применить'),
                   ),
                   const SizedBox(width: 10),
                   OutlinedButton(
                     style: OutlinedButton.styleFrom(
                       foregroundColor: Colors.orangeAccent,
-                      side: const BorderSide(color: Colors.orangeAccent),
+                      side: BorderSide(color: Colors.orangeAccent),
                     ),
                     onPressed: _clearProxy,
                     child: const Text('Сбросить прокси', style: TextStyle(fontSize: 12)),
@@ -1473,7 +1474,7 @@ class _AdminScreenState extends ConsumerState<AdminScreen>
                   OutlinedButton(
                     style: OutlinedButton.styleFrom(
                       foregroundColor: Colors.redAccent,
-                      side: const BorderSide(color: Colors.redAccent),
+                      side: BorderSide(color: Colors.redAccent),
                     ),
                     onPressed: _clearYouTubeCookies,
                     child: const Text('Сбросить cookies', style: TextStyle(fontSize: 12)),
@@ -1490,20 +1491,20 @@ class _AdminScreenState extends ConsumerState<AdminScreen>
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
+              Text(
                 'Системная рассылка всем пользователям',
-                style: TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.bold),
+                style: TextStyle(color: context.textPrimary, fontSize: 15, fontWeight: FontWeight.bold),
               ),
               const SizedBox(height: 10),
               TextField(
                 controller: _broadcastCtrl,
                 maxLines: 3,
-                style: const TextStyle(color: Colors.white, fontSize: 13),
+                style: TextStyle(color: context.textPrimary, fontSize: 13),
                 decoration: InputDecoration(
                   hintText: 'Текст объявления от владельца...',
-                  hintStyle: const TextStyle(color: Colors.white38),
+                  hintStyle: TextStyle(color: context.textMuted),
                   filled: true,
-                  fillColor: Colors.white.withValues(alpha: 0.05),
+                  fillColor: context.hoverBg,
                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
                 ),
               ),
@@ -1514,14 +1515,14 @@ class _AdminScreenState extends ConsumerState<AdminScreen>
                   FilterChip(
                     selected: _broadcastInApp,
                     selectedColor: const Color(0xFF7C4DFF),
-                    backgroundColor: Colors.white.withValues(alpha: 0.08),
-                    label: const Text('В чат приложения', style: TextStyle(color: Colors.white, fontSize: 12)),
+                    backgroundColor: context.chipIdleBg,
+                    label: Text('В чат приложения', style: TextStyle(color: context.textPrimary, fontSize: 12)),
                     onSelected: (v) => setState(() => _broadcastInApp = v),
                   ),
                   FilterChip(
                     selected: _broadcastTelegram,
                     selectedColor: const Color(0xFF00E5FF),
-                    backgroundColor: Colors.white.withValues(alpha: 0.08),
+                    backgroundColor: context.chipIdleBg,
                     label: Text(
                       'В Telegram-бота',
                       style: TextStyle(color: _broadcastTelegram ? Colors.black : Colors.white, fontSize: 12),
@@ -1537,7 +1538,7 @@ class _AdminScreenState extends ConsumerState<AdminScreen>
                   foregroundColor: Colors.white,
                 ),
                 onPressed: _sendingBroadcast ? null : _sendBroadcast,
-                icon: const Icon(Icons.campaign_rounded, size: 18),
+                icon: Icon(Icons.campaign_rounded, size: 18),
                 label: Text(_sendingBroadcast ? 'Отправка...' : 'Отправить рассылку'),
               ),
             ],
@@ -1557,14 +1558,14 @@ class _AdminScreenState extends ConsumerState<AdminScreen>
               Expanded(
                 child: TextField(
                   controller: _userSearchCtrl,
-                  style: const TextStyle(color: Colors.white),
+                  style: TextStyle(color: context.textPrimary),
                   onSubmitted: (_) => _loadUsers(),
                   decoration: InputDecoration(
                     hintText: 'Поиск по нику, email или ID...',
-                    hintStyle: const TextStyle(color: Colors.white38),
-                    prefixIcon: const Icon(Icons.search, color: Colors.white54),
+                    hintStyle: TextStyle(color: context.textMuted),
+                    prefixIcon: Icon(Icons.search, color: context.textMuted),
                     filled: true,
-                    fillColor: Colors.white.withValues(alpha: 0.06),
+                    fillColor: context.chipIdleBg,
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(14),
                       borderSide: BorderSide.none,
@@ -1575,7 +1576,7 @@ class _AdminScreenState extends ConsumerState<AdminScreen>
               ),
               const SizedBox(width: 8),
               IconButton(
-                icon: const Icon(Icons.refresh_rounded, color: Color(0xFF00E5FF)),
+                icon: Icon(Icons.refresh_rounded, color: Color(0xFF00E5FF)),
                 onPressed: _loadUsers,
               ),
             ],
@@ -1605,8 +1606,8 @@ class _AdminScreenState extends ConsumerState<AdminScreen>
                                 Expanded(
                                   child: Text(
                                     '@${u['username'] ?? ''} (${u['display_name'] ?? ''})',
-                                    style: const TextStyle(
-                                      color: Colors.white,
+                                    style: TextStyle(
+                                      color: context.textPrimary,
                                       fontWeight: FontWeight.bold,
                                       fontSize: 14,
                                     ),
@@ -1637,7 +1638,7 @@ class _AdminScreenState extends ConsumerState<AdminScreen>
                                   Container(
                                     padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
                                     decoration: BoxDecoration(
-                                      color: Colors.white70.withValues(alpha: 0.2),
+                                      color: context.textSecondary.withValues(alpha: 0.2),
                                       borderRadius: BorderRadius.circular(8),
                                     ),
                                     child: const Text('ВЫ', style: TextStyle(color: Color(0xFF00E5FF), fontSize: 10)),
@@ -1648,19 +1649,19 @@ class _AdminScreenState extends ConsumerState<AdminScreen>
                             const SizedBox(height: 4),
                             Text(
                               'Email: ${u['email'] ?? ''} • ID: ${u['id'] ?? ''}',
-                              style: const TextStyle(color: Colors.white60, fontSize: 11.5),
+                              style: TextStyle(color: context.textSecondary, fontSize: 11.5),
                             ),
                             const SizedBox(height: 4),
                             Text(
                               'Плейлисты: ${u['playlists_count']} • Лайки: ${u['likes_count']} • TG: ${u['tg_linked'] == true ? "✅" : "—"} • DC: ${u['dc_linked'] == true ? "✅" : "—"}',
-                              style: const TextStyle(color: Colors.white70, fontSize: 11.5),
+                              style: TextStyle(color: context.textSecondary, fontSize: 11.5),
                             ),
                             if (isBanned && (u['ban_reason']?.toString() ?? '').isNotEmpty)
                               Padding(
                                 padding: const EdgeInsets.only(top: 4),
                                 child: Text(
                                   'Причина бана: ${u['ban_reason']}',
-                                  style: const TextStyle(color: Colors.redAccent, fontSize: 11.5),
+                                  style: TextStyle(color: Colors.redAccent, fontSize: 11.5),
                                 ),
                               ),
                             if (!isSelf) ...[
@@ -1679,36 +1680,36 @@ class _AdminScreenState extends ConsumerState<AdminScreen>
                                     ),
                                     onPressed: () => _toggleBan(u),
                                     icon: Icon(isBanned ? Icons.lock_open_rounded : Icons.block_rounded, size: 15),
-                                    label: Text(isBanned ? 'Разбанить' : 'Забанить', style: const TextStyle(fontSize: 12)),
+                                    label: Text(isBanned ? 'Разбанить' : 'Забанить', style: TextStyle(fontSize: 12)),
                                   ),
                                   OutlinedButton.icon(
                                     style: OutlinedButton.styleFrom(
                                       foregroundColor: const Color(0xFF00E5FF),
-                                      side: const BorderSide(color: Color(0xFF00E5FF)),
+                                      side: BorderSide(color: Color(0xFF00E5FF)),
                                       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                                     ),
                                     onPressed: () => _kickUser(u),
-                                    icon: const Icon(Icons.logout_rounded, size: 15),
+                                    icon: Icon(Icons.logout_rounded, size: 15),
                                     label: const Text('Кик', style: TextStyle(fontSize: 12)),
                                   ),
                                   OutlinedButton.icon(
                                     style: OutlinedButton.styleFrom(
                                       foregroundColor: const Color(0xFF60A5FA),
-                                      side: const BorderSide(color: Color(0xFF60A5FA)),
+                                      side: BorderSide(color: Color(0xFF60A5FA)),
                                       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                                     ),
                                     onPressed: () => _changeUserPassword(u),
-                                    icon: const Icon(Icons.key_rounded, size: 15),
+                                    icon: Icon(Icons.key_rounded, size: 15),
                                     label: const Text('Пароль', style: TextStyle(fontSize: 12)),
                                   ),
                                   OutlinedButton.icon(
                                     style: OutlinedButton.styleFrom(
                                       foregroundColor: Colors.redAccent,
-                                      side: const BorderSide(color: Colors.redAccent),
+                                      side: BorderSide(color: Colors.redAccent),
                                       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                                     ),
                                     onPressed: () => _deleteUser(u),
-                                    icon: const Icon(Icons.delete_forever_rounded, size: 15),
+                                    icon: Icon(Icons.delete_forever_rounded, size: 15),
                                     label: const Text('Удалить', style: TextStyle(fontSize: 12)),
                                   ),
                                 ],
@@ -1743,8 +1744,8 @@ class _AdminScreenState extends ConsumerState<AdminScreen>
               return ChoiceChip(
                 selected: selected,
                 selectedColor: const Color(0xFF7C4DFF),
-                backgroundColor: Colors.white.withValues(alpha: 0.08),
-                label: Text('$name ($cnt)', style: const TextStyle(color: Colors.white, fontSize: 11.5)),
+                backgroundColor: context.chipIdleBg,
+                label: Text('$name ($cnt)', style: TextStyle(color: context.textPrimary, fontSize: 11.5)),
                 onSelected: (_) {
                   setState(() {
                     _selectedTable = name;
@@ -1763,17 +1764,17 @@ class _AdminScreenState extends ConsumerState<AdminScreen>
               Expanded(
                 child: TextField(
                   controller: _dbSearchCtrl,
-                  style: const TextStyle(color: Colors.white, fontSize: 13),
+                  style: TextStyle(color: context.textPrimary, fontSize: 13),
                   onSubmitted: (_) {
                     _dbOffset = 0;
                     _loadTableRows();
                   },
                   decoration: InputDecoration(
                     hintText: 'Фильтр по строкам таблицы...',
-                    hintStyle: const TextStyle(color: Colors.white38),
-                    prefixIcon: const Icon(Icons.search, color: Colors.white54, size: 18),
+                    hintStyle: TextStyle(color: context.textMuted),
+                    prefixIcon: Icon(Icons.search, color: context.textMuted, size: 18),
                     filled: true,
-                    fillColor: Colors.white.withValues(alpha: 0.06),
+                    fillColor: context.chipIdleBg,
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(12),
                       borderSide: BorderSide.none,
@@ -1785,7 +1786,7 @@ class _AdminScreenState extends ConsumerState<AdminScreen>
               const SizedBox(width: 8),
               IconButton(
                 tooltip: 'Назад',
-                icon: const Icon(Icons.chevron_left, color: Colors.white70),
+                icon: Icon(Icons.chevron_left, color: context.textSecondary),
                 onPressed: _dbOffset > 0
                     ? () {
                         setState(() => _dbOffset = (_dbOffset - _dbLimit).clamp(0, _dbTotalRows));
@@ -1795,11 +1796,11 @@ class _AdminScreenState extends ConsumerState<AdminScreen>
               ),
               Text(
                 '${_dbOffset + 1}..${(_dbOffset + _dbRows.length).clamp(0, _dbTotalRows)} / $_dbTotalRows',
-                style: const TextStyle(color: Colors.white60, fontSize: 11),
+                style: TextStyle(color: context.textSecondary, fontSize: 11),
               ),
               IconButton(
                 tooltip: 'Вперёд',
-                icon: const Icon(Icons.chevron_right, color: Colors.white70),
+                icon: Icon(Icons.chevron_right, color: context.textSecondary),
                 onPressed: _dbOffset + _dbLimit < _dbTotalRows
                     ? () {
                         setState(() => _dbOffset += _dbLimit);
@@ -1814,13 +1815,13 @@ class _AdminScreenState extends ConsumerState<AdminScreen>
           child: _loadingDB
               ? const Center(child: CircularProgressIndicator())
               : _dbRows.isEmpty
-                  ? const Center(child: Text('Таблица пуста', style: TextStyle(color: Colors.white54)))
+                  ? Center(child: Text('Таблица пуста', style: TextStyle(color: context.textMuted)))
                   : SingleChildScrollView(
                       padding: const EdgeInsets.fromLTRB(14, 0, 14, 20),
                       child: SingleChildScrollView(
                         scrollDirection: Axis.horizontal,
                         child: DataTable(
-                          headingRowColor: WidgetStateProperty.all(Colors.white.withValues(alpha: 0.06)),
+                          headingRowColor: WidgetStateProperty.all(context.chipIdleBg),
                           columns: [
                             const DataColumn(
                               label: Text('Удалить', style: TextStyle(color: Colors.redAccent, fontWeight: FontWeight.bold, fontSize: 12)),
@@ -1828,7 +1829,7 @@ class _AdminScreenState extends ConsumerState<AdminScreen>
                             ..._dbCols.map((c) => DataColumn(
                                   label: Text(
                                     c,
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       color: Color(0xFF00E5FF),
                                       fontWeight: FontWeight.bold,
                                       fontSize: 12,
@@ -1842,7 +1843,7 @@ class _AdminScreenState extends ConsumerState<AdminScreen>
                                       DataCell(
                                         IconButton(
                                           tooltip: 'Удалить строку',
-                                          icon: const Icon(Icons.delete_outline_rounded, color: Colors.redAccent, size: 18),
+                                          icon: Icon(Icons.delete_outline_rounded, color: Colors.redAccent, size: 18),
                                           onPressed: () => _deleteDbRow(r),
                                         ),
                                       ),
@@ -1851,7 +1852,7 @@ class _AdminScreenState extends ConsumerState<AdminScreen>
                                               constraints: const BoxConstraints(maxWidth: 260),
                                               child: SelectableText(
                                                 r[c]?.toString() ?? '',
-                                                style: const TextStyle(color: Colors.white70, fontSize: 11.5),
+                                                style: TextStyle(color: context.textSecondary, fontSize: 11.5),
                                               ),
                                             ),
                                           )),
