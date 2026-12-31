@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'network_transport.dart';
+import 'proxy_config.dart';
 
 /// Простой UI-блок «Сеть / Зеркала» для настроек приложения.
 class NetworkSettingsSheet extends StatefulWidget {
@@ -11,6 +12,8 @@ class NetworkSettingsSheet extends StatefulWidget {
 
 class _NetworkSettingsSheetState extends State<NetworkSettingsSheet> {
   late final TextEditingController _customCtrl;
+  late final TextEditingController _proxyCtrl;
+  ProxyMode _proxyMode = ProxyMode.direct;
   final Map<String, String> _statusMap = {};
   bool _checking = false;
 
@@ -18,11 +21,14 @@ class _NetworkSettingsSheetState extends State<NetworkSettingsSheet> {
   void initState() {
     super.initState();
     _customCtrl = TextEditingController(text: NetworkTransport.instance.customUrl);
+    _proxyCtrl = TextEditingController(text: ProxyConfig.instance.addressString);
+    _proxyMode = ProxyConfig.instance.mode;
   }
 
   @override
   void dispose() {
     _customCtrl.dispose();
+    _proxyCtrl.dispose();
     super.dispose();
   }
 
@@ -122,6 +128,44 @@ class _NetworkSettingsSheetState extends State<NetworkSettingsSheet> {
                   ),
                   onTap: () => t.setActiveUrl(url),
                 ),
+              const Divider(height: 24),
+              const Text(
+                'Прокси (HTTP / SOCKS5)',
+                style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+              ),
+              const SizedBox(height: 8),
+              SegmentedButton<ProxyMode>(
+                segments: const [
+                  ButtonSegment(value: ProxyMode.direct, label: Text('Direct')),
+                  ButtonSegment(value: ProxyMode.http, label: Text('HTTP')),
+                  ButtonSegment(value: ProxyMode.socks5, label: Text('SOCKS5')),
+                ],
+                selected: {_proxyMode},
+                onSelectionChanged: (s) => setState(() => _proxyMode = s.first),
+              ),
+              const SizedBox(height: 8),
+              TextField(
+                controller: _proxyCtrl,
+                enabled: _proxyMode != ProxyMode.direct,
+                decoration: InputDecoration(
+                  labelText: 'host:port',
+                  hintText: '127.0.0.1:10808',
+                  suffixIcon: IconButton(
+                    icon: const Icon(Icons.save_rounded),
+                    onPressed: () async {
+                      await ProxyConfig.instance.save(
+                        mode: _proxyMode,
+                        hostPort: _proxyCtrl.text,
+                      );
+                      if (!mounted) return;
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(content: Text('Настройки прокси сохранены')),
+                      );
+                    },
+                  ),
+                  border: const OutlineInputBorder(),
+                ),
+              ),
             ],
           ),
         );
