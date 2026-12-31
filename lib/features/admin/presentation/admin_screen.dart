@@ -496,11 +496,12 @@ class _AdminScreenState extends ConsumerState<AdminScreen>
       final q = _logSearchCtrl.text.trim();
       final resp = await _buildDio().get(
         '/admin/logs',
-        queryParameters: {'limit': 250, if (q.isNotEmpty) 'q': q},
+        queryParameters: {'limit': 300, if (q.isNotEmpty) 'q': q},
         options: _adminOptions(),
       );
       final data = _asMap(resp.data);
       final rawList = (data['lines'] ?? data['logs']) as List? ?? [];
+      final statsMap = _asMap(data['stats']);
       final list = rawList.map((e) => e.toString()).toList();
       if (mounted) {
         setState(() {
@@ -525,6 +526,7 @@ class _AdminScreenState extends ConsumerState<AdminScreen>
       );
       final data = _asMap(resp.data);
       final rawList = (data['lines'] ?? data['logs']) as List? ?? [];
+      final statsMap = _asMap(data['stats']);
       final list = rawList.map((e) => e.toString()).toList();
       if (list.isEmpty) {
         if (mounted) AppToast.show(context, 'Лог пуст — нечего копировать', type: AppToastType.info);
