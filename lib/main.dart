@@ -8,6 +8,7 @@ import 'package:hive_flutter/hive_flutter.dart';
 import 'package:just_audio_background/just_audio_background.dart';
 
 import 'core/presentation/app_theme.dart';
+import 'core/presentation/theme_controller.dart';
 import 'core/router/app_router.dart';
 import 'core/services/api_config.dart';
 
@@ -66,11 +67,14 @@ class MusicMatchApp extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final router = ref.watch(appRouterProvider);
+    final themeMode = ref.watch(themeModeProvider);
 
     return MaterialApp.router(
       title: 'MusicMatch',
       debugShowCheckedModeBanner: false,
-      theme: AppTheme.dark,
+      theme: AppTheme.light,
+      darkTheme: AppTheme.dark,
+      themeMode: themeMode,
       scrollBehavior: const _AppScrollBehavior(),
       routerConfig: router,
     );

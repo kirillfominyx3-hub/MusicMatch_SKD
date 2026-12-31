@@ -14,6 +14,7 @@ import '../../../../core/services/app_update_service.dart';
 import '../../../../core/services/auth_service.dart';
 import '../../../../core/services/e2e_service.dart';
 import '../../../../core/services/music_preferences_service.dart';
+import '../../../../core/presentation/theme_controller.dart';
 import '../../../../core/services/music_service.dart';
 import '../../../../core/services/offline_cache_service.dart';
 import '../../../player/presentation/player_provider.dart';
@@ -366,6 +367,51 @@ class _ProfileSettingsPageState extends ConsumerState<ProfileSettingsPage> {
               const SizedBox(height: 8),
               _SettingsCard(
                 children: [
+                  ListTile(
+                    leading: Icon(
+                      Icons.palette_outlined,
+                      color: Theme.of(context).brightness == Brightness.dark
+                          ? Colors.white60
+                          : Colors.black54,
+                      size: 20,
+                    ),
+                    title: Text(
+                      'Тема оформления',
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.onSurface,
+                        fontSize: 14,
+                      ),
+                    ),
+                    trailing: DropdownButton<ThemeMode>(
+                      value: ref.watch(themeModeProvider),
+                      dropdownColor: Theme.of(context).brightness == Brightness.dark
+                          ? const Color(0xFF141419)
+                          : Colors.white,
+                      underline: const SizedBox.shrink(),
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.onSurface,
+                        fontSize: 13,
+                      ),
+                      items: const [
+                        DropdownMenuItem(
+                          value: ThemeMode.system,
+                          child: Text('Как в системе'),
+                        ),
+                        DropdownMenuItem(
+                          value: ThemeMode.dark,
+                          child: Text('Тёмная'),
+                        ),
+                        DropdownMenuItem(
+                          value: ThemeMode.light,
+                          child: Text('Светлая'),
+                        ),
+                      ],
+                      onChanged: (mode) {
+                        if (mode == null) return;
+                        ref.read(themeModeProvider.notifier).setMode(mode);
+                      },
+                    ),
+                  ),
                   _SettingsSwitch(
                     icon: Icons.view_headline_rounded,
                     title: 'Компактные списки',

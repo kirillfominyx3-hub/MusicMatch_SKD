@@ -123,6 +123,7 @@ class LiquidBackground extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Stack(
       children: [
         // 1. Глубокий темный космический градиент и сферы изолированы в RepaintBoundary,
@@ -133,15 +134,21 @@ class LiquidBackground extends StatelessWidget {
               children: [
                 Positioned.fill(
                   child: Container(
-                    decoration: const BoxDecoration(
+                    decoration: BoxDecoration(
                       gradient: LinearGradient(
                         begin: Alignment.topCenter,
                         end: Alignment.bottomCenter,
-                        colors: [
-                          Color(0xFF0E0E12),
-                          Color(0xFF0A0A0D),
-                          Color(0xFF070709),
-                        ],
+                        colors: isDark
+                            ? const [
+                                Color(0xFF0E0E12),
+                                Color(0xFF0A0A0D),
+                                Color(0xFF070709),
+                              ]
+                            : const [
+                                Color(0xFFF6F6F9),
+                                Color(0xFFF0F0F5),
+                                Color(0xFFE8E8EF),
+                              ],
                       ),
                     ),
                   ),
@@ -159,7 +166,7 @@ class LiquidBackground extends StatelessWidget {
                         shape: BoxShape.circle,
                         gradient: RadialGradient(
                           colors: [
-                            Colors.white.withValues(alpha: 0.025),
+                            (isDark ? Colors.white.withValues(alpha: 0.025) : Colors.black.withValues(alpha: 0.03)),
                             Colors.transparent,
                           ],
                           stops: const [0.0, 0.7],
