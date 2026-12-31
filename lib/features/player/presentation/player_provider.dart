@@ -1,3 +1,4 @@
+import 'music_match_audio_handler.dart';
 // ============================================================
 // ПРОВАЙДЕР АУДИО-ПЛЕЕРА
 // Управляет воспроизведением, очередью, громкостью
@@ -102,7 +103,7 @@ final playerProvider = StateNotifierProvider<PlayerNotifier, PlayerState>(
 class PlayerNotifier extends StateNotifier<PlayerState> {
   final Ref _ref;
   final MusicService _musicService;
-  final AudioPlayer _player = AudioPlayer();
+  final AudioPlayer _player = globalAudioHandler?.player ?? AudioPlayer();
   int get androidAudioSessionId => _player.androidAudioSessionId ?? 0;
   final List<StreamSubscription<dynamic>> _subscriptions = [];
   Timer? _listeningTimer;
@@ -307,6 +308,9 @@ class PlayerNotifier extends StateNotifier<PlayerState> {
 
       // Сначала дожидаемся setAudioSource, чтобы в браузере (just_audio_web)
       // HTMLAudioElement.play() не конфликтовал с .load() и не бросал Uncaught AbortError.
+      globalAudioHandler?.onNext = skipNext;
+      globalAudioHandler?.onPrevious = skipPrevious;
+      globalAudioHandler?.setCurrentMediaItem(mediaTag);
       await _player.setAudioSource(source);
       if (reqId != _playSeq) return;
 

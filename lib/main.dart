@@ -5,7 +5,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hive_flutter/hive_flutter.dart';
-import 'package:just_audio_background/just_audio_background.dart';
+import 'package:audio_service/audio_service.dart';
+import 'package:just_audio/just_audio.dart';
+import 'features/player/presentation/music_match_audio_handler.dart';
 
 import 'core/presentation/app_theme.dart';
 import 'core/presentation/theme_controller.dart';
@@ -29,10 +31,22 @@ Future<void> main() async {
       ),
     );
     try {
-      await JustAudioBackground.init(
-        androidNotificationChannelId: 'com.musicmatch.musicmatch.channel.audio',
-        androidNotificationChannelName: 'MusicMatch Playback',
-        androidNotificationOngoing: true,
+      final bgPlayer = AudioPlayer();
+      globalAudioHandler = await AudioService.init(
+        builder: () => MusicMatchAudioHandler(bgPlayer),
+        config: const AudioServiceConfig(
+          androidNotificationChannelId: 'com.musicmatch.musicmatch.channel.audio',
+          androidNotificationChannelName: 'Воспроизведение MusicMatch',
+          androidNotificationChannelDescription: 'Управление треком в шторке и на экране блокировки',
+          androidNotificationIcon: 'drawable/ic_stat_musicmatch',
+          androidNotificationOngoing: false,
+          androidStopForegroundOnPause: true,
+          androidNotificationClickStartsActivity: true,
+          androidResumeOnClick: true,
+          preloadArtwork: true,
+          fastForwardInterval: Duration(seconds: 10),
+          rewindInterval: Duration(seconds: 10),
+        ),
       );
     } catch (_) {}
   }
@@ -51,14 +65,15 @@ Future<void> main() async {
     Hive.openBox('user_prefs'),
     Hive.openBox('crypto_keys'), // Приватные ключи E2E
     Hive.openBox('chat_messages'), // Локальная история сообщений
-    ApiConfig.initRemoteConfig(),
   ]);
-
   runApp(
     const ProviderScope(
       child: MusicMatchApp(),
     ),
   );
+
+  // Удалённый конфиг грузим в фоне, не блокируя показ первого кадра
+  ApiConfig.initRemoteConfig().catchError((_) {});
 }
 
 class MusicMatchApp extends ConsumerWidget {
