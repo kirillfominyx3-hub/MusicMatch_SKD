@@ -76,30 +76,7 @@ void _initAndroidNativeHandlers(BuildContext context, WidgetRef ref) {
     final notifier = ref.read(playerProvider.notifier);
     final messenger = ScaffoldMessenger.of(context);
     messenger.clearSnackBars();
-    messenger.showSnackBar(
-      SnackBar(
-        duration: const Duration(seconds: 4),
-        behavior: SnackBarBehavior.floating,
-        margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-        showCloseIcon: true,
-        closeIconColor: Colors.white70,
-        content: Text(
-          'Продолжить: ${saved.track.title}?',
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-        ),
-        action: SnackBarAction(
-          label: 'Включить',
-          onPressed: () async {
-            messenger.hideCurrentSnackBar();
-            await notifier.play(saved.track);
-            if (saved.position > Duration.zero) {
-              await notifier.seek(saved.position);
-            }
-          },
-        ),
-      ),
-    );
+    // SnackBar «Продолжить» отключён
   }
 }
 class MainScaffold extends ConsumerWidget {
