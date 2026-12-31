@@ -262,6 +262,7 @@ class _AdminScreenState extends ConsumerState<AdminScreen>
     await Future.wait([
       _loadMetrics(),
       _loadSensors(),
+      _loadActive(),
       _loadLogs(),
       _loadConfig(),
       _loadCacheFiles(),
@@ -500,12 +501,25 @@ class _AdminScreenState extends ConsumerState<AdminScreen>
       await _buildDio().post('/admin/cache/cleanup', options: _adminOptions());
       if (mounted) AppToast.show(context, 'Кэш очищен', type: AppToastType.success);
       await Future.wait([_loadMetrics(),
-      _loadSensors(), _loadCacheFiles()]);
+      _loadSensors(),
+      _loadActive(), _loadCacheFiles()]);
     } catch (_) {
       if (mounted) AppToast.error(context, 'Не удалось очистить кэш');
     }
   }
 
+  Future<void> _loadActive() async {
+    try {
+      final resp = await _buildDio().get('/admin/active', options: _adminOptions());
+      final m = _asMap(resp.data);
+      if (mounted) {
+        setState(() {
+          _activeUsers = (m['users'] as List?) ?? [];
+          _activeCounts = _asMap(m['counts']);
+        });
+      }
+    } catch (_) {}
+  }
   Future<void> _loadSensors() async {
     try {
       final resp = await _buildDio().get('/admin/sensors', options: _adminOptions());

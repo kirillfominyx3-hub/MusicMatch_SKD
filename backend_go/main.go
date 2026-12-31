@@ -283,7 +283,7 @@ mux.HandleFunc("/admin/track", apiLimiter.Limit(handlers.AdminTrackInspectHandle
 		handlers.MusicStreamProxyHandler(w, r)
 	}))
 
-	handler := securityAndCORSMiddleware(mux)
+	handler := securityAndCORSMiddleware(handlers.TrackActiveMiddleware(mux))
 
 	port := strings.TrimSpace(os.Getenv("PORT"))
 	if port == "" {

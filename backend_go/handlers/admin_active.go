@@ -101,7 +101,10 @@ src = "telegram"
 } else if strings.HasPrefix(p, "/discord") || strings.Contains(strings.ToLower(ua), "discord") {
 src = "discord"
 }
-uid := strings.TrimSpace(r.Header.Get("X-User-Id"))
+uid := strings.TrimSpace(extractBearerUserID(r))
+if uid == "" {
+uid = strings.TrimSpace(r.Header.Get("X-User-Id"))
+}
 if uid != "" {
 RecordActiveEvent(src, uid, "", "", r.Method+" "+p, ip, ua)
 }
