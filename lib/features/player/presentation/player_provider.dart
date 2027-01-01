@@ -109,6 +109,8 @@ class PlayerNotifier extends StateNotifier<PlayerState> {
   Timer? _listeningTimer;
   int _pendingListeningSeconds = 0;
   int _playSeq = 0;
+  String? _lastSavedTrackId;
+  Duration _lastSavedPosition = Duration.zero;
 
   static Uri? _sanitizeHttpUri(String? raw) {
     final trimmed = raw?.trim() ?? '';
@@ -154,27 +156,52 @@ class PlayerNotifier extends StateNotifier<PlayerState> {
       unawaited(_player.setVolume(initVol));
     }
     _initListeners();
-    _startListeningTracker();
   }
 
-  void _startListeningTracker() {
-    _listeningTimer?.cancel();
-    _listeningTimer = Timer.periodic(const Duration(seconds: 5), (_) {
-      if (state.isPlaying && state.currentTrack != null && !state.isLoading) {
-        ResumePlaybackHelper.save(state.currentTrack!, _player.position);
-        _pendingListeningSeconds += 5;
-        if (_pendingListeningSeconds >= 30) {
-          final toSend = _pendingListeningSeconds;
-          _pendingListeningSeconds = 0;
-          final token = _ref.read(authUserProvider)?.token ?? '';
-          if (token.isNotEmpty) {
-            _ref
-                .read(leaderboardServiceProvider)
-                .reportListeningTime(seconds: toSend, token: token);
-          }
-        }
+  /// Запускает/останавливает таймер трекера прослушивания в зависимости от
+  /// состояния воспроизведения: в фоне (на паузе) таймер не тикает.
+  void _syncListeningTimer(bool playing) {
+    if (playing) {
+      _listeningTimer ??= Timer.periodic(const Duration(seconds: 30), (_) {
+        _onListeningTick();
+      });
+    } else {
+      _listeningTimer?.cancel();
+      _listeningTimer = null;
+    }
+  }
+
+  void _onListeningTick() {
+    final track = state.currentTrack;
+    if (!state.isPlaying || track == null || state.isLoading) return;
+    _saveResumeProgress();
+    _pendingListeningSeconds += 30;
+    if (_pendingListeningSeconds >= 30) {
+      final toSend = _pendingListeningSeconds;
+      _pendingListeningSeconds = 0;
+      final token = _ref.read(authUserProvider)?.token ?? '';
+      if (token.isNotEmpty) {
+        _ref
+            .read(leaderboardServiceProvider)
+            .reportListeningTime(seconds: toSend, token: token);
       }
-    });
+    }
+  }
+
+  /// Сохраняет сессию возобновления в Hive только при реальном проигрывании.
+  /// При [force] (pause/stop/смена трека) сохраняет текущую позицию сразу.
+  void _saveResumeProgress({bool force = false}) {
+    final track = state.currentTrack;
+    if (track == null || state.isLoading) return;
+    final pos = _player.position;
+    if (!force &&
+        _lastSavedTrackId == track.id &&
+        (pos - _lastSavedPosition).abs() <= const Duration(seconds: 10)) {
+      return;
+    }
+    ResumePlaybackHelper.save(track, pos);
+    _lastSavedTrackId = track.id;
+    _lastSavedPosition = pos;
   }
 
   void _initListeners() {
@@ -205,6 +232,7 @@ class PlayerNotifier extends StateNotifier<PlayerState> {
     // Слушаем статус воспроизведения
     _subscriptions.add(_player.playerStateStream.listen((playerState) {
       if (!mounted) return;
+      final wasPlaying = state.isPlaying;
       final nextLoading =
           playerState.processingState == ProcessingState.loading ||
               playerState.processingState == ProcessingState.buffering;
@@ -214,6 +242,12 @@ class PlayerNotifier extends StateNotifier<PlayerState> {
           isPlaying: playerState.playing,
           isLoading: nextLoading,
         );
+      }
+
+      // Трекер прослушивания тикает только во время реального воспроизведения
+      _syncListeningTimer(playerState.playing);
+      if (wasPlaying && !playerState.playing) {
+        _saveResumeProgress(force: true);
       }
 
       // Автоматически переключаем на следующий (если включено в настройках)
@@ -245,6 +279,11 @@ class PlayerNotifier extends StateNotifier<PlayerState> {
   Future<void> play(Track track, {List<Track>? queue}) async {
     final reqId = ++_playSeq;
     final effectiveQueue = queue ?? state.queue;
+    if (state.currentTrack != null && state.currentTrack!.id != track.id) {
+      _saveResumeProgress(force: true);
+    }
+    _lastSavedTrackId = null;
+    _lastSavedPosition = Duration.zero;
     _ref.read(playerPositionProvider.notifier).state = Duration.zero;
     state = state.copyWith(
       currentTrack: track,
@@ -606,11 +645,13 @@ class PlayerNotifier extends StateNotifier<PlayerState> {
 
   @override
   void dispose() {
+    _saveResumeProgress(force: true);
     for (final sub in _subscriptions) {
       sub.cancel();
     }
     _subscriptions.clear();
     _listeningTimer?.cancel();
+    _listeningTimer = null;
     _player.dispose();
     super.dispose();
   }

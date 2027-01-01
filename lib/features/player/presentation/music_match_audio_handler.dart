@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:audio_service/audio_service.dart';
 import 'package:just_audio/just_audio.dart';
 
@@ -5,19 +7,19 @@ import 'package:just_audio/just_audio.dart';
 class MusicMatchAudioHandler extends BaseAudioHandler
     with QueueHandler, SeekHandler {
   MusicMatchAudioHandler(this._player) {
-    _player.playbackEventStream.listen(_broadcastState);
-    _player.processingStateStream.listen(_broadcastState);
-    _player.playingStream.listen(_broadcastState);
-    _player.positionStream.listen((_) => _broadcastState(_player.playbackEvent));
-    _player.durationStream.listen((duration) {
+    _subscriptions.add(_player.playbackEventStream.listen(_broadcastState));
+    _subscriptions.add(_player.processingStateStream.listen(_broadcastState));
+    _subscriptions.add(_player.playingStream.listen(_broadcastState));
+    _subscriptions.add(_player.durationStream.listen((duration) {
       final current = mediaItem.value;
       if (current != null && duration != null && current.duration != duration) {
         mediaItem.add(current.copyWith(duration: duration));
       }
-    });
+    }));
   }
 
   final AudioPlayer _player;
+  final List<StreamSubscription<dynamic>> _subscriptions = [];
   AudioPlayer get player => _player;
 
   Future<void> Function()? onNext;
@@ -104,6 +106,13 @@ class MusicMatchAudioHandler extends BaseAudioHandler
         queueIndex: 0,
       ),
     );
+  }
+
+  void dispose() {
+    for (final sub in _subscriptions) {
+      sub.cancel();
+    }
+    _subscriptions.clear();
   }
 }
 

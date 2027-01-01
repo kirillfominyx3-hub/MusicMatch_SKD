@@ -14,6 +14,7 @@ import 'package:uuid/uuid.dart';
 import 'package:web_socket_channel/web_socket_channel.dart';
 
 import '../../../core/domain/user.dart';
+import '../../../core/presentation/app_lifecycle_provider.dart';
 import '../../../core/presentation/user_provider.dart';
 import '../../../core/services/api_config.dart';
 import '../../../core/services/auth_service.dart';
@@ -151,6 +152,9 @@ final chatProvider = StateNotifierProvider<ChatNotifier, ChatState>((ref) {
       });
     },
   );
+  ref.listen<bool>(appInBackgroundProvider, (_, inBackground) {
+    notifier.setBackgroundPaused(inBackground);
+  });
   final myUserId = ref.watch(myUserIdProvider);
   if (myUserId.isNotEmpty) {
     notifier.connect(myUserId);
@@ -187,11 +191,48 @@ class ChatNotifier extends StateNotifier<ChatState> {
   Timer? _pingTimer;
   bool _isSyncing = false;
   bool _handledExpiry = false;
+  bool _backgroundPaused = false;
   int _reconnectAttempt = 0;
+
+  /// Единый переиспользуемый HTTP-клиент (keep-alive) вместо создания нового Dio на каждый опрос.
+  late final Dio _dio = Dio(
+    BaseOptions(
+      baseUrl: baseUrl,
+      connectTimeout: const Duration(seconds: 4),
+    ),
+  )..interceptors.add(
+      InterceptorsWrapper(
+        onRequest: (options, handler) {
+          if (!options.headers.containsKey('Authorization')) {
+            final token = _getAuthToken();
+            if (token.isNotEmpty) {
+              options.headers['Authorization'] = 'Bearer $token';
+            }
+          }
+          handler.next(options);
+        },
+      ),
+    );
 
   ChatNotifier({String? baseUrl, this.onSessionExpired})
       : baseUrl = baseUrl ?? ApiConfig.resolveBaseUrl(),
         super(const ChatState());
+
+  /// Приостанавливает/возобновляет фоновый HTTP-опрос чата при уходе приложения в фон.
+  void setBackgroundPaused(bool paused) {
+    if (_backgroundPaused == paused) return;
+    _backgroundPaused = paused;
+    if (paused) {
+      _stopSyncTimer();
+    } else {
+      _ensureSyncTimer();
+      final userId = _myUserId;
+      if (userId != null && userId.isNotEmpty && !state.isConnected) {
+        fetchUsers(userId, isBackground: true);
+        syncMessages(userId);
+      }
+    }
+  }
 
   void _triggerSessionExpired([String? reason]) {
     if (_handledExpiry) return;
@@ -271,18 +312,9 @@ class ChatNotifier extends StateNotifier<ChatState> {
     if (cached != null && cached.isNotEmpty) return cached;
 
     try {
-      final token = Hive.isBoxOpen('user_prefs')
-          ? (Hive.box('user_prefs').get('token') as String? ?? '')
-          : '';
+      final token = _getAuthToken();
       if (token.isEmpty) return null;
-      final dio = Dio(
-        BaseOptions(
-          baseUrl: baseUrl,
-          connectTimeout: const Duration(seconds: 4),
-          headers: {'Authorization': 'Bearer $token'},
-        ),
-      );
-      final resp = await dio.get('/auth/public-key', queryParameters: {'user_id': peerId});
+      final resp = await _dio.get('/auth/public-key', queryParameters: {'user_id': peerId});
       dynamic data = resp.data;
       if (data is String && data.isNotEmpty) {
         data = json.decode(data);
@@ -332,6 +364,7 @@ class ChatNotifier extends StateNotifier<ChatState> {
         if (identical(_channel, channel)) {
           _channel = null;
           state = state.copyWith(isConnected: false);
+          _ensureSyncTimer();
           _scheduleReconnect();
         }
       });
@@ -349,6 +382,8 @@ class ChatNotifier extends StateNotifier<ChatState> {
             if (type == 'auth_ok') {
               _reconnectAttempt = 0;
               state = state.copyWith(isConnected: true, isAuthError: false);
+              // WebSocket активен — периодический HTTP-опрос не нужен
+              _stopSyncTimer();
               return;
             } else if (type == 'force_logout' || type == 'auth_error') {
               final reason = data['payload']?.toString() ?? data['message']?.toString();
@@ -410,23 +445,25 @@ class ChatNotifier extends StateNotifier<ChatState> {
           if (!identical(_channel, channel)) return;
           _channel = null;
           state = state.copyWith(isConnected: false);
+          _ensureSyncTimer();
           _scheduleReconnect();
         },
         onError: (_) {
           if (!identical(_channel, channel)) return;
           _channel = null;
           state = state.copyWith(isConnected: false);
+          _ensureSyncTimer();
           _scheduleReconnect();
         },
       );
     } catch (_) {
       state = state.copyWith(isConnected: false);
+      _ensureSyncTimer();
       _scheduleReconnect();
     }
   }
 
   void _startTimers(String myUserId) {
-    _syncTimer?.cancel();
     _pingTimer?.cancel();
 
     // 1. Пинг WebSocket каждые 20 сек — предотвращает разрыв соединения по таймауту
@@ -438,25 +475,43 @@ class ChatNotifier extends StateNotifier<ChatState> {
       }
     });
 
-    // 2. Фоновая автосинхронизация (при активном WebSocket редкий fallback раз в 15 сек с ?since=)
+    // 2. Фоновая автосинхронизация — только когда WebSocket не подключён
+    _ensureSyncTimer();
+  }
+
+  // _syncTimer управляется отдельно: он не нужен при активном WebSocket
+  // и приостанавливается, когда приложение в фоне.
+  void _ensureSyncTimer() {
+    if (_backgroundPaused || state.isConnected) {
+      _stopSyncTimer();
+      return;
+    }
+    if (_syncTimer != null) return;
     _syncTimer = Timer.periodic(const Duration(seconds: 15), (_) {
-      if (_myUserId != null && _myUserId!.isNotEmpty) {
-        fetchUsers(_myUserId!, isBackground: true);
-        syncMessages(_myUserId!);
+      if (_backgroundPaused || state.isConnected) {
+        _stopSyncTimer();
+        return;
+      }
+      final userId = _myUserId;
+      if (userId != null && userId.isNotEmpty) {
+        fetchUsers(userId, isBackground: true);
+        syncMessages(userId);
       }
     });
+  }
+
+  void _stopSyncTimer() {
+    _syncTimer?.cancel();
+    _syncTimer = null;
   }
 
   void _scheduleReconnect() {
     _reconnectTimer?.cancel();
     final token = _getAuthToken();
     if (token.isEmpty) return;
-    final delaySec = switch (_reconnectAttempt) {
-      0 => 3,
-      1 => 6,
-      2 => 12,
-      _ => 25,
-    };
+    // Экспоненциальный backoff: 3, 6, 12, 24, 48, 60 сек (максимум 60 сек)
+    final attempt = _reconnectAttempt > 5 ? 5 : _reconnectAttempt;
+    final delaySec = (3 * (1 << attempt)).clamp(3, 60);
     _reconnectAttempt++;
     _reconnectTimer = Timer(Duration(seconds: delaySec), () {
       if (_myUserId != null && _myUserId!.isNotEmpty) {
@@ -534,21 +589,12 @@ class ChatNotifier extends StateNotifier<ChatState> {
       state = state.copyWith(isLoadingUsers: true);
     }
     try {
-      final token = Hive.isBoxOpen('user_prefs')
-          ? (Hive.box('user_prefs').get('token') as String? ?? '')
-          : '';
+      final token = _getAuthToken();
       if (token.isEmpty) {
         if (!isBackground) state = state.copyWith(isLoadingUsers: false);
         return;
       }
-      final dio = Dio(
-        BaseOptions(
-          baseUrl: baseUrl,
-          connectTimeout: const Duration(seconds: 4),
-          headers: token.isNotEmpty ? {'Authorization': 'Bearer $token'} : null,
-        ),
-      );
-      final resp = await dio.get('/chat/users', queryParameters: {'me': myUserId});
+      final resp = await _dio.get('/chat/users', queryParameters: {'me': myUserId});
       dynamic raw = resp.data;
       if (raw is String && raw.isNotEmpty) {
         try { raw = json.decode(raw); } catch (_) {}
@@ -619,22 +665,13 @@ class ChatNotifier extends StateNotifier<ChatState> {
     if (_isSyncing) return;
     _isSyncing = true;
     try {
-      final token = Hive.isBoxOpen('user_prefs')
-          ? (Hive.box('user_prefs').get('token') as String? ?? '')
-          : '';
+      final token = _getAuthToken();
       if (token.isEmpty) return;
-      final dio = Dio(
-        BaseOptions(
-          baseUrl: baseUrl,
-          connectTimeout: const Duration(seconds: 4),
-          headers: token.isNotEmpty ? {'Authorization': 'Bearer $token'} : null,
-        ),
-      );
       final queryParams = <String, dynamic>{'me': myUserId};
       if (_lastSyncTimestamp != null && _lastSyncTimestamp!.isNotEmpty) {
         queryParams['since'] = _lastSyncTimestamp;
       }
-      final resp = await dio.get('/chat/sync', queryParameters: queryParams);
+      final resp = await _dio.get('/chat/sync', queryParameters: queryParams);
       dynamic raw = resp.data;
       if (raw is String && raw.isNotEmpty) {
         try { raw = json.decode(raw); } catch (_) {}
@@ -723,21 +760,12 @@ class ChatNotifier extends StateNotifier<ChatState> {
 
     state = state.copyWith(searchQuery: trimmed, isSearching: true);
     try {
-      final token = Hive.isBoxOpen('user_prefs')
-          ? (Hive.box('user_prefs').get('token') as String? ?? '')
-          : '';
+      final token = _getAuthToken();
       if (token.isEmpty) {
         state = state.copyWith(isSearching: false);
         return;
       }
-      final dio = Dio(
-        BaseOptions(
-          baseUrl: baseUrl,
-          connectTimeout: const Duration(seconds: 5),
-          headers: token.isNotEmpty ? {'Authorization': 'Bearer $token'} : null,
-        ),
-      );
-      final resp = await dio.get('/chat/users', queryParameters: {
+      final resp = await _dio.get('/chat/users', queryParameters: {
         'me': myUserId,
         'q': trimmed,
       });
@@ -817,7 +845,7 @@ class ChatNotifier extends StateNotifier<ChatState> {
     final token = _getAuthToken();
     if (token.isNotEmpty) {
       try {
-        await Dio(BaseOptions(baseUrl: baseUrl)).post(
+        await _dio.post(
           '/chat/clear',
           data: {
             'peer_id': peerId,
@@ -879,7 +907,7 @@ class ChatNotifier extends StateNotifier<ChatState> {
       final formData = FormData.fromMap({
         'file': MultipartFile.fromBytes(uploadBytes, filename: uploadFilename),
       });
-      final resp = await Dio(BaseOptions(baseUrl: baseUrl)).post(
+      final resp = await _dio.post(
         '/chat/upload',
         data: formData,
         options: Options(headers: {'Authorization': 'Bearer $token'}),
@@ -900,7 +928,7 @@ class ChatNotifier extends StateNotifier<ChatState> {
     final token = _getAuthToken();
     if (token.isEmpty) return null;
     try {
-      final resp = await Dio(BaseOptions(baseUrl: baseUrl)).get(
+      final resp = await _dio.get(
         '/matching/profile',
         queryParameters: userId != null ? {'user_id': userId} : null,
         options: Options(headers: {'Authorization': 'Bearer $token'}),
@@ -987,6 +1015,7 @@ class ChatNotifier extends StateNotifier<ChatState> {
   void dispose() {
     _reconnectTimer?.cancel();
     _syncTimer?.cancel();
+    _syncTimer = null;
     _pingTimer?.cancel();
     for (final timer in _typingTimers.values) {
       timer.cancel();
@@ -994,6 +1023,7 @@ class ChatNotifier extends StateNotifier<ChatState> {
     _typingTimers.clear();
     _botEventController.close();
     _channel?.sink.close();
+    _dio.close();
     super.dispose();
   }
 }

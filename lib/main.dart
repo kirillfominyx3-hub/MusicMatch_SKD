@@ -10,6 +10,7 @@ import 'package:audio_service/audio_service.dart';
 import 'package:just_audio/just_audio.dart';
 import 'features/player/presentation/music_match_audio_handler.dart';
 
+import 'core/presentation/app_lifecycle_provider.dart';
 import 'core/presentation/app_theme.dart';
 import 'core/presentation/theme_controller.dart';
 import 'core/router/app_router.dart';
@@ -86,11 +87,42 @@ Future<void> main() async {
   ApiConfig.initRemoteConfig().catchError((_) {});
 }
 
-class MusicMatchApp extends ConsumerWidget {
+class MusicMatchApp extends ConsumerStatefulWidget {
   const MusicMatchApp({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<MusicMatchApp> createState() => _MusicMatchAppState();
+}
+
+class _MusicMatchAppState extends ConsumerState<MusicMatchApp>
+    with WidgetsBindingObserver {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // Фон = paused/hidden/detached; inactive не считаем фоном, чтобы не дёргать
+    // таймеры при кратковременных перекрытиях (шторка, диалоги).
+    if (state == AppLifecycleState.resumed) {
+      final bg = ref.read(appInBackgroundProvider.notifier);
+      if (bg.state) bg.state = false;
+    } else if (state != AppLifecycleState.inactive) {
+      final bg = ref.read(appInBackgroundProvider.notifier);
+      if (!bg.state) bg.state = true;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final router = ref.watch(appRouterProvider);
     final themeMode = ref.watch(themeModeProvider);
 
