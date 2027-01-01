@@ -213,6 +213,8 @@ func main() {
 	mux.HandleFunc("/music/artwork", handlers.MusicArtworkHandler)
 	mux.HandleFunc("/music/stream-url", apiLimiter.Limit(handlers.MusicStreamURLHandler))
 	mux.HandleFunc("/music/prewarm", apiLimiter.Limit(handlers.MusicPrewarmHandler))
+	mux.HandleFunc("/music/prewarm-batch", apiLimiter.Limit(handlers.MusicPrewarmBatchHandler))
+	mux.HandleFunc("/music/cache-status", apiLimiter.Limit(handlers.MusicCacheStatusHandler))
 	mux.HandleFunc("/music/recommendations", apiLimiter.Limit(handlers.MusicRecommendationsHandler))
 	mux.HandleFunc("/music/for-you", apiLimiter.Limit(handlers.MusicForYouHandler))
 	mux.HandleFunc("/music/lyrics", apiLimiter.Limit(handlers.MusicLyricsHandler))

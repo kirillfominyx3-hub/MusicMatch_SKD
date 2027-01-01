@@ -765,9 +765,14 @@ func precacheAudioLibrary(tracks []models.Track, maxDownloads int) {
 		if downloaded >= maxDownloads || attempts >= maxAttempts || vid == "" || !validVideoIDRegex.MatchString(vid) {
 			return
 		}
-		// Уступаем 100% ресурсов, если пользователь прямо сейчас включает трек
-		for atomic.LoadInt32(&activeUserStreams) > 0 {
+		// Уступаем приоритет живому воспроизведению, но ждём не дольше 10 секунд:
+		// если пользователи активны — пропускаем трек, чтобы фоновый кэш не зависал навсегда.
+		busyDeadline := time.Now().Add(10 * time.Second)
+		for atomic.LoadInt32(&activeUserStreams) > 0 && time.Now().Before(busyDeadline) {
 			time.Sleep(3 * time.Second)
+		}
+		if atomic.LoadInt32(&activeUserStreams) > 0 {
+			return
 		}
 		localPath := filepath.Join(cacheDir, vid+".m4a")
 		if fi, err := os.Stat(localPath); err == nil && fi.Size() > 10000 {

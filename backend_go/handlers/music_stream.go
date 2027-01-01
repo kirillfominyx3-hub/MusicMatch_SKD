@@ -1546,53 +1546,208 @@ func MusicStreamURLHandler(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
+// prewarmDownloadTarget возвращает цель для downloadAndCacheAudio по videoID трека.
+func prewarmDownloadTarget(videoID string) string {
+	if strings.HasPrefix(videoID, "sc_") {
+		return "https://api.soundcloud.com/tracks/" + strings.TrimPrefix(videoID, "sc_")
+	}
+	return fmt.Sprintf("https://www.youtube.com/watch?v=%s", videoID)
+}
+
+// isTrackLocalCached проверяет, что трек уже лежит на диске (или в RAM как local:) и готов к старту за 0 мс.
+func isTrackLocalCached(videoID string) bool {
+	diskPath := filepath.Join(getAudioCacheDir(), videoID+".m4a")
+	if fi, err := os.Stat(diskPath); err == nil && fi.Size() > 10000 {
+		return true
+	}
+	streamCacheMu.RLock()
+	item, ok := streamCache[videoID]
+	streamCacheMu.RUnlock()
+	return ok && time.Now().Before(item.expiresAt) && strings.HasPrefix(item.url, "local:")
+}
+
+// queueTrackPrewarm ставит трек в фоновый низкоприоритетный прогрев:
+// не блокирует обработчик, оставляет 3 слота ytdlpSem свободными под живые клики
+// и после извлечения ссылки сохраняет трек на диск как local: для мгновенного старта.
+func queueTrackPrewarm(videoID, titleHint, artistHint string) bool {
+	videoID = strings.TrimSpace(videoID)
+	if videoID == "" || !validVideoIDRegex.MatchString(videoID) {
+		return false
+	}
+	if isTrackLocalCached(videoID) {
+		return false
+	}
+	// Под нагрузкой (100+ онлайн) не забиваем слоты yt-dlp фоновым прогревом —
+	// оставляем минимум 3 слота свободными для живых кликов пользователей.
+	if len(ytdlpSem) >= cap(ytdlpSem)-3 {
+		return false
+	}
+	go func(id, title, artist string) {
+		if len(ytdlpSem) >= cap(ytdlpSem)-3 {
+			return
+		}
+		// Строгий exact-режим при предзагрузке, чтобы никогда не закэшировать подменённый трек под чужим ID
+		audioURL, err := extractAudioURLWithOptions(id, title, artist, false)
+		if err != nil || audioURL == "" {
+			return
+		}
+		if strings.HasPrefix(audioURL, "local:") || isTrackLocalCached(id) {
+			return
+		}
+		if strings.HasPrefix(id, "sc_") {
+			// Для SoundCloud extractAudioURLWithOptions уже запустил фоновое сохранение файла
+			return
+		}
+		if _, dlErr := downloadAndCacheAudio(id, prewarmDownloadTarget(id)); dlErr != nil {
+			log.Printf("[Prewarm] Не удалось сохранить %s на диск: %v", id, dlErr)
+		}
+	}(videoID, titleHint, artistHint)
+	return true
+}
+
 // GET /music/prewarm?video_id=...&title=...&artist=...
 func MusicPrewarmHandler(w http.ResponseWriter, r *http.Request) {
 	videoID := strings.TrimSpace(r.URL.Query().Get("video_id"))
 	titleHint := strings.TrimSpace(r.URL.Query().Get("title"))
 	artistHint := strings.TrimSpace(r.URL.Query().Get("artist"))
-	queued := false
-
-	if videoID != "" && validVideoIDRegex.MatchString(videoID) {
-		// Если трек уже есть в RAM или на диске — не тратим фоновые горутины
-		alreadyCached := false
-		diskPath := filepath.Join(getAudioCacheDir(), videoID+".m4a")
-		if fi, err := os.Stat(diskPath); err == nil && fi.Size() > 10000 {
-			alreadyCached = true
-		} else {
-			streamCacheMu.RLock()
-			if item, ok := streamCache[videoID]; ok && time.Now().Before(item.expiresAt) {
-				alreadyCached = true
-			}
-			streamCacheMu.RUnlock()
-		}
-		if !alreadyCached {
-			// Под высокой нагрузкой (100+ онлайн) не забиваем слоты yt-dlp фоновым прогревом —
-			// оставляем минимум 3 слота свободными для живых кликов пользователей.
-			if len(ytdlpSem) >= cap(ytdlpSem)-3 {
-				w.Header().Set("Content-Type", "application/json")
-				w.WriteHeader(http.StatusOK)
-				json.NewEncoder(w).Encode(map[string]bool{"queued": false})
-				return
-			}
-			queued = true
-			go func(id, title, artist string) {
-				// Уступаем приоритет текущему живому воспроизведению пользователя
-				deadline := time.Now().Add(6 * time.Second)
-				for atomic.LoadInt32(&activeUserStreams) > 0 && time.Now().Before(deadline) {
-					time.Sleep(250 * time.Millisecond)
-				}
-				if len(ytdlpSem) >= cap(ytdlpSem)-3 {
-					return
-				}
-				// Строгий exact-режим при предзагрузке, чтобы никогда не закэшировать подменённый трек под чужим ID
-				_, _ = extractAudioURLWithOptions(id, title, artist, false)
-			}(videoID, titleHint, artistHint)
-		}
-	}
+	queued := queueTrackPrewarm(videoID, titleHint, artistHint)
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusOK)
 	json.NewEncoder(w).Encode(map[string]bool{"queued": queued})
+}
+
+const maxPrewarmBatchSize = 6
+
+type prewarmBatchTrack struct {
+	VideoID string `json:"video_id"`
+	ID      string `json:"id"`
+	Title   string `json:"title"`
+	Artist  string `json:"artist"`
+}
+
+type prewarmBatchRequest struct {
+	VideoIDs []string            `json:"video_ids"`
+	IDs      []string            `json:"ids"`
+	Tracks   []prewarmBatchTrack `json:"tracks"`
+}
+
+type prewarmBatchEntry struct {
+	videoID string
+	title   string
+	artist  string
+}
+
+// POST /music/prewarm-batch — принимает до 6 треков за раз (video_ids и/или tracks).
+func MusicPrewarmBatchHandler(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusMethodNotAllowed)
+		json.NewEncoder(w).Encode(map[string]string{"detail": "используйте POST"})
+		return
+	}
+
+	var req prewarmBatchRequest
+	body, err := io.ReadAll(io.LimitReader(r.Body, 64*1024))
+	if err != nil {
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(map[string]string{"detail": "не удалось прочитать тело запроса"})
+		return
+	}
+	if len(bytes.TrimSpace(body)) > 0 {
+		if err := json.Unmarshal(body, &req); err != nil {
+			w.Header().Set("Content-Type", "application/json")
+			w.WriteHeader(http.StatusBadRequest)
+			json.NewEncoder(w).Encode(map[string]string{"detail": "некорректный JSON"})
+			return
+		}
+	}
+
+	var entries []prewarmBatchEntry
+	seen := make(map[string]struct{})
+	addEntry := func(id, title, artist string) {
+		id = strings.TrimSpace(id)
+		if id == "" || !validVideoIDRegex.MatchString(id) {
+			return
+		}
+		if _, dup := seen[id]; dup {
+			return
+		}
+		seen[id] = struct{}{}
+		entries = append(entries, prewarmBatchEntry{videoID: id, title: strings.TrimSpace(title), artist: strings.TrimSpace(artist)})
+	}
+	for _, t := range req.Tracks {
+		id := t.VideoID
+		if strings.TrimSpace(id) == "" {
+			id = t.ID
+		}
+		addEntry(id, t.Title, t.Artist)
+	}
+	for _, id := range req.VideoIDs {
+		addEntry(id, "", "")
+	}
+	for _, id := range req.IDs {
+		addEntry(id, "", "")
+	}
+	if len(entries) > maxPrewarmBatchSize {
+		entries = entries[:maxPrewarmBatchSize]
+	}
+
+	queuedIDs := make([]string, 0, len(entries))
+	for _, e := range entries {
+		if queueTrackPrewarm(e.videoID, e.title, e.artist) {
+			queuedIDs = append(queuedIDs, e.videoID)
+		}
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusOK)
+	json.NewEncoder(w).Encode(map[string]interface{}{
+		"queued": len(queuedIDs),
+		"ids":    queuedIDs,
+	})
+}
+
+// GET /music/cache-status?ids=a,b,c — map[videoID]bool: трек уже есть на диске или в S3.
+func MusicCacheStatusHandler(w http.ResponseWriter, r *http.Request) {
+	var ids []string
+	for _, raw := range r.URL.Query()["ids"] {
+		for _, part := range strings.Split(raw, ",") {
+			id := strings.TrimSpace(part)
+			if id != "" {
+				ids = append(ids, id)
+			}
+		}
+	}
+	if len(ids) > 50 {
+		ids = ids[:50]
+	}
+
+	status := make(map[string]bool, len(ids))
+	s3Enabled := isS3CacheEnabled()
+	for _, id := range ids {
+		if _, done := status[id]; done {
+			continue
+		}
+		if !validVideoIDRegex.MatchString(id) {
+			status[id] = false
+			continue
+		}
+		if isTrackLocalCached(id) {
+			status[id] = true
+			continue
+		}
+		if s3Enabled {
+			if _, ok := lookupS3AudioURL(id); ok {
+				status[id] = true
+				continue
+			}
+		}
+		status[id] = false
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(status)
 }
 
 // GET /music/stream/{video_id}

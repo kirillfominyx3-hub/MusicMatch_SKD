@@ -303,6 +303,48 @@ class MusicService {
   }
 
   // -----------------------------------------------------------
+  // Батч-прогрев треков на бэкенде (до 6 за раз, в фоне)
+  // -----------------------------------------------------------
+  void prewarmBatch(List<Track> tracks) {
+    if (tracks.isEmpty) return;
+    final payload = <Map<String, String>>[];
+    for (final track in tracks.take(6)) {
+      final ytId = track.youtubeId?.trim() ?? '';
+      final id = ytId.isNotEmpty ? ytId : track.id.trim();
+      if (id.isEmpty) continue;
+      payload.add({
+        'video_id': id,
+        'title': track.title,
+        'artist': track.artist,
+      });
+    }
+    if (payload.isEmpty) return;
+    _dio.post('/music/prewarm-batch', data: {'tracks': payload}).catchError((_) {
+      // Игнорируем сетевые ошибки фонового прогрева
+      return Response(requestOptions: RequestOptions(path: ''));
+    });
+  }
+
+  // -----------------------------------------------------------
+  // Статус кэша: какие треки уже есть на диске или в S3
+  // -----------------------------------------------------------
+  Future<Map<String, bool>> fetchCacheStatus(List<String> ids) async {
+    final cleanIds =
+        ids.map((e) => e.trim()).where((e) => e.isNotEmpty).toList();
+    if (cleanIds.isEmpty) return {};
+    try {
+      final response = await _dio.get(
+        '/music/cache-status',
+        queryParameters: {'ids': cleanIds.join(',')},
+      );
+      final data = _parseMap(response.data);
+      return data.map((key, value) => MapEntry(key, value == true));
+    } catch (_) {
+      return {};
+    }
+  }
+
+  // -----------------------------------------------------------
   // Рекомендации на главной странице (с фильтром, retry и кэшем)
   // -----------------------------------------------------------
   Future<List<Track>> getRecommendations({String? source}) async {

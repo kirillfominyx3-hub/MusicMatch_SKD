@@ -1,6 +1,6 @@
 part of '../playlists_screen.dart';
 
-class _PlaylistDetailPage extends ConsumerWidget {
+class _PlaylistDetailPage extends ConsumerStatefulWidget {
   final String playlistId;
   final VoidCallback onBack;
 
@@ -9,7 +9,15 @@ class _PlaylistDetailPage extends ConsumerWidget {
     required this.onBack,
   });
 
-  bool get _isLiked => playlistId == 'liked';
+  @override
+  ConsumerState<_PlaylistDetailPage> createState() =>
+      _PlaylistDetailPageState();
+}
+
+class _PlaylistDetailPageState extends ConsumerState<_PlaylistDetailPage> {
+  bool _prewarmed = false;
+
+  bool get _isLiked => widget.playlistId == 'liked';
 
   void _openAddTracksPicker(BuildContext context, Playlist pl) {
     showModalBottomSheet(
@@ -26,7 +34,6 @@ class _PlaylistDetailPage extends ConsumerWidget {
 
   Future<void> _confirmDelete(
     BuildContext context,
-    WidgetRef ref,
     Playlist pl,
   ) async {
     final confirm = await showDialog<bool>(
@@ -63,12 +70,12 @@ class _PlaylistDetailPage extends ConsumerWidget {
     );
     if (confirm == true) {
       await ref.read(playlistsProvider.notifier).deletePlaylist(pl.id);
-      onBack();
+      widget.onBack();
     }
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final likedTracks = ref.watch(likedTracksProvider).tracks;
     final playlists = ref.watch(playlistsProvider).playlists;
     final currentTrackId =
@@ -76,7 +83,7 @@ class _PlaylistDetailPage extends ConsumerWidget {
 
     Playlist? pl;
     if (!_isLiked) {
-      final idx = playlists.indexWhere((p) => p.id == playlistId);
+      final idx = playlists.indexWhere((p) => p.id == widget.playlistId);
       if (idx == -1) {
         return Scaffold(
           backgroundColor: Colors.transparent,
@@ -90,9 +97,11 @@ class _PlaylistDetailPage extends ConsumerWidget {
                 ),
                 const SizedBox(height: 12),
                 TextButton.icon(
-                  onPressed: onBack,
+                  onPressed: widget.onBack,
                   icon: Icon(Icons.arrow_back, size: 18),
-                  label: const Text('К плейлистам'),
+                  label: const Text(
+                    'К плейлистам',
+                  ),
                 ),
               ],
             ),
@@ -113,6 +122,16 @@ class _PlaylistDetailPage extends ConsumerWidget {
     final accentColor = _isLiked ? const Color(0xFFFF4081) : pl!.colorValue;
 
     final isWide = MediaQuery.sizeOf(context).width >= 820;
+
+    // Автоматически прогреваем первые 5 треков плейлиста для мгновенного старта.
+    if (!_prewarmed && tracks.isNotEmpty) {
+      _prewarmed = true;
+      final prewarmTracks = tracks.take(5).toList();
+      Future.microtask(() {
+        if (!mounted) return;
+        ref.read(musicServiceProvider).prewarmBatch(prewarmTracks);
+      });
+    }
 
     return Scaffold(
       backgroundColor: Colors.transparent,
@@ -158,7 +177,7 @@ class _PlaylistDetailPage extends ConsumerWidget {
                         borderRadius: BorderRadius.circular(10),
                       ),
                     ),
-                    onPressed: onBack,
+                    onPressed: widget.onBack,
                     icon: Icon(Icons.arrow_back, size: 18),
                     label: const Text(
                       'Плейлисты',
@@ -197,7 +216,7 @@ class _PlaylistDetailPage extends ConsumerWidget {
                                     onDelete: pl == null
                                         ? null
                                         : () =>
-                                            _confirmDelete(context, ref, pl!),
+                                            _confirmDelete(context, pl!),
                                   ),
                                 ),
                               ),
@@ -235,7 +254,7 @@ class _PlaylistDetailPage extends ConsumerWidget {
                                     : () => _openAddTracksPicker(context, pl!),
                                 onDelete: pl == null
                                     ? null
-                                    : () => _confirmDelete(context, ref, pl!),
+                                    : () => _confirmDelete(context, pl!),
                               ),
                             ),
                             Expanded(
