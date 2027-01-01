@@ -22,7 +22,7 @@ Command string `json:"command"`
 func AdminConsoleHandler(w http.ResponseWriter, r *http.Request) {
 w.Header().Set("Content-Type", "application/json")
 if r.Method != http.MethodPost {
-http.Error(w, `{"error":"method not allowed"}`, http.StatusMethodNotAllowed)
+sendJSONError(w, "Метод не поддерживается", http.StatusMethodNotAllowed)
 return
 }
 if _, ok := requireAdmin(w, r); !ok {
@@ -31,7 +31,7 @@ return
 
 var req adminConsoleReq
 if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-http.Error(w, `{"error":"invalid json"}`, http.StatusBadRequest)
+sendJSONError(w, "Неверный JSON", http.StatusBadRequest)
 return
 }
 
@@ -44,9 +44,18 @@ return
 parts := strings.Fields(raw)
 cmd := strings.ToLower(parts[0])
 out, ok := runAdminConsoleCmd(cmd, parts[1:], raw)
+if !ok {
+w.WriteHeader(http.StatusBadRequest)
 _ = json.NewEncoder(w).Encode(map[string]any{
 "output": out,
-"ok":     ok,
+"ok":     false,
+"detail": out,
+})
+return
+}
+_ = json.NewEncoder(w).Encode(map[string]any{
+"output": out,
+"ok":     true,
 })
 }
 
@@ -219,9 +228,8 @@ if idx < 0 {
 return "Использование: db sql SELECT ...", false
 }
 query := strings.TrimSpace(raw[idx+3:])
-upper := strings.ToUpper(query)
-if !(strings.HasPrefix(upper, "SELECT ") || strings.HasPrefix(upper, "PRAGMA ") || strings.HasPrefix(upper, "EXPLAIN ")) {
-return "Отклонено: разрешены только SELECT / PRAGMA / EXPLAIN", false
+if err := validateAdminSQL(query); err != nil {
+return "Отклонено: " + err.Error(), false
 }
 rows, err := db.DB.Query(query)
 if err != nil {
@@ -292,6 +300,29 @@ default:
 return fmt.Sprintf("Неизвестная команда %q. Введи help для списка.", cmd), false
 }
 }
+func validateAdminSQL(query string) error {
+q := strings.TrimSpace(query)
+if q == "" {
+return fmt.Errorf("пустой SQL-запрос")
+}
+if strings.Contains(q, ";") {
+return fmt.Errorf("несколько SQL-стейтментов за раз запрещены")
+}
+if strings.Contains(q, "--") || strings.Contains(q, "/*") || strings.Contains(q, "*/") {
+return fmt.Errorf("SQL-комментарии запрещены")
+}
+fields := strings.Fields(q)
+if len(fields) == 0 {
+return fmt.Errorf("пустой SQL-запрос")
+}
+switch strings.ToUpper(fields[0]) {
+case "SELECT", "PRAGMA", "EXPLAIN":
+return nil
+default:
+return fmt.Errorf("разрешены только SELECT / PRAGMA / EXPLAIN")
+}
+}
+
 func adminAudioCacheDir() string {
 if v := strings.TrimSpace(os.Getenv("AUDIO_CACHE_DIR")); v != "" {
 return v

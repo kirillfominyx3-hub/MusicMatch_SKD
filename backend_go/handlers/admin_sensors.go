@@ -39,6 +39,11 @@ return events, errs, last
 // GET /admin/sensors
 func AdminSensorsHandler(w http.ResponseWriter, r *http.Request) {
 w.Header().Set("Content-Type", "application/json")
+w.Header().Set("Cache-Control", "no-store")
+if r.Method != http.MethodGet {
+sendJSONError(w, "Метод не поддерживается", http.StatusMethodNotAllowed)
+return
+}
 if _, ok := requireAdmin(w, r); !ok {
 return
 }
