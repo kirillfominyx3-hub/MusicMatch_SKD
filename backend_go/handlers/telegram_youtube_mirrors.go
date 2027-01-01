@@ -876,6 +876,9 @@ func downloadStreamToFile(ctx context.Context, streamURL, userAgent, destPath st
 	if maxBytes > 0 && written > maxBytes+(maxBytes/20) {
 		return 0, fmt.Errorf("max-filesize exceeded: %d bytes", written)
 	}
+	if resp.ContentLength > 0 && written != resp.ContentLength {
+		return 0, fmt.Errorf("incomplete download: got %d of %d bytes", written, resp.ContentLength)
+	}
 	return written, nil
 }
 

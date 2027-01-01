@@ -1114,40 +1114,61 @@ func finalizeCachedAudioFile(cacheID, tmpPath string) (string, error) {
 		return "", fmt.Errorf("не удалось сохранить аудиопоток")
 	}
 
-	// Проверяем заголовок: если скачан webm/opus, перекодируем в AAC .m4a для полной совместимости с Telegram/iOS/Safari/Discord
+	// Проверяем заголовок: если скачан webm/opus (или иной контейнер), перекодируем в AAC .m4a
+	// для полной совместимости с Telegram/iOS/Safari/Discord. Файлы, которые не являются аудио
+	// (HTML-страницы ошибок, обрезанный мусор), в кэш не попадают.
 	finalTmp := tmpPath
 	head := make([]byte, 16)
-	if f, err := os.Open(tmpPath); err == nil {
-		n, _ := f.Read(head)
-		_ = f.Close()
-		if n > 0 && !isMP4OrMP3Header(head[:n]) {
-			aacTmp := filepath.Join(cacheDir, fmt.Sprintf("aac_%s_%d.m4a", cacheID, time.Now().UnixNano()))
-			ffCtx, ffCancel := context.WithTimeout(context.Background(), 35*time.Second)
-			ffCmd := exec.CommandContext(ffCtx, "ffmpeg",
-				"-y", "-v", "error",
-				"-i", tmpPath,
-				"-vn", "-c:a", "aac", "-b:a", "128k",
-				"-movflags", "+faststart",
-				aacTmp,
-			)
-			ffErr := ffCmd.Run()
-			ffCancel()
-			if ffErr == nil {
-				if fi, err := os.Stat(aacTmp); err == nil && fi.Size() > 5000 {
-					_ = os.Remove(tmpPath)
-					finalTmp = aacTmp
-				} else {
-					_ = os.Remove(aacTmp)
+	f, openErr := os.Open(tmpPath)
+	if openErr != nil {
+		removeTempArtifacts(tmpPath)
+		return "", fmt.Errorf("не удалось открыть скачанный аудиофайл")
+	}
+	n, _ := f.Read(head)
+	_ = f.Close()
+	if n == 0 {
+		removeTempArtifacts(tmpPath)
+		return "", fmt.Errorf("скачанный аудиофайл пуст")
+	}
+	if !isMP4OrMP3Header(head[:n]) {
+		aacTmp := filepath.Join(cacheDir, fmt.Sprintf("aac_%s_%d.m4a", cacheID, time.Now().UnixNano()))
+		ffCtx, ffCancel := context.WithTimeout(context.Background(), 35*time.Second)
+		ffCmd := exec.CommandContext(ffCtx, "ffmpeg",
+			"-y", "-v", "error",
+			"-i", tmpPath,
+			"-vn", "-c:a", "aac", "-b:a", "128k",
+			"-movflags", "+faststart",
+			aacTmp,
+		)
+		ffErr := ffCmd.Run()
+		ffCancel()
+		converted := false
+		if ffErr == nil {
+			if fi, err := os.Stat(aacTmp); err == nil && fi.Size() > 5000 {
+				if hf, hErr := os.Open(aacTmp); hErr == nil {
+					h := make([]byte, 16)
+					hn, _ := hf.Read(h)
+					_ = hf.Close()
+					converted = hn > 0 && isMP4OrMP3Header(h[:hn])
 				}
-			} else {
-				_ = os.Remove(aacTmp)
 			}
 		}
+		if !converted {
+			_ = os.Remove(aacTmp)
+			removeTempArtifacts(tmpPath)
+			return "", fmt.Errorf("скачанный файл не распознан как аудио")
+		}
+		_ = os.Remove(tmpPath)
+		finalTmp = aacTmp
 	}
 
 	_ = os.Remove(localPath)
 	if err := os.Rename(finalTmp, localPath); err != nil {
-		localPath = finalTmp
+		removeTempArtifacts(finalTmp)
+		if finalTmp != tmpPath {
+			removeTempArtifacts(tmpPath)
+		}
+		return "", fmt.Errorf("не удалось сохранить аудиофайл: %w", err)
 	}
 
 	resURL := "local:" + localPath
@@ -1636,7 +1657,7 @@ func MusicStreamProxyHandler(w http.ResponseWriter, r *http.Request) {
 	}
 
 	isDownload := r.URL.Query().Get("download") == "1" || strings.HasPrefix(r.URL.Path, "/music/download/")
-if !isDownload && isS3CacheEnabled() {
+if isS3CacheEnabled() {
 if pubURL, ok := lookupS3AudioURL(videoID); ok {
 s3Req, s3Err := http.NewRequestWithContext(r.Context(), r.Method, pubURL, nil)
 if s3Err == nil {
@@ -1665,6 +1686,16 @@ w.Header().Set("Content-Range", cr)
 }
 if cl := s3Resp.Header.Get("Content-Length"); cl != "" {
 w.Header().Set("Content-Length", cl)
+}
+if isDownload {
+fname := sanitizeDownloadFilename(r.URL.Query().Get("title"))
+if fname == "file" {
+fname = videoID
+}
+if !strings.HasSuffix(strings.ToLower(fname), ".m4a") {
+fname += ".m4a"
+}
+w.Header().Set("Content-Disposition", fmt.Sprintf(`attachment; filename="%s"`, fname))
 }
 w.WriteHeader(s3Resp.StatusCode)
 if flusher, ok := w.(http.Flusher); ok {
