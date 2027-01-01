@@ -16,6 +16,7 @@ import 'core/presentation/theme_controller.dart';
 import 'core/router/app_router.dart';
 import 'core/services/api_config.dart';
 import 'core/network/embedded_transport.dart';
+import 'core/network/proxy_bypass.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -168,6 +169,9 @@ class _AppProxyHttpOverrides extends HttpOverrides {
     client.findProxy = (uri) {
       final host = uri.host.toLowerCase();
       if (host == 'localhost' || host == '127.0.0.1' || host == '::1') {
+        return 'DIRECT';
+      }
+      if (ProxyBypass.active) {
         return 'DIRECT';
       }
       if (EmbeddedTransport.isSupported &&

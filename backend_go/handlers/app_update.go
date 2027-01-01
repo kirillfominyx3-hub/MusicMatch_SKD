@@ -25,6 +25,9 @@ type AppVersionInfo struct {
 	ReleasePageURL string `json:"release_page_url"`
 	PublishedAt    string `json:"published_at,omitempty"`
 	Source         string `json:"source"`
+	// ApkSize — ожидаемый размер APK в байтах (0, если неизвестен).
+	// Клиент сверяет его с размером скачанного файла и привязывает к имени кэша.
+	ApkSize int64 `json:"apk_size"`
 }
 
 type githubReleaseAsset struct {
@@ -58,8 +61,8 @@ func normalizeSemver(raw string) string {
 	return strings.TrimSpace(s)
 }
 
-func pickAndroidAPKAsset(assets []githubReleaseAsset) string {
-	var fallbackAPK string
+func pickAndroidAPKAssetInfo(assets []githubReleaseAsset) githubReleaseAsset {
+	var fallback githubReleaseAsset
 	for _, a := range assets {
 		low := strings.ToLower(strings.TrimSpace(a.Name))
 		if !strings.HasSuffix(low, ".apk") || strings.TrimSpace(a.BrowserDownloadURL) == "" {
@@ -67,13 +70,17 @@ func pickAndroidAPKAsset(assets []githubReleaseAsset) string {
 		}
 		// Предпочитаем универсальный или arm64 release APK
 		if strings.Contains(low, "universal") || strings.Contains(low, "arm64") || strings.Contains(low, "release") {
-			return a.BrowserDownloadURL
+			return a
 		}
-		if fallbackAPK == "" {
-			fallbackAPK = a.BrowserDownloadURL
+		if fallback.BrowserDownloadURL == "" {
+			fallback = a
 		}
 	}
-	return fallbackAPK
+	return fallback
+}
+
+func pickAndroidAPKAsset(assets []githubReleaseAsset) string {
+	return pickAndroidAPKAssetInfo(assets).BrowserDownloadURL
 }
 
 func fetchGitHubLatestRelease(ctx context.Context, repo string) (*AppVersionInfo, error) {
@@ -107,13 +114,19 @@ func fetchGitHubLatestRelease(ctx context.Context, repo string) (*AppVersionInfo
 	if version == "" {
 		version = defaultAppVersion
 	}
-	apkURL := pickAndroidAPKAsset(rel.Assets)
+	apkAsset := pickAndroidAPKAssetInfo(rel.Assets)
+	apkURL := strings.TrimSpace(apkAsset.BrowserDownloadURL)
+	var apkSize int64
+	if apkURL != "" && apkAsset.Size > 0 {
+		apkSize = apkAsset.Size
+	}
 	pageURL := strings.TrimSpace(rel.HTMLURL)
 	if pageURL == "" {
 		pageURL = fmt.Sprintf("https://github.com/%s/releases/latest", repo)
 	}
 	if apkURL == "" {
 		apkURL = pageURL
+		apkSize = 0
 	}
 
 	return &AppVersionInfo{
@@ -124,6 +137,7 @@ func fetchGitHubLatestRelease(ctx context.Context, repo string) (*AppVersionInfo
 		ReleasePageURL: pageURL,
 		PublishedAt:    strings.TrimSpace(rel.PublishedAt),
 		Source:         "github_releases",
+		ApkSize:        apkSize,
 	}, nil
 }
 

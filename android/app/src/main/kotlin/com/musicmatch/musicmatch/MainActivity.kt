@@ -32,9 +32,11 @@ class MainActivity : AudioServiceActivity() {
         private const val EMBEDDED_CHANNEL_NAME = "musicmatch/embedded_transport"
         private const val NOTIF_CHANNEL_ID = "musicmatch_downloads_channel"
         private const val REQ_POST_NOTIFICATIONS = 1001
+        private const val MIN_APK_BYTES = 100L * 1024L
     }
 
     private var pendingApkPath: String? = null
+    private var pendingApkVersion: String? = null
     private var pendingSharedText: String? = null
     private var pendingShortcut: String? = null
     private var nativeChannel: MethodChannel? = null
@@ -72,9 +74,11 @@ class MainActivity : AudioServiceActivity() {
         super.onResume()
         val path = pendingApkPath ?: return
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && packageManager.canRequestPackageInstalls()) {
+            val version = pendingApkVersion
             pendingApkPath = null
+            pendingApkVersion = null
             try {
-                installApkFile(File(path))
+                installApkFile(File(path), version)
             } catch (_: Exception) {
                 // Пользователь сможет повторить установку кнопкой в диалоге
             }
@@ -227,6 +231,7 @@ class MainActivity : AudioServiceActivity() {
 
                     "installApk" -> {
                         val apkPath = call.argument<String>("path")
+                        val expectedVersion = call.argument<String>("expectedVersion")
                         if (apkPath.isNullOrEmpty()) {
                             result.error("INVALID_ARGS", "Missing apk path", null)
                             return@setMethodCallHandler
@@ -237,7 +242,7 @@ class MainActivity : AudioServiceActivity() {
                             return@setMethodCallHandler
                         }
                         try {
-                            val status = installApkFile(apkFile)
+                            val status = installApkFile(apkFile, expectedVersion)
                             result.success(status)
                         } catch (e: Exception) {
                             result.error("INSTALL_FAILED", e.message ?: "Ошибка установки APK", null)
@@ -399,12 +404,50 @@ class MainActivity : AudioServiceActivity() {
         }
     }
 
-    private fun installApkFile(apkFile: File): String {
-        if (!apkFile.exists() || apkFile.length() < 1024 * 100) {
-            throw IllegalStateException("Файл обновления повреждён или не найден")
+    @Suppress("DEPRECATION")
+    private fun versionCodeOf(info: android.content.pm.PackageInfo): Long {
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            info.longVersionCode
+        } else {
+            info.versionCode.toLong()
         }
+    }
+
+    private fun installApkFile(apkFile: File, expectedVersion: String? = null): String {
+        if (!apkFile.exists()) {
+            throw IllegalStateException("Файл обновления не найден")
+        }
+        if (apkFile.length() < MIN_APK_BYTES) {
+            throw IllegalStateException("Файл обновления повреждён или скачан не полностью")
+        }
+        // Проверяем, что APK читается системой как установочный пакет,
+        // и что это обновление нашего приложения, а не битый/чужой файл.
+        val archiveInfo = packageManager.getPackageArchiveInfo(apkFile.absolutePath, 0)
+            ?: throw IllegalStateException("Файл обновления повреждён: установочный пакет не читается")
+        if (archiveInfo.packageName != packageName) {
+            throw IllegalStateException("Файл обновления относится к другому приложению")
+        }
+        val archiveVersionName = archiveInfo.versionName ?: ""
+        if (!expectedVersion.isNullOrEmpty() && archiveVersionName != expectedVersion) {
+            val found = if (archiveVersionName.isEmpty()) "без версии" else archiveVersionName
+            throw IllegalStateException("Скачанный файл не соответствует версии $expectedVersion (найден $found)")
+        }
+        val archiveCode = versionCodeOf(archiveInfo)
+        val installedCode = try {
+            versionCodeOf(packageManager.getPackageInfo(packageName, 0))
+        } catch (_: Exception) {
+            0L
+        }
+        if (archiveCode < installedCode) {
+            throw IllegalStateException("Скачанная версия старее установленной")
+        }
+        if (archiveCode == installedCode) {
+            throw IllegalStateException("Эта версия уже установлена")
+        }
+
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !packageManager.canRequestPackageInstalls()) {
             pendingApkPath = apkFile.absolutePath
+            pendingApkVersion = expectedVersion
             val permIntent = Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES).apply {
                 data = Uri.parse("package:$packageName")
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)

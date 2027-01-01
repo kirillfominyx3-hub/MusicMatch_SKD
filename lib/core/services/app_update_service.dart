@@ -16,9 +16,10 @@ import 'package:url_launcher/url_launcher.dart';
 
 import 'api_config.dart';
 import 'app_update_cache_stub.dart' if (dart.library.io) 'app_update_cache_io.dart';
+import '../network/proxy_bypass.dart';
 
-/// Текущая версия сборки (обновляйте при выпуске нового релиза).
-const String kAppVersion = '1.3.0';
+/// Текущая версия сборки (обновляйте вместе с pubspec.yaml при выпуске релиза).
+const String kAppVersion = '1.3.2';
 
 final appUpdateServiceProvider = Provider<AppUpdateService>((ref) {
   final baseUrl = ref.watch(apiBaseUrlProvider);
@@ -35,6 +36,9 @@ class AppUpdateInfo {
   final String publishedAt;
   final String source;
 
+  /// Ожидаемый размер APK в байтах (0 — неизвестен).
+  final int apkSize;
+
   const AppUpdateInfo({
     required this.currentVersion,
     required this.latestVersion,
@@ -44,6 +48,7 @@ class AppUpdateInfo {
     required this.releasePageUrl,
     required this.publishedAt,
     required this.source,
+    this.apkSize = 0,
   });
 
   bool get hasUpdate => isNewerVersion(latestVersion, currentVersion);
@@ -116,6 +121,10 @@ class AppUpdateService {
     final pageUrl = (data['release_page_url'] as String?)?.trim() ?? '';
     final publishedAt = (data['published_at'] as String?)?.trim() ?? '';
     final source = (data['source'] as String?)?.trim() ?? 'default';
+    final rawSize = data['apk_size'];
+    final apkSize = rawSize is int
+        ? rawSize
+        : (rawSize is num ? rawSize.toInt() : 0);
 
     return AppUpdateInfo(
       currentVersion: currentVersion,
@@ -126,6 +135,7 @@ class AppUpdateService {
       releasePageUrl: pageUrl.isNotEmpty ? pageUrl : permanentDownloadUrl,
       publishedAt: publishedAt,
       source: source,
+      apkSize: apkSize > 0 ? apkSize : 0,
     );
   }
 
@@ -137,27 +147,39 @@ class AppUpdateService {
     return launchUrl(uri, mode: LaunchMode.externalApplication);
   }
 
-  /// Возвращает путь к уже скачанному APK для [version], если файл цел.
-  Future<String?> getCachedApkPath(String version) async {
+  /// Возвращает путь к уже скачанному APK для [version], если файл цел
+  /// (размер совпадает с ожидаемым и ZIP-структура корректна).
+  /// Битый файл удаляется.
+  Future<String?> getCachedApkPath(String version, {int expectedSize = 0}) async {
     if (kIsWeb) return null;
     final dir = await getTemporaryDirectory();
-    final safeVer = version.replaceAll(RegExp(r'[^0-9A-Za-z._-]'), '_');
-    final destPath = '${dir.path}/musicmatch_update_$safeVer.apk';
-    return findCachedApkFile(destPath);
+    final destPath = '${dir.path}/${apkCacheFileName(version, expectedSize)}';
+    final expected = expectedSize > 0 ? expectedSize : null;
+    final cached = await findCachedApkFile(destPath, expectedSize: expected);
+    if (cached == null) {
+      await deleteApkFile(destPath);
+    }
+    return cached;
   }
 
   /// Скачивает APK прямо в кэш приложения с прогрессом (без браузера!).
+  /// Загрузка идёт в `<path>.part`, проверяется размер и целостность ZIP,
+  /// после чего файл атомарно переименовывается. Обход локального туннеля —
+  /// крупный APK не должен идти через 127.0.0.1 (частые обрывы на мобильной сети).
   Future<String> downloadApkToCache({
     required String url,
     required String version,
+    int expectedSize = 0,
     CancelToken? cancelToken,
     void Function(int received, int total)? onProgress,
   }) async {
     final dir = await getTemporaryDirectory();
-    final safeVer = version.replaceAll(RegExp(r'[^0-9A-Za-z._-]'), '_');
-    final destPath = '${dir.path}/musicmatch_update_$safeVer.apk';
-    final cached = await findCachedApkFile(destPath);
+    final fileName = apkCacheFileName(version, expectedSize);
+    final destPath = '${dir.path}/$fileName';
+    final expected = expectedSize > 0 ? expectedSize : null;
+    final cached = await findCachedApkFile(destPath, expectedSize: expected);
     if (cached != null) return cached;
+
     final downloadDio = Dio(
       BaseOptions(
         connectTimeout: const Duration(seconds: 20),
@@ -166,22 +188,32 @@ class AppUpdateService {
         maxRedirects: 8,
       ),
     );
-    await downloadDio.download(
-      url,
-      destPath,
-      cancelToken: cancelToken,
-      onReceiveProgress: onProgress,
-      deleteOnError: true,
+    final path = await ProxyBypass.run(
+      () => downloadApkFile(
+        dio: downloadDio,
+        url: url,
+        destPath: destPath,
+        expectedSize: expectedSize,
+        cancelToken: cancelToken,
+        onProgress: onProgress,
+      ),
     );
-    return destPath;
+    await pruneOldUpdateCaches(dir.path, fileName);
+    return path;
   }
 
   /// Запускает нативный системный установщик Android для скачанного APK.
   /// Возвращает `'launched'` или `'needs_permission'`.
-  Future<String> triggerNativeInstall(String apkPath) async {
+  Future<String> triggerNativeInstall(
+    String apkPath, {
+    String? expectedVersion,
+  }) async {
     final res = await _installerChannel.invokeMethod<String>(
       'installApk',
-      {'path': apkPath},
+      {
+        'path': apkPath,
+        if (expectedVersion != null) 'expectedVersion': expectedVersion,
+      },
     );
     return res ?? 'launched';
   }
@@ -231,9 +263,11 @@ class _AppUpdateDialogState extends State<_AppUpdateDialog> {
 
   Future<void> _checkExistingApk() async {
     if (kIsWeb) return;
-    final existing =
-        await widget.service.getCachedApkPath(widget.info.latestVersion);
-    if (existing != null && mounted) {
+    final existing = await widget.service.getCachedApkPath(
+      widget.info.latestVersion,
+      expectedSize: widget.info.apkSize,
+    );
+    if (existing != null && mounted && !_downloading) {
       setState(() {
         _downloadedApkPath = existing;
         _progress = 1.0;
@@ -277,6 +311,7 @@ class _AppUpdateDialogState extends State<_AppUpdateDialog> {
       final path = await widget.service.downloadApkToCache(
         url: widget.info.downloadUrl,
         version: widget.info.latestVersion,
+        expectedSize: widget.info.apkSize,
         cancelToken: token,
         onProgress: (received, total) {
           if (!mounted) return;
@@ -301,6 +336,8 @@ class _AppUpdateDialogState extends State<_AppUpdateDialog> {
       if (CancelToken.isCancel(e) || !mounted) return;
       setState(() {
         _downloading = false;
+        _downloadedApkPath = null;
+        _progress = 0;
         _errorMessage =
             'Не удалось скачать обновление. Проверьте интернет и попробуйте снова.';
       });
@@ -308,6 +345,8 @@ class _AppUpdateDialogState extends State<_AppUpdateDialog> {
       if (!mounted) return;
       setState(() {
         _downloading = false;
+        _downloadedApkPath = null;
+        _progress = 0;
         _errorMessage = 'Ошибка обновления: $e';
       });
     }
@@ -315,7 +354,10 @@ class _AppUpdateDialogState extends State<_AppUpdateDialog> {
 
   Future<void> _installDownloaded(String path) async {
     try {
-      final status = await widget.service.triggerNativeInstall(path);
+      final status = await widget.service.triggerNativeInstall(
+        path,
+        expectedVersion: widget.info.latestVersion,
+      );
       if (!mounted) return;
       if (status == 'needs_permission') {
         setState(() {
@@ -326,8 +368,14 @@ class _AppUpdateDialogState extends State<_AppUpdateDialog> {
         Navigator.of(context).pop();
       }
     } catch (e) {
+      // Нативная проверка отбраковала APK (повреждён/не та версия):
+      // удаляем кэш, чтобы следующее нажатие скачало файл заново.
+      await deleteApkFile(path);
       if (!mounted) return;
       setState(() {
+        _downloadedApkPath = null;
+        _progress = 0;
+        _statusMessage = null;
         _errorMessage = 'Не удалось открыть установщик: $e';
       });
     }
@@ -456,6 +504,8 @@ class _AppUpdateDialogState extends State<_AppUpdateDialog> {
               _cancelToken?.cancel();
               setState(() {
                 _downloading = false;
+                _progress = 0;
+                _totalBytes = 0;
                 _statusMessage = null;
               });
             },
