@@ -227,6 +227,16 @@ class _AdminScreenState extends ConsumerState<AdminScreen>
         });
         _startAutoRefresh();
         _loadAllAdminData();
+      } else {
+        final detail = data['detail']?.toString();
+        if (mounted) {
+          setState(() {
+            _verifyingKey = false;
+            _accessError = detail != null && detail.isNotEmpty
+                ? detail
+                : 'Неверный ключ владельца';
+          });
+        }
       }
     } on DioException catch (e) {
       final detail = _asMap(e.response?.data)['detail']?.toString();
@@ -257,6 +267,7 @@ class _AdminScreenState extends ConsumerState<AdminScreen>
       if (!_autoRefresh || !mounted || !_isAdmin) return;
       if (_tabCtrl.index == 0) {
         _loadMetrics(silent: true);
+        _loadSensors();
       } else if (_tabCtrl.index == 1) {
         _loadLogs(silent: true);
       }
@@ -360,7 +371,9 @@ class _AdminScreenState extends ConsumerState<AdminScreen>
       if (_selectedTable != null) {
         await _loadTableRows();
       }
-    } catch (_) {}
+    } catch (_) {
+      if (mounted) AppToast.error(context, 'Не удалось загрузить список таблиц БД');
+    }
   }
 
   Future<void> _loadTableRows() async {
@@ -407,33 +420,38 @@ class _AdminScreenState extends ConsumerState<AdminScreen>
     String reason = '';
     if (!currentlyBanned) {
       final reasonCtrl = TextEditingController(text: 'Нарушение правил');
-      final confirmed = await showDialog<bool>(
-        context: context,
-        builder: (ctx) => AlertDialog(
-          backgroundColor: context.surfaceColor,
-          title: Text('Забанить @$uname?', style: TextStyle(color: context.textPrimary)),
-          content: TextField(
-            controller: reasonCtrl,
-            style: TextStyle(color: context.textPrimary),
-            decoration: InputDecoration(
-              labelText: 'Причина бана',
-              labelStyle: TextStyle(color: context.textSecondary),
+      bool? confirmed;
+      try {
+        confirmed = await showDialog<bool>(
+          context: context,
+          builder: (ctx) => AlertDialog(
+            backgroundColor: context.surfaceColor,
+            title: Text('Забанить @$uname?', style: TextStyle(color: context.textPrimary)),
+            content: TextField(
+              controller: reasonCtrl,
+              style: TextStyle(color: context.textPrimary),
+              decoration: InputDecoration(
+                labelText: 'Причина бана',
+                labelStyle: TextStyle(color: context.textSecondary),
+              ),
             ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(ctx, false),
+                child: const Text('Отмена'),
+              ),
+              ElevatedButton(
+                style: ElevatedButton.styleFrom(backgroundColor: Colors.redAccent),
+                onPressed: () => Navigator.pop(ctx, true),
+                child: const Text('Забанить'),
+              ),
+            ],
           ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Отмена'),
-            ),
-            ElevatedButton(
-              style: ElevatedButton.styleFrom(backgroundColor: Colors.redAccent),
-              onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('Забанить'),
-            ),
-          ],
-        ),
-      );
-      reason = reasonCtrl.text.trim();
+        );
+        reason = reasonCtrl.text.trim();
+      } finally {
+        reasonCtrl.dispose();
+      }
       if (confirmed != true) return;
     }
 
@@ -523,7 +541,9 @@ class _AdminScreenState extends ConsumerState<AdminScreen>
           _activeCounts = _asMap(m['counts']);
         });
       }
-    } catch (_) {}
+    } catch (_) {
+      if (mounted) AppToast.error(context, 'Не удалось загрузить список онлайн-пользователей');
+    }
   }
   Future<void> _loadSensors() async {
     try {
@@ -531,7 +551,9 @@ class _AdminScreenState extends ConsumerState<AdminScreen>
       if (mounted) {
         setState(() => _sensors = _asMap(resp.data));
       }
-    } catch (_) {}
+    } catch (_) {
+      if (mounted) AppToast.error(context, 'Не удалось загрузить данные сенсоров сервера');
+    }
   }
   Future<void> _loadLogs({bool silent = false}) async {
     if (!silent && mounted) setState(() => _loadingLogs = true);
@@ -545,15 +567,61 @@ class _AdminScreenState extends ConsumerState<AdminScreen>
       final data = _asMap(resp.data);
       final rawList = (data['lines'] ?? data['logs']) as List? ?? [];
       final list = rawList.map((e) => e.toString()).toList();
+      final stats = _computeLogStats(list);
       if (mounted) {
         setState(() {
           _logs = list;
+          _logStats = stats;
           _loadingLogs = false;
         });
       }
     } catch (_) {
       if (mounted && !silent) setState(() => _loadingLogs = false);
     }
+  }
+
+  Map<String, dynamic> _computeLogStats(List<String> lines) {
+    var panic = 0;
+    var http5xx = 0;
+    var s3Err = 0;
+    var streamErr = 0;
+    var ytdlpErr = 0;
+    var proxyErr = 0;
+    var timeout = 0;
+    for (final line in lines) {
+      final low = line.toLowerCase();
+      if (low.contains('panic')) panic++;
+      if (line.contains(' -> 5')) http5xx++;
+      if (low.contains('s3') &&
+          (low.contains('error') || low.contains('ошибка') || low.contains('status='))) {
+        s3Err++;
+      }
+      if (low.contains('[stream]') &&
+          (low.contains('error') || low.contains('ошибка') || low.contains('fail'))) {
+        streamErr++;
+      }
+      if (low.contains('yt-dlp') &&
+          (low.contains('error') || low.contains('ошибка') || low.contains('fail'))) {
+        ytdlpErr++;
+      }
+      if (low.contains('proxy') &&
+          (low.contains('error') ||
+              low.contains('ошибка') ||
+              low.contains('fail') ||
+              low.contains('dead'))) {
+        proxyErr++;
+      }
+      if (low.contains('timeout') || low.contains('deadline exceeded')) timeout++;
+    }
+    return {
+      'panic': panic,
+      'http_5xx': http5xx,
+      's3_err': s3Err,
+      'stream_err': streamErr,
+      'ytdlp_err': ytdlpErr,
+      'proxy_err': proxyErr,
+      'timeout': timeout,
+    };
   }
 
   /// Копирует в буфер обмена ВЕСЬ лог сервера (до лимита кольцевого буфера),
@@ -588,7 +656,9 @@ class _AdminScreenState extends ConsumerState<AdminScreen>
       if (mounted) {
         setState(() => _configStatus = _asMap(resp.data));
       }
-    } catch (_) {}
+    } catch (_) {
+      if (mounted) AppToast.error(context, 'Не удалось загрузить статус конфигурации');
+    }
     await _loadTransportConfig();
   }
 
@@ -615,7 +685,9 @@ class _AdminScreenState extends ConsumerState<AdminScreen>
           _transportServersCtrl.text = lines.join('\n');
         });
       }
-    } catch (_) {}
+    } catch (_) {
+      if (mounted) AppToast.error(context, 'Не удалось загрузить настройки транспорта');
+    }
   }
 
   Future<void> _saveTransportConfig() async {
@@ -851,31 +923,37 @@ class _AdminScreenState extends ConsumerState<AdminScreen>
     final uid = user['id']?.toString() ?? '';
     final uname = user['username']?.toString() ?? uid;
     final passCtrl = TextEditingController();
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: context.surfaceColor,
-        title: Text('Сменить пароль @$uname', style: TextStyle(color: context.textPrimary)),
-        content: TextField(
-          controller: passCtrl,
-          obscureText: true,
-          style: TextStyle(color: context.textPrimary),
-          decoration: InputDecoration(
-            labelText: 'Новый пароль (от 6 символов)',
-            labelStyle: TextStyle(color: context.textSecondary),
+    bool? confirmed;
+    String newPass = '';
+    try {
+      confirmed = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          backgroundColor: context.surfaceColor,
+          title: Text('Сменить пароль @$uname', style: TextStyle(color: context.textPrimary)),
+          content: TextField(
+            controller: passCtrl,
+            obscureText: true,
+            style: TextStyle(color: context.textPrimary),
+            decoration: InputDecoration(
+              labelText: 'Новый пароль (от 6 символов)',
+              labelStyle: TextStyle(color: context.textSecondary),
+            ),
           ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Отмена')),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF00E5FF), foregroundColor: Colors.black),
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('Сохранить'),
+            ),
+          ],
         ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Отмена')),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF00E5FF), foregroundColor: Colors.black),
-            onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Сохранить'),
-          ),
-        ],
-      ),
-    );
-    final newPass = passCtrl.text;
+      );
+      newPass = passCtrl.text;
+    } finally {
+      passCtrl.dispose();
+    }
     if (confirmed != true) return;
     if (newPass.length < 6) {
       if (mounted) AppToast.error(context, 'Пароль должен быть от 6 символов');
@@ -1539,6 +1617,7 @@ class _AdminScreenState extends ConsumerState<AdminScreen>
               ),
             ],
           ),
+          _buildSensorsGrid(),
           const SizedBox(height: 16),
           LiquidGlassContainer(
             borderRadius: 18,
@@ -1705,8 +1784,6 @@ class _AdminScreenState extends ConsumerState<AdminScreen>
     void toggleAutoRefresh() {
       setState(() => _logAutoRefresh = !_logAutoRefresh);
       _logAutoTimer?.cancel();
-    _consoleCtrl.dispose();
-    _inspectCtrl.dispose();
       if (_logAutoRefresh) {
         _logAutoTimer = Timer.periodic(const Duration(seconds: 3), (_) {
           if (mounted) _loadLogs();
@@ -2088,7 +2165,9 @@ class _AdminScreenState extends ConsumerState<AdminScreen>
         final resp = await _buildDio().get('/admin/metrics/history', options: _adminOptions());
         final pts = (_asMap(resp.data)['points'] as List?) ?? [];
         if (mounted) setState(() => _historyPoints = pts);
-      } catch (_) {}
+      } catch (_) {
+        if (mounted) AppToast.error(context, 'Не удалось загрузить тренды метрик');
+      }
     }
 
     Future<void> loadPersisted() async {
@@ -2096,7 +2175,9 @@ class _AdminScreenState extends ConsumerState<AdminScreen>
         final resp = await _buildDio().get('/admin/logs/persisted', options: _adminOptions());
         final raw = (_asMap(resp.data)['lines'] as List?) ?? [];
         if (mounted) setState(() => _persistedLogs = raw.map((e) => e.toString()).toList());
-      } catch (_) {}
+      } catch (_) {
+        if (mounted) AppToast.error(context, 'Не удалось загрузить last_logs.txt');
+      }
     }
 
     return ListView(
@@ -2228,7 +2309,9 @@ class _AdminScreenState extends ConsumerState<AdminScreen>
             _activeCounts = _asMap(m['counts']);
           });
         }
-      } catch (_) {}
+      } catch (_) {
+        if (mounted) AppToast.error(context, 'Не удалось обновить список онлайн-пользователей');
+      }
     }
 
     Color srcColor(String src) {
@@ -2861,6 +2944,7 @@ class _AdminScreenState extends ConsumerState<AdminScreen>
                     _selectedTable = name;
                     _dbOffset = 0;
                   });
+                  _dbSearchCtrl.clear();
                   _loadTableRows();
                 },
               );
@@ -2905,7 +2989,9 @@ class _AdminScreenState extends ConsumerState<AdminScreen>
                     : null,
               ),
               Text(
-                '${_dbOffset + 1}..${(_dbOffset + _dbRows.length).clamp(0, _dbTotalRows)} / $_dbTotalRows',
+                _dbRows.isEmpty
+                    ? '0..0 / $_dbTotalRows'
+                    : '${_dbOffset + 1}..${(_dbOffset + _dbRows.length).clamp(0, _dbTotalRows)} / $_dbTotalRows',
                 style: TextStyle(color: context.textSecondary, fontSize: 11),
               ),
               IconButton(
