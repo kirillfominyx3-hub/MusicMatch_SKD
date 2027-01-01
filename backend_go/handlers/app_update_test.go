@@ -27,6 +27,20 @@ func TestPickAndroidAPKAsset(t *testing.T) {
 	}
 }
 
+func TestPickAndroidAPKAssetInfo(t *testing.T) {
+	assets := []githubReleaseAsset{
+		{Name: "app-armeabi.apk", BrowserDownloadURL: "https://example.com/arm.apk", Size: 10},
+		{Name: "MusicMatch-universal-release.apk", BrowserDownloadURL: "https://example.com/universal.apk", Size: 999},
+	}
+	got := pickAndroidAPKAssetInfo(assets)
+	if got.BrowserDownloadURL != "https://example.com/universal.apk" || got.Size != 999 {
+		t.Fatalf("unexpected asset: %+v", got)
+	}
+	if empty := pickAndroidAPKAssetInfo(nil); empty.BrowserDownloadURL != "" || empty.Size != 0 {
+		t.Fatalf("unexpected empty asset: %+v", empty)
+	}
+}
+
 func TestAppVersionHandlerEnvOverride(t *testing.T) {
 	t.Setenv("APP_LATEST_VERSION", "v1.4.0")
 	t.Setenv("APP_DOWNLOAD_URL", "https://cdn.example.com/MusicMatch-1.4.0.apk")
