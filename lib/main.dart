@@ -59,7 +59,12 @@ Future<void> main() async {
 
   if (!kIsWeb) {
     await EmbeddedTransport.instance.init();
-    if (EmbeddedTransport.instance.networkMode == TransportNetworkMode.whitelist) {
+    await EmbeddedTransport.instance.syncFromBackend(
+      ApiConfig.resolveBaseUrl(),
+      autoApply: false,
+    );
+    if (EmbeddedTransport.instance.networkMode == TransportNetworkMode.whitelist &&
+        EmbeddedTransport.instance.configLink.isNotEmpty) {
       await EmbeddedTransport.instance.start();
     }
   }
@@ -128,8 +133,14 @@ class _AppProxyHttpOverrides extends HttpOverrides {
   @override
   HttpClient createHttpClient(SecurityContext? context) {
     final client = super.createHttpClient(context);
-    client.findProxy = (_) {
-      if (EmbeddedTransport.instance.enabled) {
+    client.findProxy = (uri) {
+      final host = uri.host.toLowerCase();
+      if (host == 'localhost' || host == '127.0.0.1' || host == '::1') {
+        return 'DIRECT';
+      }
+      if (EmbeddedTransport.isSupported &&
+          EmbeddedTransport.instance.isRunning &&
+          EmbeddedTransport.instance.enabled) {
         return 'PROXY 127.0.0.1:${EmbeddedTransport.localHttpPort}';
       }
       return 'DIRECT';

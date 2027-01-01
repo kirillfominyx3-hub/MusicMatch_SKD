@@ -99,3 +99,6 @@ android/key.properties
 .kilocoderules
 *.bak
 
+# Local working notes (not committed)
+EXPERIMENTAL_NOTES.md
+
