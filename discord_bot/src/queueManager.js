@@ -1,5 +1,15 @@
 const MAX_HISTORY = 25;
 const VALID_LOOP_MODES = ['off', 'track', 'queue'];
+export const MAX_QUEUE_SIZE = 200;
+export const QUEUE_LIMIT_MESSAGE = `Очередь заполнена: максимум ${MAX_QUEUE_SIZE} треков на сервер.`;
+
+export class QueueLimitError extends RangeError {
+  constructor(message = QUEUE_LIMIT_MESSAGE) {
+    super(message);
+    this.name = 'QueueLimitError';
+    this.code = 'QUEUE_LIMIT';
+  }
+}
 
 export class GuildQueue {
   constructor(guildId, { nowFn = () => Date.now() } = {}) {
@@ -15,6 +25,14 @@ export class GuildQueue {
     this.pausedAtMs = null;
     this.accumulatedPausedMs = 0;
     this.textChannelId = null;
+  }
+
+  get totalTracks() {
+    return this.queue.length + (this.current ? 1 : 0);
+  }
+
+  get isFull() {
+    return this.totalTracks >= MAX_QUEUE_SIZE;
   }
 
   _pushHistory(track) {
@@ -51,27 +69,61 @@ export class GuildQueue {
       return { startedImmediately: true, position: 0, track: item };
     }
 
+    if (this.isFull) {
+      throw new QueueLimitError();
+    }
+
     this.queue.push(item);
     return { startedImmediately: false, position: this.queue.length, track: item };
   }
 
   enqueueMany(tracks) {
     if (!Array.isArray(tracks) || tracks.length === 0) {
-      return { startedImmediately: false, added: 0 };
+      return {
+        startedImmediately: false,
+        added: 0,
+        skipped: 0,
+        limitReached: false,
+        message: '',
+      };
     }
     const valid = tracks.filter((t) => t && t.videoId).map((t) => ({ ...t }));
     if (valid.length === 0) {
-      return { startedImmediately: false, added: 0 };
+      return {
+        startedImmediately: false,
+        added: 0,
+        skipped: 0,
+        limitReached: false,
+        message: '',
+      };
     }
 
     let startedImmediately = false;
+    let added = 0;
+    let limitReached = false;
     for (const track of valid) {
-      const res = this.enqueue(track);
-      if (res.startedImmediately) {
-        startedImmediately = true;
+      try {
+        const res = this.enqueue(track);
+        added += 1;
+        if (res.startedImmediately) {
+          startedImmediately = true;
+        }
+      } catch (err) {
+        if (err instanceof QueueLimitError) {
+          limitReached = true;
+          break;
+        }
+        throw err;
       }
     }
-    return { startedImmediately, added: valid.length };
+    const skipped = valid.length - added;
+    return {
+      startedImmediately,
+      added,
+      skipped,
+      limitReached,
+      message: limitReached ? QUEUE_LIMIT_MESSAGE : '',
+    };
   }
 
   next({ manualSkip = false } = {}) {

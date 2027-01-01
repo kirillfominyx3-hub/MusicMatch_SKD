@@ -578,11 +578,11 @@ func TestDiscordPlayControlPlaylistCommandAckRoundtrip(t *testing.T) {
 		t.Fatalf("unexpected control error response: %+v", ctrlErr)
 	}
 
-	// 2c. POST /discord/play-playlist (30 tracks -> capped at 25) -> ACK ok=true -> 200 {"ok":true,"queued":25}
-	tracks := make([]DiscordTrackPayload, 30)
+	// 2c. POST /discord/play-playlist (120 tracks -> capped at 100) -> ACK ok=true -> 200 {"ok":true,"queued":100}
+	tracks := make([]DiscordTrackPayload, 120)
 	for i := range tracks {
 		tracks[i] = DiscordTrackPayload{
-			VideoID: fmt.Sprintf("vid_%02d", i),
+			VideoID: fmt.Sprintf("vid_%03d", i),
 			Title:   fmt.Sprintf("Song %d", i),
 			Artist:  "Artist",
 			Source:  "youtube",
@@ -599,7 +599,7 @@ func TestDiscordPlayControlPlaylistCommandAckRoundtrip(t *testing.T) {
 		DiscordPlayPlaylistHandler(rec, req)
 		return rec
 	}, true, "Плейлист добавлен в очередь", func(t *testing.T, cmd DiscordCommand) {
-		if cmd.Type != "play_playlist" || cmd.PlaylistName != "Roadtrip Mix" || len(cmd.Tracks) != 25 {
+		if cmd.Type != "play_playlist" || cmd.PlaylistName != "Roadtrip Mix" || len(cmd.Tracks) != 100 {
 			t.Fatalf("unexpected play_playlist command: type=%s name=%s len=%d", cmd.Type, cmd.PlaylistName, len(cmd.Tracks))
 		}
 	})
@@ -608,7 +608,7 @@ func TestDiscordPlayControlPlaylistCommandAckRoundtrip(t *testing.T) {
 	}
 	var plResp map[string]interface{}
 	_ = json.Unmarshal(plRec.Body.Bytes(), &plResp)
-	if plResp["ok"] != true || int(plResp["queued"].(float64)) != 25 {
+	if plResp["ok"] != true || int(plResp["queued"].(float64)) != 100 {
 		t.Fatalf("unexpected play-playlist response: %+v", plResp)
 	}
 

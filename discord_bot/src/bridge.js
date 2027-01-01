@@ -5,7 +5,16 @@ const HEARTBEAT_INTERVAL_MS = 15_000;
 const HEARTBEAT_DEBOUNCE_MS = 500;
 const LONG_POLL_TIMEOUT_MS = 25_000;
 const DEFAULT_REQUEST_TIMEOUT_MS = 10_000;
-const MAX_PLAYLIST_TRACKS = 25;
+const MAX_PLAYLIST_TRACKS = 100;
+const COMMAND_DEDUP_TTL_MS = 2 * 60 * 1000;
+const MAX_TRACKED_COMMAND_IDS = 1000;
+const REMOTE_CONTROL_ACTIONS_WITHOUT_VOICE = new Set([
+  'stop',
+  'leave',
+  'volume',
+  'skip',
+  'pause',
+]);
 
 function stripMarkdown(text) {
   return String(text || '').replace(/\*\*/g, '');
@@ -85,6 +94,7 @@ export class MusicMatchBridge {
     this._debounceTimer = null;
     this._stopController = null;
     this._pollPromise = null;
+    this._processedCommandIds = new Map();
   }
 
   setClient(client) {
@@ -379,10 +389,62 @@ export class MusicMatchBridge {
     }
   }
 
+  _isDuplicateCommand(id) {
+    if (!id) return false;
+    const now = Date.now();
+    for (const [key, seenAt] of this._processedCommandIds) {
+      if (now - seenAt <= COMMAND_DEDUP_TTL_MS) break;
+      this._processedCommandIds.delete(key);
+    }
+    if (this._processedCommandIds.has(id)) {
+      return true;
+    }
+    this._processedCommandIds.set(id, now);
+    while (this._processedCommandIds.size > MAX_TRACKED_COMMAND_IDS) {
+      const oldest = this._processedCommandIds.keys().next().value;
+      if (oldest === undefined) break;
+      this._processedCommandIds.delete(oldest);
+    }
+    return false;
+  }
+
+  _findControlGuildForUser(discordUserId) {
+    const guilds = this.client?.guilds?.cache;
+    if (!guilds) return null;
+
+    const connected = [];
+    for (const guild of guilds.values()) {
+      const botChannelId = this.voiceEngine.getGuildChannelId?.(guild.id);
+      if (botChannelId) {
+        connected.push(guild);
+      }
+    }
+    if (connected.length === 0) return null;
+
+    const memberGuild = connected.find((guild) => {
+      const cachedMember = guild.members?.cache?.get?.(discordUserId);
+      const voiceMember = guild.voiceStates?.cache?.get?.(discordUserId)?.member;
+      return Boolean(cachedMember || voiceMember);
+    });
+    if (memberGuild) return memberGuild;
+    if (connected.length === 1) return connected[0];
+
+    const activeGuilds = connected.filter((guild) => {
+      const queue = this.voiceEngine.getQueue?.(guild.id);
+      return Boolean(queue?.current);
+    });
+    if (activeGuilds.length === 1) return activeGuilds[0];
+    return null;
+  }
+
   async executeRemoteCommand(cmd) {
     const id = cmd?.id || '';
     const type = String(cmd?.type || '').trim();
     const discordUserId = String(cmd?.discord_user_id || '').trim();
+
+    if (id && this._isDuplicateCommand(id)) {
+      return { ok: true, message: 'Команда уже обработана.' };
+    }
 
     if (!this.client || !this.voiceEngine) {
       const msg = 'Бот ещё не готов к обработке команд.';
@@ -460,38 +522,57 @@ export class MusicMatchBridge {
         }
 
         const res = await this.voiceEngine.playTracks(found.voiceChannel, tracks);
+        if (res.limitReached && res.added === 0) {
+          return await sendResult(false, res.message || 'Очередь заполнена.');
+        }
         if (res.startedImmediately) {
           this.voiceEngine._sendNowPlayingToTextChannel(found.guild.id).catch(() => {});
         }
         const plName = String(cmd.playlist_name || 'Плейлист').trim();
+        const limitNote = res.limitReached && res.message ? ` ${res.message}` : '';
         return await sendResult(
           true,
-          `Плейлист «${plName}» добавлен в «${found.voiceChannel.name}» (${res.added} треков).`
+          `Плейлист «${plName}» добавлен в «${found.voiceChannel.name}» (${res.added} треков).${limitNote}`
         );
       }
 
       if (type === 'control') {
-        if (!found) {
+        const action = String(cmd.action || '').trim().toLowerCase();
+        const value = String(cmd.value ?? '').trim();
+        const canControlWithoutVoice = REMOTE_CONTROL_ACTIONS_WITHOUT_VOICE.has(action);
+
+        if (!found && !canControlWithoutVoice) {
           return await sendResult(
             false,
             'Зайдите в любой голосовой канал на сервере с ботом и повторите попытку!'
           );
         }
 
-        const guildId = found.guild.id;
-        const botChannelId = this.voiceEngine.getGuildChannelId(guildId);
-        if (!botChannelId) {
+        let guildId = found?.guild?.id || null;
+        let botChannelId = guildId ? this.voiceEngine.getGuildChannelId(guildId) : null;
+
+        if (canControlWithoutVoice && !botChannelId) {
+          const guild = this._findControlGuildForUser(discordUserId);
+          if (guild) {
+            guildId = guild.id;
+            botChannelId = this.voiceEngine.getGuildChannelId(guild.id);
+          }
+        }
+
+        if (!guildId || !botChannelId) {
           return await sendResult(false, 'Бот сейчас не подключён к голосовому каналу.');
         }
-        if (botChannelId !== found.voiceChannel.id) {
+        if (
+          found &&
+          !canControlWithoutVoice &&
+          botChannelId !== found.voiceChannel.id
+        ) {
           return await sendResult(
             false,
             'Вы должны находиться в одном голосовом канале с ботом для управления плеером.'
           );
         }
 
-        const action = String(cmd.action || '').trim().toLowerCase();
-        const value = String(cmd.value ?? '').trim();
         let res;
         switch (action) {
           case 'pause':

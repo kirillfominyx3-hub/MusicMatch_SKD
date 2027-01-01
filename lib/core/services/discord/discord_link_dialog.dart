@@ -109,6 +109,8 @@ class _DiscordLinkDialogState extends State<_DiscordLinkDialog> {
           await Future.delayed(const Duration(milliseconds: 750));
           if (mounted) Navigator.of(context).pop(true);
         }
+      } catch (_) {
+        // Временная сетевая ошибка — продолжаем опрос до истечения кода
       } finally {
         _pollInFlight = false;
       }

@@ -19,6 +19,8 @@ const IDLE_DISCONNECT_MS = 3 * 60 * 1000;
 const EMPTY_CHANNEL_LEAVE_MS = 3 * 60 * 1000;
 const PROGRESS_REFRESH_MS = 6_000;
 const MAX_CONSECUTIVE_ERRORS = 5;
+const BUFFERING_WATCHDOG_MS = 18_000;
+const STABLE_PLAYBACK_RESET_MS = 5_000;
 
 export function killChildProcess(proc) {
   if (!proc || proc.killed) {
@@ -83,6 +85,7 @@ export class VoiceEngine {
     this.spawnFn = spawnFn;
     this.queues = new QueueRegistry();
     this.sessions = new Map();
+    this._pendingConnections = new Map();
   }
 
   setClient(client) {
@@ -174,6 +177,22 @@ export class VoiceEngine {
       queue.textChannelId = textChannelId;
     }
 
+    while (this._pendingConnections.has(guildId)) {
+      await this._pendingConnections.get(guildId).catch(() => {});
+    }
+
+    const work = this._ensureConnectionInternal(voiceChannel);
+    const tracked = work.finally(() => {
+      if (this._pendingConnections.get(guildId) === tracked) {
+        this._pendingConnections.delete(guildId);
+      }
+    });
+    this._pendingConnections.set(guildId, tracked);
+    return tracked;
+  }
+
+  async _ensureConnectionInternal(voiceChannel) {
+    const guildId = voiceChannel.guild.id;
     let session = this.sessions.get(guildId);
     if (
       session &&
@@ -314,6 +333,11 @@ export class VoiceEngine {
   _bindPlayerEvents(session) {
     const { player, guildId } = session;
 
+    player.on(AudioPlayerStatus.Buffering, () => {
+      if (this.sessions.get(guildId) !== session) return;
+      this._startBufferingWatchdog(session);
+    });
+
     player.on(AudioPlayerStatus.Playing, () => {
       if (this.sessions.get(guildId) !== session) return;
       const queue = this.getQueue(guildId);
@@ -322,7 +346,8 @@ export class VoiceEngine {
       } else if (queue.paused) {
         queue.markPaused(false);
       }
-      session.consecutiveErrors = 0;
+      this._clearBufferingWatchdog(session);
+      this._scheduleStablePlaybackReset(session);
       this._clearIdleTimer(session);
       if (session.lastPlayerMessage && queue.current && !queue.paused) {
         this._startProgressTimer(session);
@@ -334,12 +359,15 @@ export class VoiceEngine {
       if (this.sessions.get(guildId) !== session) return;
       const queue = this.getQueue(guildId);
       queue.markPaused(true);
+      this._clearStablePlaybackTimer(session);
       this._clearProgressTimer(session);
       this._emitChange();
     });
 
     player.on(AudioPlayerStatus.Idle, (oldState) => {
       if (this.sessions.get(guildId) !== session) return;
+      this._clearBufferingWatchdog(session);
+      this._clearStablePlaybackTimer(session);
       if (session.suppressNextIdle) {
         session.suppressNextIdle = false;
         return;
@@ -384,6 +412,8 @@ export class VoiceEngine {
 
   _stopPlayerSilently(session) {
     this._clearProgressTimer(session);
+    this._clearBufferingWatchdog(session);
+    this._clearStablePlaybackTimer(session);
     const player = session?.player;
     if (!player) return;
     if (player.state?.status === AudioPlayerStatus.Idle) {
@@ -399,6 +429,8 @@ export class VoiceEngine {
 
   _handlePlaybackFailure(session, errorMessage) {
     const { guildId } = session;
+    this._clearBufferingWatchdog(session);
+    this._clearStablePlaybackTimer(session);
     const queue = this.getQueue(guildId);
     const failedTrack = queue.current;
     console.error(
@@ -455,6 +487,51 @@ export class VoiceEngine {
       killChildProcess(proc);
     }
     session.resource = null;
+  }
+
+  _clearBufferingWatchdog(session) {
+    if (session?.bufferingTimer) {
+      clearTimeout(session.bufferingTimer);
+      session.bufferingTimer = null;
+    }
+  }
+
+  _startBufferingWatchdog(session) {
+    if (!session) return;
+    this._clearBufferingWatchdog(session);
+    session.bufferingTimer = setTimeout(() => {
+      session.bufferingTimer = null;
+      if (this.sessions.get(session.guildId) !== session) return;
+      if (session.player?.state?.status !== AudioPlayerStatus.Buffering) return;
+      this._handlePlaybackFailure(
+        session,
+        'Поток аудио не начал воспроизводиться за отведённое время (таймаут буферизации)'
+      );
+    }, BUFFERING_WATCHDOG_MS);
+    if (typeof session.bufferingTimer.unref === 'function') {
+      session.bufferingTimer.unref();
+    }
+  }
+
+  _clearStablePlaybackTimer(session) {
+    if (session?.stablePlaybackTimer) {
+      clearTimeout(session.stablePlaybackTimer);
+      session.stablePlaybackTimer = null;
+    }
+  }
+
+  _scheduleStablePlaybackReset(session) {
+    if (!session) return;
+    this._clearStablePlaybackTimer(session);
+    session.stablePlaybackTimer = setTimeout(() => {
+      session.stablePlaybackTimer = null;
+      if (this.sessions.get(session.guildId) !== session) return;
+      if (session.player?.state?.status !== AudioPlayerStatus.Playing) return;
+      session.consecutiveErrors = 0;
+    }, STABLE_PLAYBACK_RESET_MS);
+    if (typeof session.stablePlaybackTimer.unref === 'function') {
+      session.stablePlaybackTimer.unref();
+    }
   }
 
   _clearIdleTimer(session) {
@@ -637,6 +714,8 @@ export class VoiceEngine {
     this._clearIdleTimer(session);
     this._clearEmptyTimer(session);
     this._clearProgressTimer(session);
+    this._clearBufferingWatchdog(session);
+    this._clearStablePlaybackTimer(session);
     this._killFfmpeg(session);
     try {
       this._stopPlayerSilently(session);
@@ -657,6 +736,8 @@ export class VoiceEngine {
     }
 
     this._clearIdleTimer(session);
+    this._clearBufferingWatchdog(session);
+    this._clearStablePlaybackTimer(session);
     this._killFfmpeg(session);
 
     session.playToken += 1;
@@ -673,14 +754,17 @@ export class VoiceEngine {
       '1',
       '-reconnect_delay_max',
       '5',
-      '-user_agent',
-      'MusicMatchDiscordBot/1.0',
-      '-i',
-      streamUrl,
+      '-rw_timeout',
+      '15000000',
       '-analyzeduration',
       '2000000',
       '-probesize',
       '1048576',
+      '-user_agent',
+      'MusicMatchDiscordBot/1.0',
+      '-vn',
+      '-i',
+      streamUrl,
       '-loglevel',
       'error',
       '-f',
@@ -759,6 +843,9 @@ export class VoiceEngine {
 
     session.suppressNextIdle = false;
     session.player.play(resource);
+    if (session.player?.state?.status === AudioPlayerStatus.Buffering) {
+      this._startBufferingWatchdog(session);
+    }
     this._emitChange();
 
     if (announce) {

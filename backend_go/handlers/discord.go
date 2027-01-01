@@ -22,12 +22,12 @@ const (
 	discordHeartbeatTTL   = 45 * time.Second
 	discordCommandMaxAge  = 30 * time.Second
 	discordLinkCodeTTLSec = 600
-	discordMaxPlaylist    = 25
+	discordMaxPlaylist    = 100
 	discordCodeAlphabet   = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789" // 32 chars (no 0/O/1/I)
 )
 
 var (
-	discordAckTimeout   = 7 * time.Second
+	discordAckTimeout   = 20 * time.Second
 	discordLongPollWait = 15 * time.Second
 )
 
@@ -271,8 +271,24 @@ func enqueueDiscordCommandAndWait(ctx context.Context, cmd DiscordCommand) (ack 
 	case <-timer.C:
 		return discordAckResult{}, false, nil
 	case <-ctx.Done():
+		discordBridge.cmdMu.Lock()
+		removeQueuedDiscordCommandLocked(cmd.ID)
+		discordBridge.cmdMu.Unlock()
 		return discordAckResult{}, false, ctx.Err()
 	}
+}
+
+func removeQueuedDiscordCommandLocked(id string) {
+	if id == "" || len(discordBridge.cmdQueue) == 0 {
+		return
+	}
+	kept := discordBridge.cmdQueue[:0]
+	for _, queued := range discordBridge.cmdQueue {
+		if queued.ID != id {
+			kept = append(kept, queued)
+		}
+	}
+	discordBridge.cmdQueue = kept
 }
 
 func drainDiscordCommands() []DiscordCommand {
@@ -948,7 +964,7 @@ func DiscordInternalUserPlaylistsHandler(w http.ResponseWriter, r *http.Request)
 	}
 
 	rows, err := db.DB.Query(
-		`SELECT id, name, COALESCE(description, ''), COALESCE(cover_color, '#5E5CE6') FROM playlists WHERE user_id = ? ORDER BY updated_at DESC LIMIT 15`,
+		`SELECT id, name, COALESCE(description, ''), COALESCE(cover_color, '#5E5CE6') FROM playlists WHERE user_id = ? ORDER BY updated_at DESC LIMIT 100`,
 		userID,
 	)
 	if err != nil {
@@ -978,7 +994,7 @@ func DiscordInternalUserPlaylistsHandler(w http.ResponseWriter, r *http.Request)
 	// Загружаем треки каждого плейлиста после закрытия rows (DB.SetMaxOpenConns(1))
 	for i := range playlists {
 		tRows, err := db.DB.Query(
-			`SELECT track_json FROM playlist_tracks WHERE playlist_id = ? ORDER BY position ASC, added_at DESC LIMIT 25`,
+			`SELECT track_json FROM playlist_tracks WHERE playlist_id = ? ORDER BY position ASC, added_at DESC LIMIT 100`,
 			playlists[i].ID,
 		)
 		if err != nil {

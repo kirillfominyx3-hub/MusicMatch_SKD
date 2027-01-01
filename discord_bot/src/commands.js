@@ -36,6 +36,7 @@ import {
 import { getTrending, isVKMusicUrl, resolveQueryOrUrl, searchTracks } from './musicApi.js';
 
 const CACHE_TTL_MS = 5 * 60 * 1000;
+const MAX_PLAYLIST_TRACKS = 100;
 
 export function buildSlashCommands() {
   return [
@@ -473,6 +474,7 @@ export class InteractionRouter {
     }
 
     if (name === 'menu') {
+      await interaction.deferReply({ flags: MessageFlags.Ephemeral });
       const queue = interaction.guildId ? this.voiceEngine.getQueue(interaction.guildId) : null;
       let linkedUsername = '';
       let activityUrl = '';
@@ -499,7 +501,7 @@ export class InteractionRouter {
         activityUrl,
         appUrl: this.appUrl,
       });
-      await interaction.reply({ ...payload, flags: MessageFlags.Ephemeral });
+      await interaction.editReply(payload);
       return;
     }
 
@@ -669,7 +671,7 @@ export class InteractionRouter {
         }
 
         if (isVKMusicUrl(query) && tracks.length > 1 && !playNow) {
-          const batch = tracks.slice(0, 25);
+          const batch = tracks.slice(0, MAX_PLAYLIST_TRACKS);
           const res = await this.voiceEngine.playTracks(check.voiceChannel, batch, {
             textChannelId: interaction.channelId,
           });
@@ -1270,13 +1272,14 @@ export class InteractionRouter {
       }
 
       await interaction.deferReply();
-      const tracks = playlist.tracks.slice(0, 25).map((t) => ({ ...t, requestedBy: requester }));
+      const tracks = playlist.tracks.slice(0, MAX_PLAYLIST_TRACKS).map((t) => ({ ...t, requestedBy: requester }));
       const res = await this.voiceEngine.playTracks(check.voiceChannel, tracks, {
         textChannelId: interaction.channelId,
       });
+      const limitNote = res.limitReached && res.message ? `\n⚠️ ${res.message}` : '';
 
       const msg = await interaction.editReply({
-        content: `📂 Плейлист **«${playlist.name}»** добавлен в очередь (${res.added} треков)!`,
+        content: `📂 Плейлист **«${playlist.name}»** добавлен в очередь (${res.added} треков)!${limitNote}`,
         embeds: [buildNowPlayingEmbed(res.queue, this.appUrl, this._embedOptions(interaction.guildId))],
         components: buildPlayerControls(res.queue),
       });
@@ -1286,13 +1289,14 @@ export class InteractionRouter {
 
     if (id === 'mm:menu:plopen') {
       const plId = String(interaction.values?.[0] || '');
+      await interaction.deferUpdate();
       const data = await this.bridge.getUserPlaylists(interaction.user.id);
       const pl = data.playlists.find((p) => String(p.id) === plId);
       if (!pl) {
         await this._replyEphemeral(interaction, 'Плейлист не найден.');
         return;
       }
-      await interaction.update(buildMenuPlaylistDetailPayload(pl));
+      await interaction.editReply(buildMenuPlaylistDetailPayload(pl));
       return;
     }
 
@@ -1346,6 +1350,7 @@ export class InteractionRouter {
     const queue = guildId ? this.voiceEngine.getQueue(guildId) : null;
 
     if (id === 'mm:menu:home') {
+      await interaction.deferUpdate();
       let linkedUsername = '';
       let activityUrl = '';
       if (this.bridge?.isConfigured) {
@@ -1365,7 +1370,7 @@ export class InteractionRouter {
           }
         }
       }
-      await interaction.update(
+      await interaction.editReply(
         buildMenuHomePayload(queue, {
           ...this._embedOptions(guildId),
           linkedUsername,
@@ -1464,6 +1469,7 @@ export class InteractionRouter {
     }
 
     if (id === 'mm:menu:account') {
+      await interaction.deferUpdate();
       let info = { linked: false, username: '' };
       if (this.bridge?.isConfigured) {
         try {
@@ -1473,7 +1479,7 @@ export class InteractionRouter {
           // silent
         }
       }
-      await interaction.update(buildMenuAccountPayload(info, this.appUrl));
+      await interaction.editReply(buildMenuAccountPayload(info, this.appUrl));
       return;
     }
 
@@ -1579,7 +1585,7 @@ export class InteractionRouter {
         await this._replyEphemeral(interaction, 'Плейлист пуст.');
         return;
       }
-      let tracks = pl.tracks.slice(0, 25).map((t) => ({ ...t, requestedBy: interaction.user.username }));
+      let tracks = pl.tracks.slice(0, MAX_PLAYLIST_TRACKS).map((t) => ({ ...t, requestedBy: interaction.user.username }));
       if (isShuffle) {
         tracks = [...tracks].sort(() => Math.random() - 0.5);
       }
@@ -1661,7 +1667,7 @@ export class InteractionRouter {
           await interaction.editReply({ content: '❌ По этой ссылке ничего не найдено.' });
           return;
         }
-        const list = resolved.slice(0, 25).map((t) => ({ ...t, requestedBy: interaction.user.username }));
+        const list = resolved.slice(0, MAX_PLAYLIST_TRACKS).map((t) => ({ ...t, requestedBy: interaction.user.username }));
         const res = await this.voiceEngine.playTracks(check.voiceChannel, list, {
           textChannelId: interaction.channelId,
         });

@@ -124,23 +124,21 @@ class DiscordService {
   }
 
   Future<DiscordStatus> fetchStatus(String baseUrl, String token) async {
-    try {
-      final resp = await Dio(
-        BaseOptions(
-          baseUrl: baseUrl,
-          connectTimeout: const Duration(seconds: 6),
-          receiveTimeout: const Duration(seconds: 6),
-        ),
-      ).get(
-        '/discord/status',
-        options: Options(headers: {'Authorization': 'Bearer $token'}),
-      );
-      final map = _asMap(resp.data);
-      if (map != null) {
-        return DiscordStatus.fromJson(map);
-      }
-    } catch (_) {}
-    return const DiscordStatus.empty();
+    final resp = await Dio(
+      BaseOptions(
+        baseUrl: baseUrl,
+        connectTimeout: const Duration(seconds: 6),
+        receiveTimeout: const Duration(seconds: 6),
+      ),
+    ).get(
+      '/discord/status',
+      options: Options(headers: {'Authorization': 'Bearer $token'}),
+    );
+    final map = _asMap(resp.data);
+    if (map == null) {
+      throw const FormatException('Некорректный ответ сервера Discord');
+    }
+    return DiscordStatus.fromJson(map);
   }
 
   Future<DiscordLinkPayload?> createLinkCode(String baseUrl, String token) async {
@@ -388,7 +386,7 @@ class DiscordService {
         sendingNotifier.add(key);
       }
 
-      final batch = tracks.take(25).toList();
+      final batch = tracks.take(100).toList();
       if (context.mounted) {
         AppToast.info(
           context,

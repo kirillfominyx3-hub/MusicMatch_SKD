@@ -1,6 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { GuildQueue, QueueRegistry } from '../src/queueManager.js';
+import {
+  GuildQueue,
+  QueueRegistry,
+  MAX_QUEUE_SIZE,
+  QueueLimitError,
+  QUEUE_LIMIT_MESSAGE,
+} from '../src/queueManager.js';
 
 function makeTrack(id, durationSeconds = 180) {
   return {
@@ -148,6 +154,39 @@ test('GuildQueue shuffle, remove, clear, cycleLoop, and setVolume clamping', () 
   assert.equal(q.setVolume(350), 200);
   assert.equal(q.setVolume(74.6), 75);
   assert.equal(q.setVolume('not-a-number'), 75);
+});
+
+test('GuildQueue enforces defensive queue size limit with a clear message', () => {
+  const q = new GuildQueue('guild-limit');
+  assert.equal(MAX_QUEUE_SIZE, 200);
+
+  const bigBatch = Array.from({ length: 250 }, (_, i) => makeTrack(`limit-${i}`));
+  const first = q.enqueueMany(bigBatch);
+  assert.equal(first.startedImmediately, true);
+  assert.equal(first.added, MAX_QUEUE_SIZE);
+  assert.equal(first.skipped, 50);
+  assert.equal(first.limitReached, true);
+  assert.equal(first.message, QUEUE_LIMIT_MESSAGE);
+  assert.equal(q.totalTracks, MAX_QUEUE_SIZE);
+  assert.equal(q.queue.length, MAX_QUEUE_SIZE - 1);
+
+  const overflow = q.enqueueMany([makeTrack('overflow')]);
+  assert.equal(overflow.added, 0);
+  assert.equal(overflow.skipped, 1);
+  assert.equal(overflow.limitReached, true);
+  assert.equal(overflow.message, QUEUE_LIMIT_MESSAGE);
+  assert.equal(q.totalTracks, MAX_QUEUE_SIZE);
+
+  assert.throws(
+    () => q.enqueue(makeTrack('single-overflow')),
+    (err) => err instanceof QueueLimitError && err.message === QUEUE_LIMIT_MESSAGE
+  );
+
+  // playNow replaces the current track without growing the queue
+  const replaced = q.enqueue(makeTrack('play-now'), { playNow: true });
+  assert.equal(replaced.startedImmediately, true);
+  assert.equal(q.current.videoId, 'play-now');
+  assert.equal(q.totalTracks, MAX_QUEUE_SIZE);
 });
 
 test('GuildQueue elapsed timer tracks play/pause intervals accurately', () => {
