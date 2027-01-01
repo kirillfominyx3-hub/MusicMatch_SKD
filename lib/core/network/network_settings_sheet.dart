@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../services/api_config.dart';
 import 'embedded_transport.dart';
 
 /// Упрощённый экран настройки сети для пользователя:
@@ -11,6 +12,15 @@ class NetworkSettingsSheet extends StatefulWidget {
 }
 
 class _NetworkSettingsSheetState extends State<NetworkSettingsSheet> {
+  @override
+  void initState() {
+    super.initState();
+    EmbeddedTransport.instance.syncFromBackend(
+      ApiConfig.resolveBaseUrl(),
+      autoApply: false,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return AnimatedBuilder(
@@ -56,14 +66,7 @@ class _NetworkSettingsSheetState extends State<NetworkSettingsSheet> {
                     ],
                     selected: {e.networkMode},
                     onSelectionChanged: (s) async {
-                      final next = s.first;
-                      await e.setNetworkMode(next);
-                      if (next == TransportNetworkMode.whitelist) {
-                        await e.start();
-                      } else {
-                        await e.stop();
-                      }
-                      if (mounted) setState(() {});
+                      await e.setNetworkMode(s.first);
                     },
                   ),
                 ),
@@ -88,10 +91,6 @@ class _NetworkSettingsSheetState extends State<NetworkSettingsSheet> {
                     onChanged: (id) async {
                       if (id == null) return;
                       await e.selectServer(id, restartIfRunning: true);
-                      if (e.networkMode == TransportNetworkMode.whitelist && !e.isRunning) {
-                        await e.start();
-                      }
-                      if (mounted) setState(() {});
                     },
                   ),
                 ] else if (activeName != null && activeName.isNotEmpty) ...[

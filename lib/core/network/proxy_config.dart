@@ -64,11 +64,15 @@ class ProxyConfig extends ChangeNotifier {
       dio.httpClientAdapter = IOHttpClientAdapter();
       return;
     }
-    final proxyStr = 'PROXY $_host:$_port';
     dio.httpClientAdapter = IOHttpClientAdapter(
       createHttpClient: () {
         final client = HttpClient();
-        client.findProxy = (_) => _mode == ProxyMode.http ? proxyStr : 'DIRECT';
+        client.findProxy = (_) {
+          if (!isEnabled || _mode != ProxyMode.http || _port <= 0) {
+            return 'DIRECT';
+          }
+          return 'PROXY $_host:$_port';
+        };
         client.badCertificateCallback = (_, __, ___) => false;
         return client;
       },

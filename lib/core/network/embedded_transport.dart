@@ -43,6 +43,11 @@ class EmbeddedTransport extends ChangeNotifier {
   static const int localHttpPort = 10809;
   static const MethodChannel _channel = MethodChannel('musicmatch/embedded_transport');
 
+  /// Нативный транспорт (libv2ray/xray) есть только на Android.
+  /// На Web/Windows/iOS/desktop MethodChannel отсутствует.
+  static bool get isSupported =>
+      !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
+
   static const String _kLink = 'mm_embedded_vless_link';
   static const String _kRemoteUrl = 'mm_embedded_remote_url';
   static const String _kEnabled = 'mm_embedded_enabled';
@@ -97,7 +102,9 @@ class EmbeddedTransport extends ChangeNotifier {
     final prefs = await SharedPreferences.getInstance();
     _configLink = prefs.getString(_kLink) ?? '';
     _remoteConfigUrl = prefs.getString(_kRemoteUrl) ?? '';
-    _enabled = prefs.getBool(_kEnabled) ?? false;
+    // Ядро после холодного старта не запущено — прокси не активен до start().
+    _enabled = false;
+    _running = false;
     _configVersion = prefs.getInt(_kConfigVersion) ?? 0;
     _activeServerId = prefs.getString(_kActiveServerId) ?? '';
     final rawMode = prefs.getString(_kNetworkMode);
@@ -109,7 +116,7 @@ class EmbeddedTransport extends ChangeNotifier {
         final decoded = jsonDecode(rawServers);
         if (decoded is List) {
           _servers = decoded
-              .whereType()
+              .whereType<Map>()
               .map((m) => TransportServer.fromJson(Map<String, dynamic>.from(m)))
               .where((s) => s.link.isNotEmpty)
               .toList();
@@ -119,17 +126,6 @@ class EmbeddedTransport extends ChangeNotifier {
 
     if (_configLink.isEmpty && activeServer != null) {
       _configLink = activeServer!.link;
-    }
-    if (_servers.isEmpty) {
-      const fallback = TransportServer(
-        id: 'srv-4',
-        name: '🇳🇱 Нидерланды · Белые списки · LTE',
-        link: 'vless://2ed29fdd-42e6-4b15-ad26-deae5aa15c3c@cdn.nodes.surf:443?encryption=none&security=tls&sni=cdn.nodes.surf&fp=chrome&type=xhttp&host=cdn.nodes.surf&mode=packet-up&path=%2Fd-0ca6b644ae4ad7030b68385f%2F&extra=%7B%22scMaxBufferedPosts%22%3A30%2C%22scMaxEachPostBytes%22%3A16384%2C%22scMinPostsIntervalMs%22%3A%225-10%22%2C%22serverMaxHeaderBytes%22%3A32768%2C%22uplinkDataKey%22%3A%22X-Data%22%2C%22uplinkDataPlacement%22%3A%22header%22%2C%22uplinkHTTPMethod%22%3A%22GET%22%2C%22xPaddingBytes%22%3A%22100-1000%22%7D#Netherlands-LTE',
-      );
-      _servers = [fallback];
-      _activeServerId = fallback.id;
-      _configLink = fallback.link;
-      _networkMode = TransportNetworkMode.whitelist;
     }
     notifyListeners();
   }
@@ -157,7 +153,7 @@ class EmbeddedTransport extends ChangeNotifier {
       _kNetworkMode,
       mode == TransportNetworkMode.whitelist ? 'whitelist' : 'wifi',
     );
-    final next = activeServer;
+    final next = _pickServerForMode(_servers);
     if (next != null) {
       _activeServerId = next.id;
       _configLink = next.link;
@@ -165,9 +161,15 @@ class EmbeddedTransport extends ChangeNotifier {
       await prefs.setString(_kLink, _configLink);
     }
     notifyListeners();
-    if (restartIfRunning && _running && _configLink.isNotEmpty) {
+    if (!restartIfRunning) return;
+    if (mode == TransportNetworkMode.whitelist) {
+      if (_configLink.isNotEmpty) {
+        if (_running) await stop();
+        await start();
+      }
+    } else if (_running) {
+      // Wi-Fi = обычный прямой режим без локального прокси.
       await stop();
-      await start();
     }
   }
 
@@ -182,10 +184,22 @@ class EmbeddedTransport extends ChangeNotifier {
     await prefs.setString(_kLink, _configLink);
     notifyListeners();
 
-    if (restartIfRunning && _running) {
-      await stop();
+    if (!restartIfRunning) return;
+    if (_networkMode == TransportNetworkMode.whitelist && _configLink.isNotEmpty) {
+      if (_running) await stop();
       await start();
+    } else if (_running) {
+      await stop();
     }
+  }
+
+  TransportServer? _pickServerForMode(List<TransportServer> list) {
+    if (list.isEmpty) return null;
+    final wantWhitelist = _networkMode == TransportNetworkMode.whitelist;
+    for (final s in list) {
+      if (isWhitelistServer(s) == wantWhitelist) return s;
+    }
+    return list.first;
   }
 
   /// Подтягивает единый конфиг серверов с бэкенда: GET /transport/config
@@ -214,37 +228,46 @@ class EmbeddedTransport extends ChangeNotifier {
         }
       }
 
-      if (version == _configVersion && parsed.length == _servers.length) {
+      // Пустой ответ не должен затирать уже сохранённый список серверов.
+      if (parsed.isEmpty) return false;
+
+      final newServersJson = jsonEncode(parsed.map((e) => e.toJson()).toList());
+      final currentServersJson = jsonEncode(_servers.map((e) => e.toJson()).toList());
+      if (version == _configVersion && newServersJson == currentServersJson) {
         return true;
       }
 
       _configVersion = version;
       _servers = parsed;
 
-      // Сохраняем текущий выбранный сервер, если он ещё есть в списке
-      final current = activeServer;
-      if (current != null) {
-        _activeServerId = current.id;
-        _configLink = current.link;
-      } else {
-        _activeServerId = '';
-        _configLink = '';
+      // Сохраняем текущий выбранный сервер, если он ещё есть в списке,
+      // иначе выбираем сервер, подходящий под текущий режим сети.
+      final currentId = _activeServerId;
+      TransportServer? next;
+      for (final s in parsed) {
+        if (s.id == currentId && currentId.isNotEmpty) {
+          next = s;
+          break;
+        }
       }
+      next ??= _pickServerForMode(parsed);
+      _activeServerId = next?.id ?? '';
+      _configLink = next?.link ?? '';
 
       final prefs = await SharedPreferences.getInstance();
       await prefs.setInt(_kConfigVersion, _configVersion);
-      await prefs.setString(
-        _kServersJson,
-        jsonEncode(_servers.map((e) => e.toJson()).toList()),
-      );
+      await prefs.setString(_kServersJson, newServersJson);
       await prefs.setString(_kActiveServerId, _activeServerId);
       await prefs.setString(_kLink, _configLink);
       notifyListeners();
 
       if (autoApply) {
-        if (serverEnabled && _configLink.isNotEmpty) {
+        if (serverEnabled &&
+            _networkMode == TransportNetworkMode.whitelist &&
+            _configLink.isNotEmpty) {
+          if (_running) await stop();
           await start();
-        } else if (!serverEnabled && _running) {
+        } else if (_running) {
           await stop();
         }
       }
@@ -279,23 +302,28 @@ class EmbeddedTransport extends ChangeNotifier {
   }
 
   /// Запуск локального ядра и переключение ProxyConfig на 127.0.0.1:10809.
+  /// Успехом считается только реальный ответ нативного канала на Android.
   Future<bool> start() async {
-    if (kIsWeb || _configLink.isEmpty) {
-      print('[EMBEDDED] skip start: kIsWeb=$kIsWeb linkEmpty=${_configLink.isEmpty}');
+    if (!isSupported || _configLink.isEmpty) {
+      _enabled = false;
       return false;
     }
-    print('[EMBEDDED] starting core: $_activeServerId mode=$_networkMode');
     try {
       await _channel.invokeMethod('start', {
         'link': _configLink,
         'socksPort': localSocksPort,
         'httpPort': localHttpPort,
       });
-      print('[EMBEDDED] core started OK on 127.0.0.1:$localHttpPort');
-    } on MissingPluginException catch (e) {
-      print('[EMBEDDED] MissingPluginException: $e');
-    } catch (e) {
-      print('[EMBEDDED] START ERROR: $e');
+    } on MissingPluginException {
+      // Платформа без нативного транспорта — не включаем прокси.
+      _running = false;
+      _enabled = false;
+      notifyListeners();
+      return false;
+    } catch (_) {
+      _running = false;
+      _enabled = false;
+      notifyListeners();
       return false;
     }
     _running = true;
@@ -311,13 +339,18 @@ class EmbeddedTransport extends ChangeNotifier {
   }
 
   Future<void> stop() async {
-    if (!kIsWeb) {
+    if (isSupported) {
       try {
         await _channel.invokeMethod('stop');
       } catch (_) {}
     }
     _running = false;
     _enabled = false;
+    // Сбрасываем прокси, иначе Dio-клиенты остаются с PROXY 127.0.0.1:10809.
+    await ProxyConfig.instance.save(
+      mode: ProxyMode.direct,
+      hostPort: '',
+    );
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool(_kEnabled, false);
     notifyListeners();
