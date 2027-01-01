@@ -94,4 +94,8 @@ discord_bot/.env
 *.keystore
 android/key.properties
 *.apk
+.kilo/
+.kilocodeignore
+.kilocoderules
+*.bak
 
