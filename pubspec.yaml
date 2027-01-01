@@ -39,6 +39,7 @@ dependencies:
 
   # --- UI ---
   cached_network_image: ^3.3.1
+  flutter_cache_manager: ^3.4.5
   flutter_card_swiper: ^7.0.2   # Tinder-like swipe cards
   palette_generator: ^0.3.3     # Dynamic color from album art
   shimmer: ^3.0.0               # Loading skeleton

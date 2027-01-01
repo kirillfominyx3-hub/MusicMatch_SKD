@@ -544,7 +544,6 @@ class _AdminScreenState extends ConsumerState<AdminScreen>
       );
       final data = _asMap(resp.data);
       final rawList = (data['lines'] ?? data['logs']) as List? ?? [];
-      final statsMap = _asMap(data['stats']);
       final list = rawList.map((e) => e.toString()).toList();
       if (mounted) {
         setState(() {
@@ -569,7 +568,6 @@ class _AdminScreenState extends ConsumerState<AdminScreen>
       );
       final data = _asMap(resp.data);
       final rawList = (data['lines'] ?? data['logs']) as List? ?? [];
-      final statsMap = _asMap(data['stats']);
       final list = rawList.map((e) => e.toString()).toList();
       if (list.isEmpty) {
         if (mounted) AppToast.show(context, 'Лог пуст — нечего копировать', type: AppToastType.info);

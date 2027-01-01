@@ -15,7 +15,6 @@ import 'core/presentation/theme_controller.dart';
 import 'core/router/app_router.dart';
 import 'core/services/api_config.dart';
 import 'core/network/embedded_transport.dart';
-import 'core/network/proxy_config.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();

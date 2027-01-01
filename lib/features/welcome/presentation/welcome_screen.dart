@@ -469,12 +469,14 @@ class _WelcomeScreenState extends State<WelcomeScreen>
                       size: 16,
                     ),
                     const SizedBox(width: 6),
-                    Text(
-                      'Скачать Android (.apk) и iOS (.ipa)',
-                      style: TextStyle(
-                        color: context.textSecondary,
-                        fontSize: 13,
-                        fontWeight: FontWeight.w500,
+                    Flexible(
+                      child: Text(
+                        'Скачать Android (.apk) и iOS (.ipa)',
+                        style: TextStyle(
+                          color: context.textSecondary,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w500,
+                        ),
                       ),
                     ),
                   ],
@@ -1406,6 +1408,7 @@ class _TypewriterHeadlineState extends State<_TypewriterHeadline>
     with SingleTickerProviderStateMixin {
   Timer? _titleTimer;
   Timer? _subTimer;
+  Timer? _subtitleStartTimer;
   Timer? _cursorHideTimer;
   late final AnimationController _cursorCtrl;
 
@@ -1428,6 +1431,7 @@ class _TypewriterHeadlineState extends State<_TypewriterHeadline>
   void dispose() {
     _titleTimer?.cancel();
     _subTimer?.cancel();
+    _subtitleStartTimer?.cancel();
     _cursorHideTimer?.cancel();
     _cursorCtrl.dispose();
     super.dispose();
@@ -1443,7 +1447,7 @@ class _TypewriterHeadlineState extends State<_TypewriterHeadline>
         setState(() => _titleChars++);
       } else {
         t.cancel();
-        Future<void>.delayed(const Duration(milliseconds: 180), () {
+        _subtitleStartTimer = Timer(const Duration(milliseconds: 180), () {
           if (!mounted) return;
           setState(() => _cursorOnTitle = false);
           _startSubtitleTyping();

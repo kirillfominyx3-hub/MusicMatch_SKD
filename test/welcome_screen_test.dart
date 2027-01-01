@@ -16,7 +16,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 500));
 
     expect(find.text('MusicMatch'), findsOneWidget);
-    expect(find.text('Твоя музыка.\nТвои люди.'), findsOneWidget);
+    expect(find.text('Твоя музыка.\nБез лишнего.'), findsOneWidget);
     expect(find.text('Начать бесплатно'), findsOneWidget);
     expect(find.text('Политика конфиденциальности'), findsOneWidget);
 
@@ -52,8 +52,8 @@ void main() {
     );
     await tester.pump(const Duration(milliseconds: 500));
 
-    expect(find.text('Твоя музыка.\nТвои люди.'), findsOneWidget);
-    expect(find.text('Регистрация'), findsOneWidget);
+    expect(find.text('Твоя музыка.\nБез лишнего.'), findsOneWidget);
+    expect(find.text('Начать бесплатно'), findsOneWidget);
 
     await tester.scrollUntilVisible(
       find.text('Условия использования'),

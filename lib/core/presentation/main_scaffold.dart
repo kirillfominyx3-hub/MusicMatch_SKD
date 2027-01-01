@@ -73,7 +73,6 @@ void _initAndroidNativeHandlers(BuildContext context, WidgetRef ref) {
       saved != null &&
       !ref.read(playerProvider).hasTrack &&
       context.mounted) {
-    final notifier = ref.read(playerProvider.notifier);
     final messenger = ScaffoldMessenger.of(context);
     messenger.clearSnackBars();
     // SnackBar «Продолжить» отключён

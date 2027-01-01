@@ -22,6 +22,7 @@ class _FakeMusicService extends MusicService {
   Future<List<Track>> search(
     String query, {
     String source = 'all',
+    int limit = 25,
     int? minDurationSeconds,
     int? maxDurationSeconds,
     String sort = 'relevance',
